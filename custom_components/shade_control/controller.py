@@ -6,10 +6,8 @@ overrides across restarts. It listens to every input entity and passes
 changes on.
 
 CommandQueue sends cover commands one after another, with a configurable
-pause between them (some controllers lose commands that come too quickly). Before
-sending it looks at everything pending: if every member of a configured
-group cover needs the same open, close or stop, it sends one command to the
-group instead. A tilt sequence (lift, then tilt once the cover stops moving)
+pause between them (some controllers lose commands that come too quickly).
+A tilt sequence (lift, then tilt once the cover stops moving)
 is two commands; the second is queued when the first has finished.
 """
 
@@ -46,7 +44,6 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_COMMAND_GAP,
-    CONF_GROUP_COVERS,
     CONF_RULES,
     CONF_SEASON_HYSTERESIS,
     CONF_SEASON_SENSOR,
@@ -68,7 +65,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-GROUPABLE = ("open_cover", "close_cover", "stop_cover")
 MOVING = ("opening", "closing")
 # Tilt sequence: time for the cover to start moving after the lift
 # command, and how often to look whether it has stopped (patched in tests).
@@ -121,12 +117,6 @@ class Command:
     expected: str = "any"
     then: Command | None = None
     seq: int = 0
-    no_group: bool = False  # the group failed: send it on its own
-
-    @property
-    def groupable(self) -> bool:
-        """Whether a group cover can send it for several blinds."""
-        return self.service in GROUPABLE and not self.data and not self.no_group
 
 
 class CommandQueue:
@@ -192,28 +182,8 @@ class CommandQueue:
                 self.busy = False
 
     async def _send_next(self) -> bool:
-        """Send the first pending command (or its group). True if sent."""
+        """Send the first pending command. True if sent."""
         first = next(iter(self.pending.values()))
-        if group := self._group_for(first):
-            entity_id, members = group
-            for member in members:
-                self.pending.pop(member.blind.id, None)
-            context = Context()
-            now = dt_util.utcnow()
-            for member in members:
-                member.blind.on_sending(member, context, now)
-            if await self._call(entity_id, first.service, {}, context):
-                now = dt_util.utcnow()
-                for member in members:
-                    member.blind.on_sent(member, context, now, via=entity_id)
-                return True
-            # The group failed: send the members one by one, first.
-            for member in members:
-                member.no_group = True
-            rest = self.pending
-            self.pending = {m.blind.id: m for m in members}
-            self.pending.update(rest)
-            return True
         self.pending.pop(first.blind.id, None)
         blind = first.blind
         if not blind.cover_available():
@@ -227,32 +197,6 @@ class CommandQueue:
             return True
         blind.on_unavailable(first)
         return True
-
-    def _group_for(self, command: Command) -> tuple[str, list[Command]] | None:
-        """The largest group cover that can send this command for all its
-        members: each member is a blind with exactly this command pending."""
-        if not command.groupable:
-            return None
-        by_cover = {c.blind.cover: c for c in self.pending.values()}
-        candidates: list[tuple[str, list[str]]] = []
-        for group_id in self.controller.options[CONF_GROUP_COVERS]:
-            state = self.hass.states.get(group_id)
-            # Assumed-state groups are often "unknown": only unavailable counts
-            if state is None or state.state == STATE_UNAVAILABLE:
-                continue
-            members = state.attributes.get(ATTR_ENTITY_ID) or []
-            if isinstance(members, str):
-                members = [members]
-            if command.blind.cover in members and len(members) > 1:
-                candidates.append((group_id, list(members)))
-        for group_id, members in sorted(candidates, key=lambda c: -len(c[1])):
-            cmds = [by_cover.get(m) for m in members]
-            if all(
-                c is not None and c.groupable and c.service == command.service
-                for c in cmds
-            ):
-                return group_id, [c for c in cmds if c is not None]
-        return None
 
     async def _call(
         self, entity_id: str, service: str, data: dict[str, Any], context: Context

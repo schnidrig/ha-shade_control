@@ -60,7 +60,6 @@ from .const import (
     CONF_COMMAND_GAP,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
-    CONF_GROUP_COVERS,
     CONF_IGNORE_SEASON,
     CONF_KIND,
     CONF_LIFT_CHANGE,
@@ -558,7 +557,6 @@ def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
             _req(CONF_SHADE_DELAY, values, 0): MINUTES,
             _req(CONF_OPEN_DELAY, values, 15): MINUTES,
             _req(CONF_COMMAND_GAP, values, 2.0): _number(0, 10, 0.1, "s"),
-            _opt(CONF_GROUP_COVERS, values): COVERS,
         }
     )
 
@@ -891,9 +889,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Shading season, wind, delays, pause between commands, group covers."""
+        """Shading season, wind, delays, pause between commands."""
         if user_input is not None:
-            for key in (CONF_SEASON_SENSOR, CONF_WIND_SENSORS, CONF_GROUP_COVERS):
+            # group_covers: an option that was removed
+            for key in (CONF_SEASON_SENSOR, CONF_WIND_SENSORS, "group_covers"):
                 self.options.pop(key, None)
             self.options.update(
                 {k: v for k, v in user_input.items() if v not in (None, "")}

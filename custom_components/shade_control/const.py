@@ -46,7 +46,6 @@ CONF_WIND_HOLD: Final = "wind_hold"
 CONF_SHADE_DELAY: Final = "shade_delay"
 CONF_OPEN_DELAY: Final = "open_delay"
 CONF_COMMAND_GAP: Final = "command_gap"
-CONF_GROUP_COVERS: Final = "group_covers"
 CONF_RULES: Final = "rules"
 
 # Shade action (controller default, blind override, rule override)

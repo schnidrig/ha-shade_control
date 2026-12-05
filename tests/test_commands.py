@@ -1,4 +1,4 @@
-"""The send queue: pacing, catch-up, group coalescing, tilt sequences,
+"""The send queue: pacing, catch-up, tilt sequences,
 sun-following tilt and lift updates."""
 
 from datetime import timedelta
@@ -55,99 +55,6 @@ async def test_unavailable_cover_caught_up(hass: HomeAssistant, covers, setup) -
     add_cover(hass, "cover.b")
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
-
-
-def group(hass, entity_id, members, state="open"):
-    hass.states.async_set(
-        entity_id, state, {"entity_id": members, "supported_features": 11}
-    )
-
-
-async def test_group_coalescing(hass: HomeAssistant, covers, setup) -> None:
-    for name in ("a", "b", "c", "d"):
-        add_cover(hass, f"cover.{name}")
-    group(hass, "cover.ab", ["cover.a", "cover.b"])
-    group(hass, "cover.abc", ["cover.a", "cover.b", "cover.c"])
-    group(hass, "cover.ae", ["cover.a", "cover.e"])  # cover.e isn't a blind
-    entry = await setup(
-        {"group_covers": ["cover.ab", "cover.abc", "cover.ae"]},
-        [blind(f"cover.{n}") for n in ("a", "b", "c", "d")],
-    )
-    covers.clear()
-    covers.update_state = False
-    await hass.services.async_call(
-        "shade_control",
-        "set_mode",
-        {"entity_id": "all", "mode": "closed"},
-        blocking=True,
-    )
-    await wait_idle(hass, entry)
-    # The largest group first; d goes alone
-    assert covers.simple() == [("close_cover", "cover.abc"), ("close_cover", "cover.d")]
-    for name in ("a", "b", "c"):
-        assert blind_of(entry, f"cover.{name}").last_command == ["closed"]
-
-    # One member needs something else: individual calls (and the 2-group
-    # works where it can)
-    covers.clear()
-    for n in ("a", "b"):
-        blind_of(entry, f"cover.{n}").set_mode("open")
-    blind_of(entry, "cover.c").set_mode("shade")
-    await wait_idle(hass, entry)
-    assert covers.simple() == [("open_cover", "cover.ab"), ("stop_cover", "cover.c")]
-
-
-async def test_group_not_used_when_member_holds_or_unavailable(
-    hass: HomeAssistant, covers, setup
-) -> None:
-    for name in ("a", "b"):
-        add_cover(hass, f"cover.{name}")
-    group(hass, "cover.ab", ["cover.a", "cover.b"])
-    entry = await setup(
-        {"group_covers": ["cover.ab"]}, [blind("cover.a"), blind("cover.b")]
-    )
-    blind_of(entry, "cover.b").set_mode("manual")
-    covers.clear()
-    await hass.services.async_call(
-        "shade_control",
-        "set_mode",
-        {"entity_id": "select.a_mode", "mode": "closed"},
-        blocking=True,
-    )
-    await wait_idle(hass, entry)
-    assert covers.simple() == [("close_cover", "cover.a")]
-
-    blind_of(entry, "cover.b").set_mode("closed")
-    await wait_idle(hass, entry)
-    group(hass, "cover.ab", ["cover.a", "cover.b"], state="unavailable")
-    covers.clear()
-    for n in ("a", "b"):
-        blind_of(entry, f"cover.{n}").set_mode("open")
-    await wait_idle(hass, entry)
-    assert covers.simple() == [("open_cover", "cover.a"), ("open_cover", "cover.b")]
-
-
-async def test_positions_never_grouped(hass: HomeAssistant, covers, setup) -> None:
-    for name in ("a", "b"):
-        add_cover(hass, f"cover.{name}")
-    group(hass, "cover.ab", ["cover.a", "cover.b"])
-    entry = await setup(
-        {
-            "group_covers": ["cover.ab"],
-            "shade_action": "position",
-            "shade_position": 30,
-        },
-        [blind("cover.a"), blind("cover.b")],
-    )
-    covers.clear()
-    for n in ("a", "b"):
-        blind_of(entry, f"cover.{n}").set_mode("shade")
-    await wait_idle(hass, entry)
-    assert covers.simple() == [
-        ("set_cover_position", "cover.a"),
-        ("set_cover_position", "cover.b"),
-    ]
-    assert covers.calls[0].data == {"position": 30}
 
 
 async def test_tilt_sequence(hass: HomeAssistant, covers, setup) -> None:

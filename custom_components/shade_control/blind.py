@@ -662,10 +662,8 @@ class Blind:
         )
 
     @callback
-    def on_sent(
-        self, command: Command, context: Context, now: datetime, via: str | None = None
-    ) -> None:
-        """A command went out (via: the group cover that sent it)."""
+    def on_sent(self, command: Command, context: Context, now: datetime) -> None:
+        """A command went out."""
         if command.key is not None:
             self.last_command, self.last_command_at = command.key, now
             if self.pending_key == command.key:

@@ -27,7 +27,6 @@ from .const import (
     CONF_AWNING_ACTION,
     CONF_AWNING_POSITION,
     CONF_COMMAND_GAP,
-    CONF_GROUP_COVERS,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -178,7 +177,6 @@ def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:
     return {
         CONF_SEASON_SENSOR: None,
         CONF_WIND_SENSORS: [],
-        CONF_GROUP_COVERS: [],
         CONF_RULES: [],
         **CONTROLLER_ONLY_DEFAULTS,
         **OVERRIDABLE_DEFAULTS,

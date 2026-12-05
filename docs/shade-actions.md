@@ -50,21 +50,6 @@ with a **pause between commands** (default 2 s, 0–10 s). Some blind
 controllers lose commands that come too quickly. If a cover is unavailable, its command is
 skipped and logged, and the target is sent when the cover comes back.
 
-### Group covers
-
-A group cover moves several blinds with **one** command (e.g. a group
-that a radio blind controller provides: one radio command for all members).
-Before sending, the queue looks at everything pending. If **every** member
-of a group has the **same** pending open, close or stop, it sends one command
-to the group and records it for each member. Bigger groups are tried first.
-Otherwise (a member needs something else, holds, is overridden, isn't a
-shade_control blind, or the group is unavailable) the members go one by one.
-Positions and tilts are never grouped.
-
-Members are read from the group's `entity_id` attribute. Only pick groups
-that really send one command: an ordinary Home Assistant cover group sends
-one command per member, all at once, which is the burst the pause avoids.
-
 ## Tilt that blocks the sun
 
 A variant of *Lift and tilt*: the slats are tilted just enough to block
@@ -102,7 +87,7 @@ Per blind (asked once the blind's shade action blocks the sun):
   time drifts a little with each run.
 
 The lift goes down once (the tilt sequence); then only the tilt follows the
-sun, never the lift, never through a group. Profile angle unknown: keep the
+sun, never the lift. Profile angle unknown: keep the
 tilt.
 
 ## Lift that follows the open limit

@@ -6,7 +6,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 |---|---|
 | `README.md`: pitch, entities, module boundaries, install, getting started | everything; keep it short |
 | `docs/rules.md`: rule model, default list, timing, recipes, YAML, per-blind differences | `engine.py`, `rules.py`, `blind.py`, `config_flow.py` |
-| `docs/shade-actions.md`: actions, commands, pacing, groups, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
+| `docs/shade-actions.md`: actions, commands, pacing, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
 | `docs/manual-override.md` | `override.py`, `blind.py` |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
@@ -31,8 +31,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 - Awnings: `open` and `closed` both retract; only `shade` extends.
 - Modes set by hand rank above time, presence and calendar rows.
 - One send queue for the controller with a pause between any two commands
-  (some blind controllers lose commands that come too quickly); group covers only for
-  open/close/stop when every member needs exactly that.
+  (some blind controllers lose commands that come too quickly).
 - Decisions start only once HA has started (inputs may not exist before).
 - Entity ids are set explicitly from the cover's object id (avoids the
   2026.11 area prefix).

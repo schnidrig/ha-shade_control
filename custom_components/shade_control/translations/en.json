@@ -50,15 +50,13 @@
           "wind_hold": "Hold time after wind",
           "shade_delay": "Shade delay",
           "open_delay": "Open delay",
-          "command_gap": "Pause between commands",
-          "group_covers": "Group covers"
+          "command_gap": "Pause between commands"
         },
         "data_description": {
           "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
           "season_hysteresis": "Season ends below threshold − hysteresis, starts again from the threshold.",
           "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off.",
-          "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly).",
-          "group_covers": "Covers that move several blinds with one command (group covers some blind controllers provide). Don't pick ordinary HA cover groups: they send one command per member at once."
+          "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly)."
         }
       },
       "shade_action": {

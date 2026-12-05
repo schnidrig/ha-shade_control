@@ -10,8 +10,6 @@ shade_control. Adapt the names to yours.
    class). Pick the shading season sensor and the wind sensors, if you have them.
    - If your blind controller loses commands sent too quickly, raise the
      **pause between commands** (default 2 s).
-   - If it offers group covers (one command moves several blinds), add them
-     as [group covers](shade-actions.md#group-covers).
    - If it reports presses on the physical remotes, those count as
      [manual overrides](manual-override.md); otherwise only moves from Home
      Assistant do.

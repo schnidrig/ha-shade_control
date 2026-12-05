@@ -50,15 +50,13 @@
           "wind_hold": "Haltezeit nach Wind",
           "shade_delay": "Verzögerung beim Beschatten",
           "open_delay": "Verzögerung beim Öffnen",
-          "command_gap": "Pause zwischen Befehlen",
-          "group_covers": "Gruppen-Storen"
+          "command_gap": "Pause zwischen Befehlen"
         },
         "data_description": {
           "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
           "season_hysteresis": "Saison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle.",
           "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter.",
-          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle).",
-          "group_covers": "Storen, die mehrere Storen mit einem Befehl bewegen (Gruppen, die manche Storensteuerungen anbieten). Keine gewöhnlichen HA-Gruppen: diese senden einen Befehl pro Mitglied gleichzeitig."
+          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
         }
       },
       "shade_action": {

@@ -39,7 +39,7 @@ commands.**
 | Done by shade_control | Left to other modules |
 |---|---|
 | Rule list per blind (conditions → target), modes, shading season, delays, wind protection, manual override, awning mapping | Whether the sun shines in: [sun_exposure](https://github.com/schnidrig/ha-sun_exposure), a lux threshold, a weather template, anything binary |
-| Reliable commands for one-way covers: forced re-send, dedup, pacing, group commands, catch-up | The facts conditions use: presence, calendars, the Workday sensor, `input_datetime` helpers |
+| Reliable commands for one-way covers: forced re-send, dedup, pacing, catch-up | The facts conditions use: presence, calendars, the Workday sensor, `input_datetime` helpers |
 | Its own entities (mode, target, override, re-send, master, season, protection) | Scenes, dashboards, wind and rain measurement, window geometry |
 
 Every input is an entity you choose or a standard Home Assistant condition.
@@ -82,7 +82,7 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   timing, recipes (weekdays, Workday, calendars), YAML.
 - [Shade actions and commands](docs/shade-actions.md): favourite position,
   position, tilt, awnings, tilt that blocks the sun, lift that follows the
-  open limit, pacing and group covers.
+  open limit and pacing.
 - [Manual override](docs/manual-override.md)
 - [Wind, shading season and master switch](docs/wind-and-season.md)
 - [With sun_exposure](docs/sun-exposure.md)
