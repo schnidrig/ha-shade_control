@@ -20,7 +20,7 @@
         "data": {
           "use_suggestions": "Use the matched sensors"
         },
-        "description": "What was found for each cover (from the entity and device registries):\n\n{matches}\n\nEach blind can be edited afterwards."
+        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Shade sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
       }
     },
     "abort": {
@@ -116,7 +116,7 @@
         "data": {
           "rule": "Row"
         },
-        "description": "{rules}\n\nWith the current states:\n{preview}"
+        "description": "{rules}\n\n{preview}"
       },
       "rule_form": {
         "title": "Row",
@@ -134,7 +134,7 @@
         "data_description": {
           "shortcuts": "ANDed with the conditions below."
         },
-        "description": "When (built-in conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\nWith the current states:\n{preview}\n\n{error}",
+        "description": "When (built-in conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Own shade action",
@@ -162,7 +162,7 @@
           "rule": "Row",
           "direction": "Direction"
         },
-        "description": "{rules}\n\nWith the current states:\n{preview}"
+        "description": "{rules}\n\n{preview}"
       },
       "rule_delete": {
         "title": "Delete a row",
@@ -189,7 +189,7 @@
         "data": {
           "use_suggestions": "Use the matched sensors"
         },
-        "description": "What was found for each cover (from the entity and device registries):\n\n{matches}\n\nEach blind can be edited afterwards."
+        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Shade sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
       }
     },
     "error": {
@@ -542,6 +542,15 @@
     "recipe_example": {
       "options": {
         "calendar_event": "Shade"
+      }
+    },
+    "preview": {
+      "options": {
+        "saved": "With the current states:",
+        "unsaved": "With the current states and your unsaved changes (waits not counted):",
+        "rule": "rule {number} ({name})",
+        "no_rule": "no rule",
+        "no_blinds": "(no blinds running)"
       }
     }
   },

@@ -177,8 +177,10 @@ calendar per group.
 
 **Configure > Rule list**: add a row (empty or from a recipe), edit, move up
 or down, delete, or edit the whole list as YAML. The forms show the list and,
-with the current states, which row wins for each blind. Changes are kept
-until **Save and close** in the main menu.
+with the current states, which row wins for each blind. That already counts
+changes you haven't saved yet (then without the waits: it shows where each
+blind is heading). Changes are kept until **Save and close** in the main
+menu.
 
 The YAML form takes a list of rows:
 

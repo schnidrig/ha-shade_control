@@ -11,7 +11,7 @@ the lift.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -235,11 +235,15 @@ class Blind:
         self.watched = watched
 
     async def _compile(
-        self, conditions: list[Any] | None, label: str, watched: set[str]
+        self,
+        conditions: list[Any] | None,
+        label: str,
+        watched: set[str],
+        log: bool = True,
     ) -> Checker | None:
         """A checker for some conditions (ANDed); None if there are none.
 
-        Invalid conditions never match (and are logged).
+        Invalid conditions never match (and are logged, unless log is off).
         """
         if not conditions:
             return None
@@ -252,8 +256,9 @@ class Blind:
                 self.hass, validated, _LOGGER, label
             )
         except (HomeAssistantError, vol.Invalid) as err:
-            _LOGGER.error("Invalid condition in %s: %s", label, err)
-            self.errors.append(f"{label}: {err}")
+            if log:
+                _LOGGER.error("Invalid condition in %s: %s", label, err)
+                self.errors.append(f"{label}: {err}")
             return lambda *_: False
         for config in validated:
             watched |= condition.async_extract_entities(config)
@@ -343,9 +348,15 @@ class Blind:
             _LOGGER.debug("%s: condition failed: %s", self.name, err)
             return False
 
-    def _conditions(self) -> list[bool | None]:
+    def _conditions(
+        self,
+        rules: list[dict[str, Any]] | None = None,
+        checkers: list[Checker | None] | None = None,
+    ) -> list[bool | None]:
         results: list[bool | None] = []
-        for rule, checker in zip(self.rules, self._checkers, strict=True):
+        if rules is None or checkers is None:
+            rules, checkers = self.rules, self._checkers
+        for rule, checker in zip(rules, checkers, strict=True):
             values = [self._shortcut(s) for s in rule.get(RULE_SHORTCUTS, [])]
             if checker is not None:
                 values.append(self._check(checker))
@@ -422,6 +433,25 @@ class Blind:
         self._schedule(now)
         self.controller.save()
         self._notify()
+
+    async def async_preview(
+        self, controller_rules: Sequence[Mapping[str, Any]]
+    ) -> tuple[Decision, str]:
+        """Which rule would win with the current states if the controller's
+        list were `controller_rules` (the options flow's unsaved list), and
+        the target. Waits and keeps aren't counted; nothing is sent."""
+        rules = blind_rules(controller_rules, self.settings)
+        checkers = [
+            await self._compile(rule.get(RULE_CONDITIONS), "", set(), log=False)
+            for rule in rules
+        ]
+        conds = self._conditions(rules, checkers)
+        machines = [RuleMachine() for _ in rules]
+        now = dt_util.utcnow()
+        for machine, cond in zip(machines, conds, strict=True):
+            machine.update(now, RuleInput(cond), immediate=True)
+        decision = decide(rules, machines, conds)
+        return decision, self._resolve(decision.target)
 
     def _resolve(self, target: str) -> str:
         """The built-in "mode is open, closed or shade" row asks for the mode."""

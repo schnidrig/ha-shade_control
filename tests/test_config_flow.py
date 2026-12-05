@@ -1,5 +1,6 @@
 """Config, options and blind subentry flows; registry-based suggestions."""
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shade_control.config_flow import suggest, validate_rules
@@ -17,16 +18,24 @@ from .conftest import FEATURES_NO_TILT, add_cover, blind, wait_idle
 
 
 def sun_exposure_window(hass, name: str, area_id: str | None = None):
-    """sun_exposure's window entities, renamed so the ids say nothing."""
+    """sun_exposure's window entities, renamed so the ids say nothing; and
+    its calendar, which shares the clear-sky sun's unique id."""
     reg = er.async_get(hass)
     out = {}
-    for suffix in ("sunshine", "clear_sky_sun"):
+    for domain, suffix in (
+        ("binary_sensor", "sunshine"),
+        ("binary_sensor", "clear_sky_sun"),
+        ("sensor", "profile_angle"),
+        ("sensor", "clear_sky_open_limit"),
+        ("calendar", "clear_sky_sun"),
+    ):
         ent = reg.async_get_or_create(
-            "binary_sensor", "sun_exposure", f"sun_exposure_{name}_{suffix}"
+            domain, "sun_exposure", f"sun_exposure_{name}_{suffix}"
         )
         if area_id:
             reg.async_update_entity(ent.entity_id, area_id=area_id)
-        out[suffix] = ent.entity_id
+        if domain != "calendar":
+            out[suffix] = ent.entity_id
     return out
 
 
@@ -50,6 +59,50 @@ async def test_suggest_from_sun_exposure_by_name(hass: HomeAssistant) -> None:
     assert s["kind"] == "blind"
     assert s["shade_sensor"] == window["sunshine"]
     assert s["open_delay_enable"] == window["clear_sky_sun"]
+    assert s["open_delay_enable"].startswith("binary_sensor.")  # not the calendar
+    assert s["profile_sensor"] == window["profile_angle"]
+    assert s["open_limit_sensor"] == window["clear_sky_open_limit"]
+
+
+async def test_suggest_skips_disabled_entities(hass: HomeAssistant) -> None:
+    """A disabled sensor never has a value: it isn't suggested."""
+    cover = named_cover(hass, "Living Room")
+    window = sun_exposure_window(hass, "Living Room")
+    er.async_get(hass).async_update_entity(
+        window["profile_angle"], disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    s = suggest(hass, cover)
+    assert "profile_sensor" not in s
+    assert s["open_limit_sensor"] == window["clear_sky_open_limit"]
+
+
+@pytest.mark.parametrize(
+    ("cover_name", "expected"),
+    [
+        ("Test Living Room", "Living Room"),  # a prefix
+        ("Living Room Awning", "Living Room"),  # the longest name inside it
+        ("Kitchen", None),  # no window
+    ],
+)
+async def test_suggest_window_named_inside_the_cover(
+    hass: HomeAssistant, cover_name: str, expected: str | None
+) -> None:
+    """Without an exact match, the window whose name is part of the cover's."""
+    cover = named_cover(hass, cover_name)
+    windows = {n: sun_exposure_window(hass, n) for n in ("Living Room", "Room")}
+    s = suggest(hass, cover)
+    if expected is None:
+        assert "shade_sensor" not in s
+    else:
+        assert s["shade_sensor"] == windows[expected]["sunshine"]
+
+
+async def test_suggest_ambiguous_names_match_nothing(hass: HomeAssistant) -> None:
+    """Two windows of the same length inside the cover's name: no guess."""
+    cover = named_cover(hass, "East West Blind")
+    sun_exposure_window(hass, "East")
+    sun_exposure_window(hass, "West")
+    assert "shade_sensor" not in suggest(hass, cover)
 
 
 async def test_suggest_by_area_and_kind(hass: HomeAssistant) -> None:
@@ -109,6 +162,50 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
 
 async def options(hass, entry):
     return await hass.config_entries.options.async_init(entry.entry_id)
+
+
+async def test_preview_follows_the_unsaved_list(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """The preview shows what the blinds decided for the saved list, and
+    what they would decide for the list being edited, before saving."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("input_boolean.nobody_home", "on")
+    entry = await setup({}, [blind("cover.b", title="B")])
+    fid = (await options(hass, entry))["flow_id"]
+    await hass.config_entries.options.async_configure(fid, {"next_step_id": "rules"})
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "rule_add"}
+    )
+    preview = r["description_placeholders"]["preview"]
+    assert preview.startswith("With the current states:")
+    assert "- B: rule 7 (Otherwise open) → Open" in preview
+
+    # Add a row, not saved yet: the preview already counts it
+    await hass.config_entries.options.async_configure(
+        fid,
+        {
+            "name": "Away",
+            "conditions": [
+                {
+                    "condition": "state",
+                    "entity_id": "input_boolean.nobody_home",
+                    "state": "on",
+                }
+            ],
+            "target": "closed",
+            "shade_action_section": {},
+            "after": "mode_set",
+        },
+    )
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "rule_pick_edit"}
+    )
+    preview = r["description_placeholders"]["preview"]
+    assert "unsaved changes" in preview
+    assert "- B: rule 6 (Away) → Closed" in preview
+    # Nothing was sent: it's only a preview
+    assert ("close_cover", "cover.b") not in covers.simple()
 
 
 async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> None:

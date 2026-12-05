@@ -267,19 +267,51 @@ def _area_of(hass: HomeAssistant, entity_id: str) -> str | None:
     return None
 
 
+# sun_exposure's entities a blind can use: unique id suffix -> domain (the
+# calendar shares the binary sensor's unique id, so the domain matters)
+SUN_EXPOSURE_ENTITIES = {
+    "sunshine": "binary_sensor",
+    "clear_sky_sun": "binary_sensor",
+    "profile_angle": "sensor",
+    "clear_sky_open_limit": "sensor",
+}
+
+
 def _sun_exposure_windows(hass: HomeAssistant) -> dict[str, dict[str, str]]:
     """sun_exposure's windows: name -> {suffix: entity id}, from the unique
-    ids (sun_exposure_<name>_<suffix>)."""
+    ids (sun_exposure_<name>_<suffix>). Disabled entities are left out: they
+    never have a value."""
     windows: dict[str, dict[str, str]] = {}
-    pattern = re.compile(
-        r"^sun_exposure_(.+)_(sunshine|clear_sky_sun|profile_angle|clear_sky_open_limit)$"
-    )
+    pattern = re.compile(rf"^sun_exposure_(.+)_({'|'.join(SUN_EXPOSURE_ENTITIES)})$")
     for ent in er.async_get(hass).entities.values():
-        if ent.platform != "sun_exposure" or not ent.unique_id:
+        if ent.platform != "sun_exposure" or not ent.unique_id or ent.disabled:
             continue
-        if match := pattern.match(ent.unique_id):
+        match = pattern.match(ent.unique_id)
+        if match and ent.domain == SUN_EXPOSURE_ENTITIES[match.group(2)]:
             windows.setdefault(match.group(1), {})[match.group(2)] = ent.entity_id
     return windows
+
+
+def _window_for(
+    windows: dict[str, dict[str, str]], names: set[str]
+) -> dict[str, str] | None:
+    """The window named like the cover; else the one whose name is part of
+    the cover's ("Dining room awning" -> "Dining room"), the longest if
+    several are, and only if that's unambiguous."""
+    for name, window in windows.items():
+        if _norm(name) in names:
+            return window
+    contained = sorted(
+        (
+            (len(_norm(name)), name)
+            for name in windows
+            if _norm(name) and any(_norm(name) in n for n in names)
+        ),
+        reverse=True,
+    )
+    if contained and (len(contained) == 1 or contained[0][0] > contained[1][0]):
+        return windows[contained[0][1]]
+    return None
 
 
 def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
@@ -289,7 +321,7 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
     names = _cover_names(hass, cover)
     area = _area_of(hass, cover)
     windows = _sun_exposure_windows(hass)
-    match = next((w for name, w in windows.items() if _norm(name) in names), None)
+    match = _window_for(windows, names)
     if match is None and area is not None:
         in_area = [
             w
@@ -371,17 +403,21 @@ def blind_data(
 
 
 def _matches_table(hass: HomeAssistant, covers: list[str]) -> str:
-    """What was matched for each cover, as a Markdown table."""
-    lines = [
-        "| Cover | Kind | Shade sensor | Open delay only while |",
-        "|---|---|---|---|",
-    ]
+    """What was matched for each cover: the rows of a Markdown table (its
+    header is in the translations)."""
+    lines = []
     for cover in covers:
         s = suggest(hass, cover)
-        lines.append(
-            f"| {cover} | {s[CONF_KIND]} | {s.get(CONF_SHADE_SENSOR, '–')}"
-            f" | {s.get(CONF_OPEN_DELAY_ENABLE, '–')} |"
-        )
+        cells = [cover, s[CONF_KIND]] + [
+            s.get(key, "–")
+            for key in (
+                CONF_SHADE_SENSOR,
+                CONF_OPEN_DELAY_ENABLE,
+                CONF_PROFILE_SENSOR,
+                CONF_OPEN_LIMIT_SENSOR,
+            )
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -452,20 +488,51 @@ def _rules_text(rules: list[dict[str, Any]]) -> str:
     return "\n".join(f"- {_rule_label(i, r)}" for i, r in enumerate(rules))
 
 
-def _preview(entry: ConfigEntry) -> str:
-    """With the current states: which rule wins for each blind."""
+# The preview's texts (selector.preview in translations/; English fallback)
+PREVIEW_TEXTS = {
+    "saved": "With the current states:",
+    "unsaved": "With the current states and your unsaved changes (waits not counted):",
+    "rule": "rule {number} ({name})",
+    "no_rule": "no rule",
+    "no_blinds": "(no blinds running)",
+}
+
+
+async def _preview(
+    hass: HomeAssistant, entry: ConfigEntry, rules: list[dict[str, Any]]
+) -> str:
+    """Which rule wins for each blind with the current states. For the
+    saved list that's what the blinds decided; for an unsaved one (the
+    options flow's draft) it's worked out without waits."""
+    texts = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    prefix = f"component.{DOMAIN}.selector"
+
+    def text(key: str) -> str:
+        return texts.get(f"{prefix}.preview.options.{key}", PREVIEW_TEXTS[key])
+
+    def target_name(target: str) -> str:
+        return texts.get(f"{prefix}.target.options.{target}", target)
+
     controller = getattr(entry, "runtime_data", None)
     blinds = getattr(controller, "blinds", None)
     if not blinds:
-        return "(no blinds running)"
-    lines = []
+        return text("no_blinds")
+    saved = complete(controller_options(entry.options).get(CONF_RULES))
+    unsaved = complete(rules) != saved
+    lines = [text("unsaved" if unsaved else "saved")]
     for blind in blinds.values():
-        d = blind.decision
-        if d.rule is not None and d.index is not None:
-            rule = f"rule {d.index + 1} ({d.rule.get(RULE_NAME) or d.rule[RULE_ID]})"
+        if unsaved:
+            decision, target = await blind.async_preview(rules)
         else:
-            rule = "no rule"
-        lines.append(f"- {blind.name}: {rule} → {blind.target}")
+            decision, target = blind.decision, blind.target
+        if decision.rule is not None and decision.index is not None:
+            name = decision.rule.get(RULE_NAME) or decision.rule[RULE_ID]
+            rule = text("rule").format(number=decision.index + 1, name=name)
+        else:
+            rule = text("no_rule")
+        lines.append(f"- {blind.name}: {rule} → {target_name(target)}")
     return "\n".join(lines)
 
 
@@ -778,10 +845,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
             if not removable or r[RULE_ID] not in REQUIRED
         ]
 
-    def _placeholders(self) -> dict[str, str]:
+    async def _placeholders(self) -> dict[str, str]:
         return {
             "rules": _rules_text(self.rules),
-            "preview": _preview(self.config_entry),
+            "preview": await _preview(self.hass, self.config_entry, self.rules),
         }
 
     async def async_step_rule_add(
@@ -830,7 +897,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {vol.Required(CONF_RULE): _labelled(self._rule_options())}
             ),
-            description_placeholders=self._placeholders(),
+            description_placeholders=await self._placeholders(),
         )
 
     async def async_step_rule_form(
@@ -871,7 +938,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 self._draft, self.rules, new=new, is_builtin=is_builtin
             ),
             errors=errors,
-            description_placeholders={**self._placeholders(), "error": error},
+            description_placeholders={**await self._placeholders(), "error": error},
         )
 
     async def async_step_rule_move(
@@ -892,7 +959,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
                     ),
                 }
             ),
-            description_placeholders=self._placeholders(),
+            description_placeholders=await self._placeholders(),
         )
 
     async def async_step_rule_delete(
@@ -911,7 +978,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {vol.Required(CONF_RULE): _labelled(self._rule_options(removable=True))}
             ),
-            description_placeholders=self._placeholders(),
+            description_placeholders=await self._placeholders(),
         )
 
     async def async_step_rule_yaml(

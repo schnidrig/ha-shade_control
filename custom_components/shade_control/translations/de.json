@@ -20,7 +20,7 @@
         "data": {
           "use_suggestions": "Gefundene Sensoren übernehmen"
         },
-        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Beschattungssensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
       }
     },
     "abort": {
@@ -116,7 +116,7 @@
         "data": {
           "rule": "Zeile"
         },
-        "description": "{rules}\n\nMit den aktuellen Zuständen:\n{preview}"
+        "description": "{rules}\n\n{preview}"
       },
       "rule_form": {
         "title": "Zeile",
@@ -134,7 +134,7 @@
         "data_description": {
           "shortcuts": "UND-verknüpft mit den Bedingungen unten."
         },
-        "description": "Wenn (eingebaute Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\nMit den aktuellen Zuständen:\n{preview}\n\n{error}",
+        "description": "Wenn (eingebaute Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Eigene Beschattungsaktion",
@@ -162,7 +162,7 @@
           "rule": "Zeile",
           "direction": "Richtung"
         },
-        "description": "{rules}\n\nMit den aktuellen Zuständen:\n{preview}"
+        "description": "{rules}\n\n{preview}"
       },
       "rule_delete": {
         "title": "Zeile löschen",
@@ -189,7 +189,7 @@
         "data": {
           "use_suggestions": "Gefundene Sensoren übernehmen"
         },
-        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Beschattungssensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
       }
     },
     "error": {
@@ -542,6 +542,15 @@
     "recipe_example": {
       "options": {
         "calendar_event": "Beschatten"
+      }
+    },
+    "preview": {
+      "options": {
+        "saved": "Mit den aktuellen Zuständen:",
+        "unsaved": "Mit den aktuellen Zuständen und den ungespeicherten Änderungen (ohne Wartezeiten):",
+        "rule": "Regel {number} ({name})",
+        "no_rule": "keine Regel",
+        "no_blinds": "(keine Storen in Betrieb)"
       }
     }
   },

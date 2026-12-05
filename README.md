@@ -58,9 +58,10 @@ Assistant.
 
 1. **Settings > Devices & services > Add integration > Shade Control.**
    Pick your covers, the heat gate sensor (optional) and wind sensors
-   (optional). shade_control looks up a shade sensor for each cover in the
-   registries (sun_exposure's *Sunshine* if you have it) and shows what it
-   found. Awnings are recognised by their device class.
+   (optional). shade_control looks up the sensors for each cover in the
+   registries (with sun_exposure: the window's *Sunshine*, *Clear-sky sun*,
+   *Profile angle* and *Clear-sky open limit*) and shows what it found.
+   Awnings are recognised by their device class.
 2. Check each blind (**Shade Control > the blind > ⋮ > Reconfigure**): the
    shade sensor, and the optional "Open delay only while …" sensor (with
    sun_exposure: *Clear-sky sun*).
