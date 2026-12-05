@@ -141,7 +141,7 @@ async def test_ends_after_minutes_and_restored(
     assert covers.simple() == [("open_cover", "cover.b")]  # re-sent
 
 
-async def test_user_move_right_after_my_counts(
+async def test_user_move_right_after_favourite_counts(
     hass: HomeAssistant, covers, setup
 ) -> None:
     entry = await started(hass, covers, setup)

@@ -33,7 +33,7 @@ def test_own_context_and_travel_window() -> None:
     assert not t.is_own("timer", None, too_late, snap("closing", 10), snap("closed", 0))
 
 
-def test_heading_for_open_position_and_my() -> None:
+def test_heading_for_open_position_and_favourite() -> None:
     t = OverrideTracker()
     t.record(OwnCommand("c1", T0, "open"))
     assert t.is_own("t", None, T0, snap("closed", 0), snap("opening", 10))
