@@ -137,21 +137,20 @@ def open_limit_to_position(
 
 @dataclass
 class LiftFollower:
-    """The lift position that follows the open limit, without moving back
-    and forth.
+    """The lift position that follows the open limit, without moving every
+    minute.
 
-    Lowering happens at once (the sun must never get too deep). Raising
-    waits until the higher position has been asked for raise_delay, and at
-    least min_interval since the last move. Changes smaller than min_change
-    are ignored (except to 100: fully open).
+    The open limit is geometry, so there is nothing to wait out: a change
+    is followed in either direction, but only if it is at least min_change
+    (except to 100: fully open) and at least min_interval after the last
+    move. A change that comes too soon is made once the interval has passed.
     """
 
-    raise_delay: timedelta = timedelta(minutes=10)
     min_change: float = 5
     min_interval: timedelta = timedelta(minutes=10)
     position: int | None = None  # the last position sent
     moved_at: datetime | None = None
-    higher_since: datetime | None = None
+    pending: bool = False  # a change waits for the interval
 
     def update(self, now: datetime, wanted: int | None) -> int | None:
         """The position to send now, or None (keep the current one).
@@ -159,37 +158,25 @@ class LiftFollower:
         wanted None: the sensor is unknown, keep the position.
         """
         if wanted is None:
-            self.higher_since = None
+            self.pending = False
             return None
         if self.position is None:
             return self._move(now, wanted)
-        if wanted < self.position:
-            self.higher_since = None
-            if self.position - wanted >= self.min_change:
-                return self._move(now, wanted)
-            return None
-        if wanted == self.position or (
-            wanted - self.position < self.min_change and wanted < 100
-        ):
-            self.higher_since = None
-            return None
-        if self.higher_since is None:
-            self.higher_since = now
-        if now - self.higher_since < self.raise_delay:
+        change = abs(wanted - self.position)
+        if change == 0 or (change < self.min_change and wanted < 100):
+            self.pending = False
             return None
         if self.moved_at is not None and now - self.moved_at < self.min_interval:
+            self.pending = True
             return None
         return self._move(now, wanted)
 
     def _move(self, now: datetime, position: int) -> int:
-        self.position, self.moved_at, self.higher_since = position, now, None
+        self.position, self.moved_at, self.pending = position, now, False
         return position
 
     def next_check(self) -> datetime | None:
-        """When a pending raise may become due."""
-        if self.higher_since is None:
+        """When a waiting change may be made."""
+        if not self.pending or self.moved_at is None:
             return None
-        due = self.higher_since + self.raise_delay
-        if self.moved_at is not None:
-            due = max(due, self.moved_at + self.min_interval)
-        return due
+        return self.moved_at + self.min_interval

@@ -289,19 +289,24 @@ async def test_follow_open_limit(
     ]
     assert covers.calls[0].data == {"position": 60}
     covers.clear()
-    hass.states.async_set("sensor.limit", "40")  # lower at once, then re-tilt
+    hass.states.async_set("sensor.limit", "40")  # lower, but not within 10 min
     await wait_idle(hass, entry)
-    assert covers.simple() == [
+    assert covers.simple() == []
+    freezer.tick(timedelta(minutes=10, seconds=1))
+    async_fire_time_changed(hass)
+    await wait_idle(hass, entry)
+    assert covers.simple() == [  # then lower, and re-tilt
         ("set_cover_position", "cover.b"),
         ("set_cover_tilt_position", "cover.b"),
     ]
     assert covers.calls[0].data == {"position": 40}
     covers.clear()
-    hass.states.async_set("sensor.limit", "70")  # raise only after the delay
+    hass.states.async_set("sensor.limit", "42")  # too small a change
+    freezer.tick(timedelta(minutes=11))
+    async_fire_time_changed(hass)
     await wait_idle(hass, entry)
     assert covers.simple() == []
-    freezer.tick(timedelta(minutes=10, seconds=1))
-    async_fire_time_changed(hass)
+    hass.states.async_set("sensor.limit", "70")  # raise at once: interval passed
     await wait_idle(hass, entry)
     assert covers.simple()[0] == ("set_cover_position", "cover.b")
     assert covers.calls[0].data == {"position": 70}
@@ -312,11 +317,6 @@ async def test_follow_open_limit(
     await wait_idle(hass, entry)
     assert covers.simple() == []
     hass.states.async_set("sensor.limit", "100")  # fully up, no tilt
-    freezer.tick(timedelta(minutes=11))
-    async_fire_time_changed(hass)
-    await wait_idle(hass, entry)
-    freezer.tick(timedelta(minutes=11))
-    async_fire_time_changed(hass)
     await wait_idle(hass, entry)
     assert covers.simple() == [("set_cover_position", "cover.b")]
     assert covers.calls[0].data == {"position": 100}

@@ -63,28 +63,41 @@
       },
       "shade_action": {
         "title": "Standard-Beschattungsaktion",
+        "description": "Für alle Storen und Markisen; jeder Store kann abweichen. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
         "data": {
-          "shade_action": "Beschattungsaktion (Storen)",
+          "shade_choice": "Beschattungsaktion (Storen)",
+          "awning_action": "Beschattungsaktion (Markisen)"
+        },
+        "data_description": {
+          "shade_choice": "Was Storen beim Beschatten tun. Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Öffnungsgrenze und Sonne abblocken brauchen Sensoren, die bei jedem Store eingestellt werden; siehe die Einstellungen des Stores."
+        }
+      },
+      "shade_action_values": {
+        "title": "Standard-Beschattungsaktion",
+        "data": {
           "shade_position": "Position",
           "shade_tilt": "Lamellenwinkel",
-          "tilt_mode": "Lamellen",
-          "lift_mode": "Höhe",
-          "awning_action": "Beschattungsaktion (Markisen)",
           "awning_position": "Position der Markise"
         },
         "data_description": {
-          "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
-          "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
-          "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+          "shade_position": "0 % = ganz unten."
         }
       },
       "override": {
         "title": "Manuelle Bedienung",
+        "description": "Für alle Storen; jeder Store kann abweichen. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
         "data": {
-          "override_enabled": "Manuelle Bewegungen erkennen",
-          "override_end": "Pause endet",
-          "override_minutes": "Minuten (wenn nach N Minuten)",
-          "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
+          "manual_override": "Manuelle Bewegungen"
+        },
+        "data_description": {
+          "manual_override": "Was passiert, wenn jemand den Store von Hand bewegt oder eine andere Automation ihn bewegt."
+        }
+      },
+      "override_values": {
+        "title": "Manuelle Bedienung",
+        "data": {
+          "override_minutes": "Pause für",
+          "override_time": "Pause bis",
           "travel_time": "Laufzeit"
         },
         "data_description": {
@@ -216,67 +229,23 @@
             "cover": "Store",
             "kind": "Art",
             "shade_sensor": "Beschattungssensor",
+            "shade_delay": "Verzögerung beim Beschatten",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+            "open_delay": "Verzögerung beim Öffnen",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren",
+            "ignore_season": "Beschattungssaison ignorieren (ein: Beschattung immer aktiv)",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
             "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet.",
+            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
+            "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Abweichungen: nur Werte, die von der Steuerung abweichen, werden gespeichert.\n\n{error}",
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung.\n\n{error}",
           "sections": {
-            "overrides": {
-              "name": "Abweichungen von den Standards der Steuerung",
-              "data": {
-                "shade_action": "Beschattungsaktion (Storen)",
-                "shade_position": "Position",
-                "shade_tilt": "Lamellenwinkel",
-                "tilt_mode": "Lamellen",
-                "lift_mode": "Höhe",
-                "awning_action": "Beschattungsaktion (Markisen)",
-                "awning_position": "Position der Markise",
-                "shade_delay": "Verzögerung beim Beschatten",
-                "open_delay": "Verzögerung beim Öffnen",
-                "override_enabled": "Manuelle Bewegungen erkennen",
-                "override_end": "Pause endet",
-                "override_minutes": "Minuten (wenn nach N Minuten)",
-                "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
-                "travel_time": "Laufzeit"
-              },
-              "data_description": {
-                "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
-                "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
-                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
-                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
-              }
-            },
-            "block_sun": {
-              "name": "Lamellen, die die Sonne abblocken",
-              "data": {
-                "profile_sensor": "Sensor für den Profilwinkel",
-                "slat_width": "Lamellenbreite",
-                "slat_spacing": "Lamellenabstand",
-                "tilt_calibration": "Lamellen-Kalibrierung (Winkel:Prozent, …)",
-                "tilt_margin": "Sicherheitszuschlag",
-                "min_angle": "Minimaler Lamellenwinkel",
-                "retilt_change": "Nachführen erst ab einer Änderung von",
-                "retilt_interval": "Nachführen höchstens alle"
-              }
-            },
-            "open_limit": {
-              "name": "Höhe, die der Öffnungsgrenze folgt",
-              "data": {
-                "open_limit_sensor": "Sensor für die Öffnungsgrenze",
-                "position_glass_top": "Position mit der Kante oben am Glas",
-                "position_glass_bottom": "Position mit der Kante unten am Glas",
-                "raise_delay": "Hochfahren erst nach",
-                "lift_change": "Bewegen erst ab einer Änderung von",
-                "lift_interval": "Hochfahren höchstens alle"
-              }
-            },
             "rules": {
               "name": "Abweichungen der Regeln",
               "data": {
@@ -296,41 +265,76 @@
             "cover": "Store",
             "kind": "Art",
             "shade_sensor": "Beschattungssensor",
+            "shade_delay": "Verzögerung beim Beschatten",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+            "open_delay": "Verzögerung beim Öffnen",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren",
+            "ignore_season": "Beschattungssaison ignorieren (ein: Beschattung immer aktiv)",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
             "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet.",
+            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
+            "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Abweichungen: nur Werte, die von der Steuerung abweichen, werden gespeichert.\n\n{error}",
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung.\n\n{error}",
           "sections": {
-            "overrides": {
-              "name": "Abweichungen von den Standards der Steuerung",
+            "rules": {
+              "name": "Abweichungen der Regeln",
               "data": {
-                "shade_action": "Beschattungsaktion (Storen)",
-                "shade_position": "Position",
-                "shade_tilt": "Lamellenwinkel",
-                "tilt_mode": "Lamellen",
-                "lift_mode": "Höhe",
-                "awning_action": "Beschattungsaktion (Markisen)",
-                "awning_position": "Position der Markise",
-                "shade_delay": "Verzögerung beim Beschatten",
-                "open_delay": "Verzögerung beim Öffnen",
-                "override_enabled": "Manuelle Bewegungen erkennen",
-                "override_end": "Pause endet",
-                "override_minutes": "Minuten (wenn nach N Minuten)",
-                "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
-                "travel_time": "Laufzeit"
+                "rules_removed": "Weggelassene Zeilen",
+                "rules_added": "Zusätzliche Zeilen (YAML)",
+                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
               },
               "data_description": {
-                "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
-                "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
-                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
-                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+              }
+            }
+          }
+        },
+        "shade": {
+          "title": "Beschattungsaktion und manuelle Bedienung",
+          "description": "Vorausgefüllt mit den Standards der Steuerung; gespeichert werden nur abweichende Werte. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
+          "data": {
+            "shade_choice": "Beschattungsaktion",
+            "awning_action": "Beschattungsaktion",
+            "manual_override": "Manuelle Bewegungen"
+          },
+          "data_description": {
+            "shade_choice": "Was der Store beim Beschatten tut. Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Öffnungsgrenze: der Store fährt nur so weit herunter, dass die direkte Sonne nicht zu tief in den Raum scheint (braucht einen Öffnungsgrenzen-Sensor). Sonne abblocken: die Lamellen kippen gerade so weit, dass keine direkte Sonne durchkommt (braucht einen Profilwinkel-Sensor und die Lamellenmasse). Die Aktionen mit Lamellen gibt es nur, wenn der Store einen Lamellenwinkel unterstützt.",
+            "manual_override": "Was passiert, wenn jemand den Store von Hand bewegt oder eine andere Automation ihn bewegt."
+          }
+        },
+        "values": {
+          "title": "Einstellungen zu dieser Auswahl",
+          "description": "{error}",
+          "data": {
+            "shade_position": "Position",
+            "shade_tilt": "Lamellenwinkel",
+            "awning_position": "Position der Markise"
+          },
+          "data_description": {
+            "shade_position": "0 % = ganz unten."
+          },
+          "sections": {
+            "open_limit": {
+              "name": "Höhe, die der Öffnungsgrenze folgt",
+              "data": {
+                "open_limit_sensor": "Sensor für die Öffnungsgrenze",
+                "position_glass_top": "Position mit der Kante oben am Glas",
+                "position_glass_bottom": "Position mit der Kante unten am Glas",
+                "lift_change": "Bewegen erst ab einer Änderung von mindestens",
+                "lift_interval": "Bewegen höchstens alle"
+              },
+              "data_description": {
+                "open_limit_sensor": "Wie viel vom Glas, von unten, frei bleiben darf, in % (z. B. Clear-sky open limit von sun_exposure).",
+                "position_glass_top": "Leer lassen, wenn der Fahrweg des Stores dem Glas entspricht.",
+                "position_glass_bottom": "Leer lassen, wenn der Fahrweg des Stores dem Glas entspricht.",
+                "lift_change": "Kleinere Änderungen der Öffnungsgrenze werden ausgelassen (ausser ganz offen).",
+                "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter."
               }
             },
             "block_sun": {
@@ -342,30 +346,28 @@
                 "tilt_calibration": "Lamellen-Kalibrierung (Winkel:Prozent, …)",
                 "tilt_margin": "Sicherheitszuschlag",
                 "min_angle": "Minimaler Lamellenwinkel",
-                "retilt_change": "Nachführen erst ab einer Änderung von",
+                "retilt_change": "Nachführen erst ab einer Änderung von mindestens",
                 "retilt_interval": "Nachführen höchstens alle"
-              }
-            },
-            "open_limit": {
-              "name": "Höhe, die der Öffnungsgrenze folgt",
-              "data": {
-                "open_limit_sensor": "Sensor für die Öffnungsgrenze",
-                "position_glass_top": "Position mit der Kante oben am Glas",
-                "position_glass_bottom": "Position mit der Kante unten am Glas",
-                "raise_delay": "Hochfahren erst nach",
-                "lift_change": "Bewegen erst ab einer Änderung von",
-                "lift_interval": "Hochfahren höchstens alle"
-              }
-            },
-            "rules": {
-              "name": "Abweichungen der Regeln",
-              "data": {
-                "rules_removed": "Weggelassene Zeilen",
-                "rules_added": "Zusätzliche Zeilen (YAML)",
-                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
               },
               "data_description": {
-                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+                "profile_sensor": "Der Profilwinkel der Sonne an diesem Fenster, in Grad (z. B. Profile angle von sun_exposure).",
+                "slat_width": "Quer über die Lamelle, von Kante zu Kante.",
+                "slat_spacing": "Senkrechter Abstand von einer Lamelle zur nächsten.",
+                "tilt_calibration": "Welcher Prozentwert welchen Lamellenwinkel ergibt, als Paare Winkel:Prozent. Der Winkel ist in Grad ab waagrecht, Richtung geschlossen. 0:100, 75:0 heisst: waagrecht bei 100 %, geschlossen bei 75° und 0 %. Den Winkel bei einigen Positionen mit einem Neigungsmesser (Handy-App) messen. Mehr Punkte angeben, wenn der Winkel dem Prozentwert nicht gleichmässig folgt (viele Steuerungen kippen nach Motorlaufzeit).",
+                "tilt_margin": "So viele Grad kommen zum berechneten Winkel dazu, der die Sonne gerade abblockt, damit keine direkte Sonne durchkommt (gewölbte Lamellen, ungenauer Winkel). Mehr ist sicherer, aber dunkler.",
+                "min_angle": "Die Lamellen öffnen nie weiter als bis zu diesem Winkel, gegen Blendung durch den hellen Himmel. Leer: kein Minimum.",
+                "retilt_change": "Jedes Nachführen lässt den Motor laufen, darum werden kleine Änderungen ausgelassen."
+              }
+            },
+            "override": {
+              "name": "Manuelle Bedienung",
+              "data": {
+                "override_minutes": "Pause für",
+                "override_time": "Pause bis",
+                "travel_time": "Laufzeit"
+              },
+              "data_description": {
+                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
               }
             }
           }
@@ -451,6 +453,18 @@
         "tilt": "Höhe und Lamellen"
       }
     },
+    "shade_choice": {
+      "options": {
+        "favourite": "Lieblingsposition (Stopp)",
+        "close": "Schliessen",
+        "position": "Position",
+        "position_open_limit": "Position, die der Öffnungsgrenze folgt",
+        "tilt": "Höhe und Lamellen",
+        "tilt_block_sun": "Höhe, dann Lamellen, die die Sonne abblocken",
+        "tilt_open_limit": "Höhe nach der Öffnungsgrenze, dann Lamellen",
+        "tilt_open_limit_block_sun": "Höhe nach der Öffnungsgrenze, dann Lamellen, die die Sonne abblocken"
+      }
+    },
     "awning_action": {
       "options": {
         "open": "Ganz ausfahren",
@@ -470,11 +484,12 @@
         "open_limit": "Öffnungsgrenze folgen"
       }
     },
-    "override_end": {
+    "manual_override": {
       "options": {
-        "target_change": "Wenn sich das Ziel ändert",
-        "minutes": "Nach N Minuten",
-        "time": "Zu einer Uhrzeit"
+        "off": "Ignorieren (keine Pause)",
+        "target_change": "Pause, bis sich das Ziel ändert",
+        "minutes": "Pause für eine Anzahl Minuten",
+        "time": "Pause bis zu einer Uhrzeit"
       }
     },
     "shortcut": {

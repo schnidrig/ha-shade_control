@@ -45,4 +45,8 @@ A controller setting, overridable per blind:
 
 An override survives a restart, with its end condition. Detection can be
 turned off on the controller or per blind (for covers whose state is only an
-assumption).
+assumption): *Manual moves: Ignore them*.
+
+In the settings, one choice says what manual moves do (ignore them, or
+pause until the target changes, for N minutes or until a time of day); the
+next step asks only for the minutes or the time, and the travel time.

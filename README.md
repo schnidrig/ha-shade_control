@@ -64,7 +64,9 @@ Assistant.
    Awnings are recognised by their device class.
 2. Check each blind (**Shade Control > the blind > ⋮ > Reconfigure**): the
    shade sensor, and the optional "Open delay only while …" sensor (with
-   sun_exposure: *Clear-sky sun*).
+   sun_exposure: *Clear-sky sun*). The next step chooses the shade action
+   and what manual moves do; the last one asks only for the values those
+   choices need.
 3. Leave the modes on *auto*. The default rule list works as it is: shade
    while the shade sensor is on and it is shading season, open otherwise,
    with a 15-minute open delay.

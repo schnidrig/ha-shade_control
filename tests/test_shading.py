@@ -84,32 +84,20 @@ def test_open_limit_to_position() -> None:
 
 
 def test_lift_follower() -> None:
-    f = LiftFollower(
-        raise_delay=timedelta(minutes=10),
-        min_change=5,
-        min_interval=timedelta(minutes=10),
-    )
+    f = LiftFollower(min_change=5, min_interval=timedelta(minutes=10))
     assert f.update(T0, 50) == 50
-    assert f.update(at(1), 40) == 40  # lower at once, even right after a move
-    assert f.update(at(2), 42) is None  # change too small
-    assert f.update(at(3), 60) is None  # raise waits
-    assert f.next_check() == at(13)
-    assert f.update(at(12), 60) is None
-    assert f.update(at(13), 60) == 60
-    assert f.update(at(14), None) is None  # unknown keeps
-    assert f.update(at(15), 100) is None  # fully open: waits as a raise...
-    assert f.update(at(25), 100) == 100  # ...but isn't held back by min_change
-    assert f.update(at(26), 97) is None
-
-
-def test_lift_follower_raise_waits_for_interval() -> None:
-    f = LiftFollower(
-        raise_delay=timedelta(minutes=2),
-        min_change=5,
-        min_interval=timedelta(minutes=10),
-    )
-    f.update(T0, 50)
-    assert f.update(at(1), 70) is None
-    assert f.update(at(4), 70) is None  # delay passed, interval not
+    assert f.update(at(1), 40) is None  # lower: waits for the interval too
     assert f.next_check() == at(10)
-    assert f.update(at(10), 70) == 70
+    assert f.update(at(10), 40) == 40
+    assert f.update(at(21), 42) is None  # change too small
+    assert f.next_check() is None
+    assert f.update(at(22), 60) == 60  # raise: no extra delay
+    assert f.update(at(23), 70) is None
+    assert f.update(at(24), 62) is None  # back within min_change: nothing waits
+    assert f.next_check() is None
+    assert f.update(at(25), None) is None  # unknown keeps
+    assert f.update(at(40), 100) == 100  # fully open
+    assert f.update(at(51), 97) is None  # too small
+    f.update(at(52), 95)  # 5 %: moves
+    assert f.position == 95
+    assert f.update(at(63), 100) == 100  # to fully open, though under 5 %

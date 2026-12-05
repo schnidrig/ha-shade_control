@@ -413,6 +413,11 @@ async def test_options_add_blinds(hass: HomeAssistant, covers, setup) -> None:
     assert hass.states.get("select.c_mode") is not None
 
 
+def _fields(result) -> set[str]:
+    """The field names of a form, sections by name."""
+    return {str(k) for k in result["data_schema"].schema}
+
+
 async def test_blind_subentry_add_and_reconfigure(
     hass: HomeAssistant, covers, setup
 ) -> None:
@@ -431,41 +436,15 @@ async def test_blind_subentry_add_and_reconfigure(
         r["flow_id"], {"cover": "cover.notilt"}
     )
     assert r["step_id"] == "details"
-    overrides = r["data_schema"].schema["overrides"].schema.schema
-    action = next(v for k, v in overrides.items() if k == "shade_action")
-    assert "tilt" not in action.config["options"]  # no tilt support
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
         {
             "cover": "cover.notilt",
             "kind": "blind",
             "shade_sensor": "binary_sensor.shade",
+            "shade_delay": 0,
+            "open_delay": 15,
             "ignore_season": True,
-            "overrides": {
-                "shade_action": "position",
-                "shade_position": 20,
-                "shade_tilt": 50,
-                "tilt_mode": "fixed",
-                "lift_mode": "fixed",
-                "awning_action": "open",
-                "awning_position": 50,
-                "shade_delay": 0,
-                "open_delay": 15,
-                "override_enabled": True,
-                "override_end": "target_change",
-                "override_minutes": 60,
-                "override_time": "07:00:00",
-                "travel_time": 120,
-            },
-            "block_sun": {
-                "slat_width": 80,
-                "slat_spacing": 70,
-                "tilt_calibration": "0:100, 75:0",
-                "tilt_margin": 5,
-                "retilt_change": 5,
-                "retilt_interval": 10,
-            },
-            "open_limit": {"raise_delay": 10, "lift_change": 5, "lift_interval": 10},
             "rules": {
                 "rules_removed": ["master_off"],
                 "rules_added": [
@@ -485,6 +464,27 @@ async def test_blind_subentry_add_and_reconfigure(
             },
         },
     )
+    assert r["step_id"] == "shade"
+    assert _fields(r) == {"shade_choice", "manual_override"}
+    choice = r["data_schema"].schema
+    options = next(v for k, v in choice.items() if k == "shade_choice")
+    assert "tilt" not in options.config["options"]  # no tilt support
+    assert "position_open_limit" in options.config["options"]
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"shade_choice": "position", "manual_override": "minutes"}
+    )
+    # Only what the choices need: the lift position and the override minutes
+    assert r["step_id"] == "values"
+    assert _fields(r) == {"shade_position", "override"}
+    override = r["data_schema"].schema["override"].schema.schema
+    assert {str(k) for k in override} == {"override_minutes", "travel_time"}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        {
+            "shade_position": 20,
+            "override": {"override_minutes": 30, "travel_time": 120},
+        },
+    )
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     sub = next(
@@ -493,12 +493,14 @@ async def test_blind_subentry_add_and_reconfigure(
     data = dict(sub.data)
     # Only differences from the controller are stored
     assert data["shade_action"] == "position" and data["shade_position"] == 20
+    assert data["override_end"] == "minutes" and data["override_minutes"] == 30
     for key in (
         "open_delay",
         "shade_tilt",
+        "lift_mode",
         "override_enabled",
         "slat_width",
-        "raise_delay",
+        "lift_interval",
     ):
         assert key not in data, key
     assert data["rules_removed"] == ["master_off"]
@@ -506,31 +508,154 @@ async def test_blind_subentry_add_and_reconfigure(
     await wait_idle(hass, entry)
     assert hass.states.get("select.notilt_mode") is not None
 
-    # Reconfigure: a bad calibration gives a readable error
+    # Reconfigure: open limit asks for its section; a bad rule gives an error
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     assert r["step_id"] == "reconfigure"
-    sections = {"overrides": {}, "block_sun": {}, "open_limit": {}, "rules": {}}
-    bad = {
+    basics = {
         "cover": "cover.notilt",
         "kind": "blind",
-        **sections,
-        "block_sun": {"tilt_calibration": "nonsense"},
+        "shade_delay": 0,
+        "open_delay": 15,
+        "ignore_season": False,
     }
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], bad)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {**basics, "rules": {"rules_changed": ["nonsense"]}}
+    )
     assert r["errors"] == {"base": "invalid_blind"}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {**basics, "rules": {}}
+    )
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        {"shade_choice": "position_open_limit", "manual_override": "off"},
+    )
+    assert _fields(r) == {"open_limit"}
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
         {
-            "cover": "cover.notilt",
-            "kind": "awning",
-            **sections,
-            "overrides": {"open_delay": 5},
+            "open_limit": {
+                "open_limit_sensor": "sensor.limit",
+                "lift_change": 5,
+                "lift_interval": 5,
+            }
         },
     )
     assert r["type"] is FlowResultType.ABORT
     await hass.async_block_till_done()
-    sub = entry.subentries[sub.subentry_id]
-    assert sub.data["kind"] == "awning" and sub.data["open_delay"] == 5
+    data = dict(entry.subentries[sub.subentry_id].data)
+    assert data["lift_mode"] == "open_limit"
+    assert data["open_limit_sensor"] == "sensor.limit"
+    assert data["lift_interval"] == 5
+    assert data["override_enabled"] is False
+    assert data["shade_position"] == 20  # kept, though not asked
+    assert "rules_removed" not in data and data["ignore_season"] is False
+
+    # Awning with favourite and override until the target changes: no values
+    r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {**basics, "kind": "awning", "open_delay": 5, "rules": {}}
+    )
+    assert _fields(r) == {"awning_action", "manual_override"}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"awning_action": "favourite", "manual_override": "off"}
+    )
+    assert r["type"] is FlowResultType.ABORT
+    await hass.async_block_till_done()
+    data = entry.subentries[sub.subentry_id].data
+    assert data["kind"] == "awning" and data["open_delay"] == 5
+    assert data["awning_action"] == "favourite"
+
+
+async def test_blind_block_sun_values(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b")])
+    sub = next(iter(entry.subentries.values()))
+    r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        {
+            "cover": "cover.b",
+            "kind": "blind",
+            "shade_delay": 0,
+            "open_delay": 15,
+            "ignore_season": False,
+            "rules": {},
+        },
+    )
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        {"shade_choice": "tilt_block_sun", "manual_override": "target_change"},
+    )
+    assert _fields(r) == {"shade_position", "block_sun", "override"}
+    values = {
+        "shade_position": 0,
+        "block_sun": {
+            "profile_sensor": "sensor.profile",
+            "slat_width": 80,
+            "slat_spacing": 70,
+            "tilt_calibration": "nonsense",
+            "tilt_margin": 5,
+            "retilt_change": 5,
+            "retilt_interval": 10,
+        },
+        "override": {"travel_time": 120},
+    }
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], values)
+    assert r["errors"] == {"base": "invalid_blind"}
+    values["block_sun"]["tilt_calibration"] = "0:100, 40:50, 80:0"
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], values)
+    assert r["type"] is FlowResultType.ABORT
+    await hass.async_block_till_done()
+    data = entry.subentries[sub.subentry_id].data
+    assert data["shade_action"] == "tilt" and data["tilt_mode"] == "block_sun"
+    assert data["tilt_calibration"] == [[0, 100], [40, 50], [80, 0]]
+    assert data["profile_sensor"] == "sensor.profile"
+
+
+async def test_options_shade_action_and_override(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await setup({}, [])
+    fid = (await options(hass, entry))["flow_id"]
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "shade_action"}
+    )
+    assert _fields(r) == {"shade_choice", "awning_action"}
+    r = await hass.config_entries.options.async_configure(
+        fid, {"shade_choice": "tilt", "awning_action": "position"}
+    )
+    assert r["step_id"] == "shade_action_values"
+    assert _fields(r) == {"shade_position", "shade_tilt", "awning_position"}
+    r = await hass.config_entries.options.async_configure(
+        fid, {"shade_position": 10, "shade_tilt": 40, "awning_position": 70}
+    )
+    assert r["step_id"] == "init"
+    # Favourite and fully out need no values: straight back to the menu
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "shade_action"}
+    )
+    r = await hass.config_entries.options.async_configure(
+        fid, {"shade_choice": "favourite", "awning_action": "open"}
+    )
+    assert r["step_id"] == "init"
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "override"}
+    )
+    assert _fields(r) == {"manual_override"}
+    r = await hass.config_entries.options.async_configure(
+        fid, {"manual_override": "time"}
+    )
+    assert _fields(r) == {"override_time", "travel_time"}
+    r = await hass.config_entries.options.async_configure(
+        fid, {"override_time": "06:30:00", "travel_time": 90}
+    )
+    r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    opts = entry.options
+    assert opts["shade_action"] == "favourite" and opts["shade_tilt"] == 40
+    assert opts["awning_action"] == "open" and opts["awning_position"] == 70
+    assert opts["override_end"] == "time" and opts["override_time"] == "06:30:00"
+    assert opts["override_enabled"] is True and opts["travel_time"] == 90
 
 
 async def test_validate_rules_messages(hass: HomeAssistant) -> None:

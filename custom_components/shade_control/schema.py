@@ -37,7 +37,6 @@ from .const import (
     CONF_OVERRIDE_END,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
-    CONF_RAISE_DELAY,
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_RULES,
@@ -129,7 +128,6 @@ BLOCK_SUN_DEFAULTS: dict[str, Any] = {
     CONF_RETILT_INTERVAL: 10,  # minutes
 }
 OPEN_LIMIT_DEFAULTS: dict[str, Any] = {
-    CONF_RAISE_DELAY: 10,  # minutes
     CONF_LIFT_CHANGE: 5,  # %
     CONF_LIFT_INTERVAL: 10,  # minutes
 }

@@ -21,7 +21,11 @@ Awnings: **fully out** (`open_cover`), **favourite position** or **position**. `
 `closed` both retract an awning; only `shade` extends it.
 
 The lift can **follow the open limit** and the tilt can **block the sun**;
-see below.
+see below. In the settings these are part of the shade action, e.g.
+*Lift following the open limit, then a tilt that blocks the sun*. The next
+step asks only for the values that choice needs: the lift position for a
+fixed lift, the tilt for a fixed tilt, and the settings below for the
+other two.
 
 ## Commands
 
@@ -77,18 +81,23 @@ closed slats can't block it: the slats close fully. The formula assumes flat
 slats; the safety margin covers curved ones. The profile angle is defined in
 [sun_exposure's math notes](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/math.md).
 
-Per blind (*Tilt that blocks the sun* in the blind's settings):
+Per blind (asked once the blind's shade action blocks the sun):
 
 - **Profile-angle sensor**: any numeric sensor in degrees (sun_exposure's
   *Profile angle* sensor, once it exists, or a template on `sun.sun`).
 - **Slat width and spacing** (mm).
-- **Tilt calibration**: `angle:tilt` points, e.g. `0:100, 75:0` (horizontal
-  at 100 %, closed at 75° and 0 %); more points for a curve. With many controllers
-  the tilt % follows motor run time, not angle: measure once with a phone
-  inclinometer.
-- **Safety margin** (default 5°) and an optional **minimum slat angle**
-  (against glare from the bright sky).
-- **Re-tilt** only from a change of 5 % and at most every 10 min: each
+- **Tilt calibration**: which tilt % gives which slat angle, as
+  `angle:tilt` points. The angle is in degrees from horizontal towards
+  closed. `0:100, 75:0` means horizontal at 100 % and closed at 75° and
+  0 %. With many controllers the tilt % follows motor run time, not angle:
+  measure the angle at a few tilt positions with a phone inclinometer, and
+  add points where it doesn't change evenly.
+- **Safety margin** (default 5°): degrees added to the cut-off angle, so no
+  direct sun slips through (curved slats, a tilt that isn't exact). More is
+  safer, but darker.
+- An optional **minimum slat angle**: the slats never open further (against
+  glare from the bright sky).
+- **Re-tilt** only from a change of at least 5 % and at most every 10 min: each
   re-tilt runs the motor, and a controller that estimates the tilt from run
   time drifts a little with each run.
 
@@ -110,9 +119,11 @@ the room.
   Otherwise give the positions at which the blind's bottom edge is at the
   top and at the bottom of the glass; shade_control interpolates between
   them. 100 % always opens fully (and sends no tilt).
-- Only while the blind is in `shade`. Lowers at once; raises only after the
-  higher position has been asked for 10 min, and at least 10 min after the
-  last move; moves only from a change of 5 % (all configurable).
+- Only while the blind is in `shade`. The open limit is geometry, so there
+  is nothing to wait out: the blind follows it up and down, but only from a
+  change of at least 5 % (except to fully open) and at most every 10 min
+  (both configurable). A change that comes sooner is made once the 10 min
+  have passed.
 - Sensor unknown: keep the position.
 - With *Lift and tilt*, every lift move is followed by the tilt again
   (moving the lift resets the slats). Combines with "block the sun".

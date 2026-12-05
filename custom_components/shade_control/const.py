@@ -107,7 +107,6 @@ CONF_RETILT_INTERVAL: Final = "retilt_interval"
 CONF_OPEN_LIMIT_SENSOR: Final = "open_limit_sensor"
 CONF_POSITION_GLASS_TOP: Final = "position_glass_top"
 CONF_POSITION_GLASS_BOTTOM: Final = "position_glass_bottom"
-CONF_RAISE_DELAY: Final = "raise_delay"
 CONF_LIFT_CHANGE: Final = "lift_change"
 CONF_LIFT_INTERVAL: Final = "lift_interval"
 

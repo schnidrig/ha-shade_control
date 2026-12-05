@@ -29,6 +29,6 @@ picks the window:
 
 Disabled entities aren't suggested: they never have a value. Enable them
 first. The profile angle and open limit need a sun_exposure release that
-has them, and the open limit needs the window's heights to be useful. Choosing *Block the sun*
-or *Follow open limit* as the shade action is up to you; the sensors are
-ready when you do.
+has them, and the open limit needs the window's heights to be useful. Choosing a
+shade action that follows the open limit or blocks the sun is up to you; the
+sensors are ready when you do.

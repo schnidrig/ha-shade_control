@@ -58,7 +58,6 @@ from .const import (
     CONF_POSITION_GLASS_BOTTOM,
     CONF_POSITION_GLASS_TOP,
     CONF_PROFILE_SENSOR,
-    CONF_RAISE_DELAY,
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_SHADE_DELAY,
@@ -198,7 +197,6 @@ class Blind:
         self.tilt_info: TiltResult | None = None
         self.profile_angle: float | None = None
         self.follower = LiftFollower(
-            raise_delay=_minutes(self.settings[CONF_RAISE_DELAY]),
             min_change=float(self.settings[CONF_LIFT_CHANGE]),
             min_interval=_minutes(self.settings[CONF_LIFT_INTERVAL]),
         )
@@ -578,7 +576,7 @@ class Blind:
             wanted = self._open_limit_position()
             if wanted is not None:
                 self.follower.position, self.follower.moved_at = wanted, now
-                self.follower.higher_since = None
+                self.follower.pending = False
                 return wanted
         self.follower.position, self.follower.moved_at = action.position, now
         return action.position

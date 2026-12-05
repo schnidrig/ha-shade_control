@@ -63,28 +63,41 @@
       },
       "shade_action": {
         "title": "Default shade action",
+        "description": "For all blinds and awnings; each blind can differ. The next step asks only for what these choices need.",
         "data": {
-          "shade_action": "Shade action (blinds)",
+          "shade_choice": "Shade action (blinds)",
+          "awning_action": "Shade action (awnings)"
+        },
+        "data_description": {
+          "shade_choice": "What blinds do when they shade. Favourite = the position stored in the motor, sent as stop (many one-way radio motors have one). Open limit and block the sun need sensors set on each blind; see the blind's settings."
+        }
+      },
+      "shade_action_values": {
+        "title": "Default shade action",
+        "data": {
           "shade_position": "Lift position",
           "shade_tilt": "Tilt position",
-          "tilt_mode": "Tilt",
-          "lift_mode": "Lift",
-          "awning_action": "Shade action (awnings)",
           "awning_position": "Awning position"
         },
         "data_description": {
-          "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
-          "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
-          "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+          "shade_position": "0 % = fully down."
         }
       },
       "override": {
         "title": "Manual override",
+        "description": "For all blinds; each blind can differ. The next step asks only for what this choice needs.",
         "data": {
-          "override_enabled": "Detect manual moves",
-          "override_end": "Override ends",
-          "override_minutes": "Minutes (when ending after N minutes)",
-          "override_time": "Time of day (when ending at a time)",
+          "manual_override": "Manual moves"
+        },
+        "data_description": {
+          "manual_override": "What happens when someone moves the blind by hand or another automation moves it."
+        }
+      },
+      "override_values": {
+        "title": "Manual override",
+        "data": {
+          "override_minutes": "Pause for",
+          "override_time": "Pause until",
           "travel_time": "Travel time"
         },
         "data_description": {
@@ -216,67 +229,23 @@
             "cover": "Cover",
             "kind": "Kind",
             "shade_sensor": "Shade sensor",
+            "shade_delay": "Shade delay",
             "shade_delay_enable": "Shade delay only while …",
+            "open_delay": "Open delay",
             "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season",
+            "ignore_season": "Ignore shading season (on: shading always enabled)",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
             "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the shade sensor must be on before the blind shades.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+            "open_delay": "How long the shade sensor must be off before the blind opens again.",
+            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
+            "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
           },
-          "description": "Suggestions are filled in from the registries; change them as needed. Overrides: only values that differ from the controller's are stored.\n\n{error}",
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override.\n\n{error}",
           "sections": {
-            "overrides": {
-              "name": "Overrides of the controller's defaults",
-              "data": {
-                "shade_action": "Shade action (blinds)",
-                "shade_position": "Lift position",
-                "shade_tilt": "Tilt position",
-                "tilt_mode": "Tilt",
-                "lift_mode": "Lift",
-                "awning_action": "Shade action (awnings)",
-                "awning_position": "Awning position",
-                "shade_delay": "Shade delay",
-                "open_delay": "Open delay",
-                "override_enabled": "Detect manual moves",
-                "override_end": "Override ends",
-                "override_minutes": "Minutes (when ending after N minutes)",
-                "override_time": "Time of day (when ending at a time)",
-                "travel_time": "Travel time"
-              },
-              "data_description": {
-                "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
-                "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
-                "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
-                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
-              }
-            },
-            "block_sun": {
-              "name": "Tilt that blocks the sun",
-              "data": {
-                "profile_sensor": "Profile-angle sensor",
-                "slat_width": "Slat width",
-                "slat_spacing": "Slat spacing",
-                "tilt_calibration": "Tilt calibration (angle:tilt, …)",
-                "tilt_margin": "Safety margin",
-                "min_angle": "Minimum slat angle",
-                "retilt_change": "Re-tilt only from a change of",
-                "retilt_interval": "Re-tilt at most every"
-              }
-            },
-            "open_limit": {
-              "name": "Lift that follows the open limit",
-              "data": {
-                "open_limit_sensor": "Open-limit sensor",
-                "position_glass_top": "Position with the edge at the top of the glass",
-                "position_glass_bottom": "Position with the edge at the bottom of the glass",
-                "raise_delay": "Raise only after",
-                "lift_change": "Move only from a change of",
-                "lift_interval": "Raise at most every"
-              }
-            },
             "rules": {
               "name": "Rule differences",
               "data": {
@@ -296,67 +265,23 @@
             "cover": "Cover",
             "kind": "Kind",
             "shade_sensor": "Shade sensor",
+            "shade_delay": "Shade delay",
             "shade_delay_enable": "Shade delay only while …",
+            "open_delay": "Open delay",
             "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season",
+            "ignore_season": "Ignore shading season (on: shading always enabled)",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
             "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the shade sensor must be on before the blind shades.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+            "open_delay": "How long the shade sensor must be off before the blind opens again.",
+            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
+            "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
           },
-          "description": "Suggestions are filled in from the registries; change them as needed. Overrides: only values that differ from the controller's are stored.\n\n{error}",
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override.\n\n{error}",
           "sections": {
-            "overrides": {
-              "name": "Overrides of the controller's defaults",
-              "data": {
-                "shade_action": "Shade action (blinds)",
-                "shade_position": "Lift position",
-                "shade_tilt": "Tilt position",
-                "tilt_mode": "Tilt",
-                "lift_mode": "Lift",
-                "awning_action": "Shade action (awnings)",
-                "awning_position": "Awning position",
-                "shade_delay": "Shade delay",
-                "open_delay": "Open delay",
-                "override_enabled": "Detect manual moves",
-                "override_end": "Override ends",
-                "override_minutes": "Minutes (when ending after N minutes)",
-                "override_time": "Time of day (when ending at a time)",
-                "travel_time": "Travel time"
-              },
-              "data_description": {
-                "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
-                "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
-                "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
-                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
-              }
-            },
-            "block_sun": {
-              "name": "Tilt that blocks the sun",
-              "data": {
-                "profile_sensor": "Profile-angle sensor",
-                "slat_width": "Slat width",
-                "slat_spacing": "Slat spacing",
-                "tilt_calibration": "Tilt calibration (angle:tilt, …)",
-                "tilt_margin": "Safety margin",
-                "min_angle": "Minimum slat angle",
-                "retilt_change": "Re-tilt only from a change of",
-                "retilt_interval": "Re-tilt at most every"
-              }
-            },
-            "open_limit": {
-              "name": "Lift that follows the open limit",
-              "data": {
-                "open_limit_sensor": "Open-limit sensor",
-                "position_glass_top": "Position with the edge at the top of the glass",
-                "position_glass_bottom": "Position with the edge at the bottom of the glass",
-                "raise_delay": "Raise only after",
-                "lift_change": "Move only from a change of",
-                "lift_interval": "Raise at most every"
-              }
-            },
             "rules": {
               "name": "Rule differences",
               "data": {
@@ -366,6 +291,83 @@
               },
               "data_description": {
                 "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
+              }
+            }
+          }
+        },
+        "shade": {
+          "title": "Shade action and manual override",
+          "description": "Filled in with the controller's defaults; only values that differ from them are stored. The next step asks only for what these choices need.",
+          "data": {
+            "shade_choice": "Shade action",
+            "awning_action": "Shade action",
+            "manual_override": "Manual moves"
+          },
+          "data_description": {
+            "shade_choice": "What the blind does when it shades. Favourite = the position stored in the motor, sent as stop (many one-way radio motors have one). Open limit: the blind goes down only as far as needed to keep direct sun from reaching too deep (needs an open-limit sensor). Block the sun: the slats tilt just enough to block direct sun (needs a profile-angle sensor and the slat sizes). The tilt actions are offered only if the cover supports a tilt position.",
+            "manual_override": "What happens when someone moves the blind by hand or another automation moves it."
+          }
+        },
+        "values": {
+          "title": "Settings for these choices",
+          "description": "{error}",
+          "data": {
+            "shade_position": "Lift position",
+            "shade_tilt": "Tilt position",
+            "awning_position": "Awning position"
+          },
+          "data_description": {
+            "shade_position": "0 % = fully down."
+          },
+          "sections": {
+            "open_limit": {
+              "name": "Lift that follows the open limit",
+              "data": {
+                "open_limit_sensor": "Open-limit sensor",
+                "position_glass_top": "Position with the edge at the top of the glass",
+                "position_glass_bottom": "Position with the edge at the bottom of the glass",
+                "lift_change": "Move only from a change of at least",
+                "lift_interval": "Move at most every"
+              },
+              "data_description": {
+                "open_limit_sensor": "How much of the glass, from the bottom, may stay uncovered, in % (e.g. sun_exposure's Clear-sky open limit).",
+                "position_glass_top": "Leave empty if the blind's travel matches the glass.",
+                "position_glass_bottom": "Leave empty if the blind's travel matches the glass.",
+                "lift_change": "Smaller changes of the open limit are skipped (except to fully open).",
+                "lift_interval": "Minimum time since the last move before the blind follows a new open limit, up or down."
+              }
+            },
+            "block_sun": {
+              "name": "Tilt that blocks the sun",
+              "data": {
+                "profile_sensor": "Profile-angle sensor",
+                "slat_width": "Slat width",
+                "slat_spacing": "Slat spacing",
+                "tilt_calibration": "Tilt calibration (angle:tilt %, …)",
+                "tilt_margin": "Safety margin",
+                "min_angle": "Minimum slat angle",
+                "retilt_change": "Re-tilt only from a change of at least",
+                "retilt_interval": "Re-tilt at most every"
+              },
+              "data_description": {
+                "profile_sensor": "The sun's profile angle on this window, in degrees (e.g. sun_exposure's Profile angle).",
+                "slat_width": "Across the slat, front edge to back edge.",
+                "slat_spacing": "Vertical distance from one slat to the next.",
+                "tilt_calibration": "Which tilt % gives which slat angle, as pairs of angle:tilt. The angle is in degrees from horizontal towards closed. 0:100, 75:0 means horizontal at 100 % and closed at 75° and 0 %. Measure the angle with a phone inclinometer at a few tilt positions. Add more points if the angle doesn't change evenly with the % (many controllers tilt by motor run time).",
+                "tilt_margin": "Degrees added to the calculated angle that just blocks the sun, so no direct sun slips through (curved slats, a tilt that isn't exact). More is safer, but darker.",
+                "min_angle": "The slats never open further than this, against glare from the bright sky. Empty: no minimum.",
+                "retilt_change": "Each re-tilt runs the motor, so small changes are skipped."
+              }
+            },
+            "override": {
+              "name": "Manual override",
+              "data": {
+                "override_minutes": "Pause for",
+                "override_time": "Pause until",
+                "travel_time": "Travel time"
+              },
+              "data_description": {
+                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
               }
             }
           }
@@ -451,6 +453,18 @@
         "tilt": "Lift and tilt"
       }
     },
+    "shade_choice": {
+      "options": {
+        "favourite": "Favourite position (stop)",
+        "close": "Close",
+        "position": "Position",
+        "position_open_limit": "Position following the open limit",
+        "tilt": "Lift and tilt",
+        "tilt_block_sun": "Lift, then a tilt that blocks the sun",
+        "tilt_open_limit": "Lift following the open limit, then tilt",
+        "tilt_open_limit_block_sun": "Lift following the open limit, then a tilt that blocks the sun"
+      }
+    },
     "awning_action": {
       "options": {
         "open": "Fully out",
@@ -470,11 +484,12 @@
         "open_limit": "Follow open limit"
       }
     },
-    "override_end": {
+    "manual_override": {
       "options": {
-        "target_change": "When the target changes",
-        "minutes": "After N minutes",
-        "time": "At a time of day"
+        "off": "Ignore them (no pause)",
+        "target_change": "Pause until the target changes",
+        "minutes": "Pause for a number of minutes",
+        "time": "Pause until a time of day"
       }
     },
     "shortcut": {
