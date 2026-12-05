@@ -34,3 +34,10 @@ uv venv && uv pip install -r requirements_dev.txt
 `tests/conftest.py` has covers that record their calls, and `wait_idle()`,
 which waits for the send queue (it's a background task, not covered by
 `async_block_till_done`).
+
+## Icon
+
+`docs/brand/icon.svg` and `dark_icon.svg` are the sources of the brand
+icons in `custom_components/shade_control/brand/`: render each at 256 px
+(`icon.png`) and 512 px (`icon@2x.png`). Same style and colours as
+sun_exposure's icon: its window, with a blind half down and a control badge.
