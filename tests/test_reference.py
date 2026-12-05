@@ -4,10 +4,11 @@
    the master switch off; when it clears, manual blinds stay, all others
    are re-sent.
 2. manual -> never commanded; open / closed / shade -> that target.
-3. auto: shade on and gate allowed (or ignored) -> shade after the shade
+3. auto: shade on and in season (or ignored) -> shade after the shade
    delay (if enabled); shade off -> open after the open delay (if
-   enabled); gate blocked -> open; enable off during a pending delay ->
-   act at once; shade unknown -> hold; heat unknown -> keep the gate.
+   enabled); out of season -> open; enable off during a pending delay ->
+   act at once; shade unknown -> hold; season sensor unknown -> keep the
+   season.
 """
 
 from datetime import timedelta
@@ -35,7 +36,9 @@ COVER_ACTION = {
 }
 
 
-def reference(mode: str, shade: str, gate: bool, wind: bool, ignore_gate: bool) -> str:
+def reference(
+    mode: str, shade: str, season: bool, wind: bool, ignore_season: bool
+) -> str:
     """The fixed engine, without timing."""
     if wind:
         return "protected"
@@ -43,7 +46,7 @@ def reference(mode: str, shade: str, gate: bool, wind: bool, ignore_gate: bool) 
         return "hold"
     if mode in ("open", "closed", "shade"):
         return mode
-    if not (gate or ignore_gate):
+    if not (season or ignore_season):
         return "open"
     if shade == "unavailable":
         return "hold"
@@ -51,8 +54,8 @@ def reference(mode: str, shade: str, gate: bool, wind: bool, ignore_gate: bool) 
 
 
 async def test_matrix(hass: HomeAssistant, covers, setup) -> None:
-    """Every mode x shade on/off/unavailable x gate x wind x kind x
-    ignore heat gate, evaluated without delays (as a set mode does)."""
+    """Every mode x shade on/off/unavailable x season x wind x kind x
+    ignore shading season, evaluated without delays (as a set mode does)."""
     add_cover(hass, "cover.b")
     add_cover(hass, "cover.a", device_class="awning")
     add_cover(hass, "cover.g")
@@ -61,14 +64,14 @@ async def test_matrix(hass: HomeAssistant, covers, setup) -> None:
     hass.states.async_set("input_boolean.season", "on")
     entry = await setup(
         {
-            "heat_sensor": "input_boolean.season",
+            "season_sensor": "input_boolean.season",
             "wind_sensors": ["binary_sensor.wind"],
             "wind_hold": 0,
         },
         [
             blind("cover.b", shade_sensor="binary_sensor.shade"),
             blind("cover.a", kind="awning", shade_sensor="binary_sensor.shade"),
-            blind("cover.g", shade_sensor="binary_sensor.shade", ignore_heat_gate=True),
+            blind("cover.g", shade_sensor="binary_sensor.shade", ignore_season=True),
         ],
     )
     cases = itertools.product(
@@ -77,9 +80,9 @@ async def test_matrix(hass: HomeAssistant, covers, setup) -> None:
         [True, False],
         [False, True],
     )
-    for mode, shade, gate, wind in cases:
+    for mode, shade, season, wind in cases:
         hass.states.async_set("binary_sensor.shade", shade)
-        hass.states.async_set("input_boolean.season", "on" if gate else "off")
+        hass.states.async_set("input_boolean.season", "on" if season else "off")
         hass.states.async_set("binary_sensor.wind", "on" if wind else "off")
         await wait_idle(hass, entry)
         covers.clear()
@@ -92,8 +95,8 @@ async def test_matrix(hass: HomeAssistant, covers, setup) -> None:
             b.machines = [RuleMachine() for _ in b.rules]  # fresh, deterministic
             b.set_mode(mode)
             await wait_idle(hass, entry)
-            expected = reference(mode, shade, gate, wind, ignore)
-            case = f"{cover} mode={mode} shade={shade} gate={gate} wind={wind}"
+            expected = reference(mode, shade, season, wind, ignore)
+            case = f"{cover} mode={mode} shade={shade} season={season} wind={wind}"
             assert b.target == expected, f"{case} {b.trace()} {b.override}"
             sent = [c.service for c in covers.calls if c.entity_id == cover]
             if expected == "hold":
@@ -266,33 +269,33 @@ async def test_open_delay_and_its_enable(
     assert covers.simple() == [("open_cover", "cover.b")]
 
 
-async def test_gate_blocked_opens_at_once_and_unknown_heat_keeps(
+async def test_out_of_season_opens_at_once_and_unknown_keeps(
     hass: HomeAssistant, covers, setup
 ) -> None:
     add_cover(hass, "cover.b")
     hass.states.async_set("binary_sensor.shade", "on")
-    hass.states.async_set("sensor.heat", "20")
+    hass.states.async_set("sensor.mean_temp", "20")
     entry = await setup(
         {
-            "heat_sensor": "sensor.heat",
-            "heat_threshold": 16,
-            "heat_hysteresis": 1,
+            "season_sensor": "sensor.mean_temp",
+            "season_threshold": 16,
+            "season_hysteresis": 1,
             "open_delay": 15,
         },
         [blind("cover.b", shade_sensor="binary_sensor.shade")],
     )
     assert covers.simple() == [("stop_cover", "cover.b")]
     covers.clear()
-    hass.states.async_set("sensor.heat", "15.5")
+    hass.states.async_set("sensor.mean_temp", "15.5")
     await wait_idle(hass, entry)
     assert covers.simple() == []
-    hass.states.async_set("sensor.heat", "unavailable")
+    hass.states.async_set("sensor.mean_temp", "unavailable")
     await wait_idle(hass, entry)
-    assert hass.states.get("binary_sensor.shade_control_shading_allowed").state == "on"
-    hass.states.async_set("sensor.heat", "14.9")
+    assert hass.states.get("binary_sensor.shade_control_shading_season").state == "on"
+    hass.states.async_set("sensor.mean_temp", "14.9")
     await wait_idle(hass, entry)
     # The open delay still applies: the sun rule is leaving
-    assert hass.states.get("binary_sensor.shade_control_shading_allowed").state == "off"
+    assert hass.states.get("binary_sensor.shade_control_shading_season").state == "off"
 
 
 async def test_shade_unknown_holds(hass: HomeAssistant, covers, setup) -> None:

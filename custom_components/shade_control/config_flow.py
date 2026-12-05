@@ -57,10 +57,7 @@ from .const import (
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
     CONF_GROUP_COVERS,
-    CONF_HEAT_HYSTERESIS,
-    CONF_HEAT_SENSOR,
-    CONF_HEAT_THRESHOLD,
-    CONF_IGNORE_HEAT_GATE,
+    CONF_IGNORE_SEASON,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -83,6 +80,9 @@ from .const import (
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
+    CONF_SEASON_HYSTERESIS,
+    CONF_SEASON_SENSOR,
+    CONF_SEASON_THRESHOLD,
     CONF_SHADE_ACTION,
     CONF_SHADE_DELAY,
     CONF_SHADE_DELAY_ENABLE,
@@ -162,7 +162,7 @@ BINARIES = selector.EntitySelector(
         domain=["binary_sensor", "input_boolean"], multiple=True
     )
 )
-HEAT = selector.EntitySelector(
+SEASON_INPUT = selector.EntitySelector(
     selector.EntitySelectorConfig(
         domain=["sensor", "input_number", "binary_sensor", "input_boolean"]
     )
@@ -542,9 +542,9 @@ async def _preview(
 def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
-            _opt(CONF_HEAT_SENSOR, values): HEAT,
-            _req(CONF_HEAT_THRESHOLD, values, 16.0): _number(-30, 50, 0.5, "°C"),
-            _req(CONF_HEAT_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
+            _opt(CONF_SEASON_SENSOR, values): SEASON_INPUT,
+            _req(CONF_SEASON_THRESHOLD, values, 16.0): _number(-30, 50, 0.5, "°C"),
+            _req(CONF_SEASON_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
             _opt(CONF_WIND_SENSORS, values): BINARIES,
             _req(CONF_WIND_HOLD, values, 10): MINUTES,
             _req(CONF_SHADE_DELAY, values, 0): MINUTES,
@@ -684,7 +684,7 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """The heat gate, wind sensors, and which covers to add."""
+        """The shading season, wind sensors, and which covers to add."""
         if user_input is not None:
             self._covers = list(user_input.pop(CONF_COVERS, []) or [])
             self._options = {
@@ -698,8 +698,8 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Optional(CONF_COVERS): COVERS,
-                    vol.Optional(CONF_HEAT_SENSOR): HEAT,
-                    vol.Optional(CONF_HEAT_THRESHOLD, default=16.0): _number(
+                    vol.Optional(CONF_SEASON_SENSOR): SEASON_INPUT,
+                    vol.Optional(CONF_SEASON_THRESHOLD, default=16.0): _number(
                         -30, 50, 0.5, "°C"
                     ),
                     vol.Optional(CONF_WIND_SENSORS): BINARIES,
@@ -782,9 +782,9 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Heat gate, wind, delays, pause between commands, group covers."""
+        """Shading season, wind, delays, pause between commands, group covers."""
         if user_input is not None:
-            for key in (CONF_HEAT_SENSOR, CONF_WIND_SENSORS, CONF_GROUP_COVERS):
+            for key in (CONF_SEASON_SENSOR, CONF_WIND_SENSORS, CONF_GROUP_COVERS):
                 self.options.pop(key, None)
             self.options.update(
                 {k: v for k, v in user_input.items() if v not in (None, "")}
@@ -1073,7 +1073,7 @@ BLIND_KEYS = (
     CONF_SHADE_SENSOR,
     CONF_SHADE_DELAY_ENABLE,
     CONF_OPEN_DELAY_ENABLE,
-    CONF_IGNORE_HEAT_GATE,
+    CONF_IGNORE_SEASON,
     CONF_EXTRA_WIND_SENSORS,
 )
 
@@ -1210,7 +1210,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _opt(CONF_SHADE_SENSOR, values): BINARY,
                 _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
                 _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
-                _req(CONF_IGNORE_HEAT_GATE, values, False): BOOL,
+                _req(CONF_IGNORE_SEASON, values, False): BOOL,
                 _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
                 vol.Required(SECTION_OVERRIDES): section(
                     vol.Schema(
@@ -1282,7 +1282,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             for k in BLIND_KEYS
             if user_input.get(k) not in (None, "", [])
         }
-        data.setdefault(CONF_IGNORE_HEAT_GATE, False)
+        data.setdefault(CONF_IGNORE_SEASON, False)
         overrides = dict(user_input.get(SECTION_OVERRIDES) or {})
         block_sun = dict(user_input.get(SECTION_BLOCK_SUN) or {})
         open_limit = dict(user_input.get(SECTION_OPEN_LIMIT) or {})

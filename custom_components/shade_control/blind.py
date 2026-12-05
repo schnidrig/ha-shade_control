@@ -308,9 +308,9 @@ class Blind:
             return False
         return self._on(CONF_SHADE_SENSOR, None)
 
-    def gate_input(self) -> bool:
-        """The heat gate."""
-        return self.controller.gate.allowed
+    def season_input(self) -> bool:
+        """The shading season."""
+        return self.controller.season.active
 
     def wind_active(self) -> bool:
         """Wind protection for this blind (its own copy with extra sensors)."""
@@ -333,10 +333,10 @@ class Blind:
             case "not_shade":
                 shade = self.shade_input()
                 return None if shade is None else not shade
-            case "gate":
-                return self.gate_input()
-            case "not_gate":
-                return not self.gate_input()
+            case "season":
+                return self.season_input()
+            case "not_season":
+                return not self.season_input()
         return False  # pragma: no cover
 
     def _check(self, checker: Checker | None) -> bool:

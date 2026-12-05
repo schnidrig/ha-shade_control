@@ -28,9 +28,6 @@ from .const import (
     CONF_AWNING_POSITION,
     CONF_COMMAND_GAP,
     CONF_GROUP_COVERS,
-    CONF_HEAT_HYSTERESIS,
-    CONF_HEAT_SENSOR,
-    CONF_HEAT_THRESHOLD,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -44,6 +41,9 @@ from .const import (
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_RULES,
+    CONF_SEASON_HYSTERESIS,
+    CONF_SEASON_SENSOR,
+    CONF_SEASON_THRESHOLD,
     CONF_SHADE_ACTION,
     CONF_SHADE_DELAY,
     CONF_SHADE_POSITION,
@@ -86,8 +86,8 @@ MINUTES = vol.All(vol.Coerce(float), vol.Range(0, 24 * 60))
 
 # Controller settings that are not overridable per blind
 CONTROLLER_ONLY_DEFAULTS: dict[str, Any] = {
-    CONF_HEAT_THRESHOLD: 16.0,  # degrees C
-    CONF_HEAT_HYSTERESIS: 1.0,  # K
+    CONF_SEASON_THRESHOLD: 16.0,  # degrees C
+    CONF_SEASON_HYSTERESIS: 1.0,  # K
     CONF_WIND_HOLD: 10,  # minutes
     CONF_COMMAND_GAP: 2.0,  # seconds
 }
@@ -178,7 +178,7 @@ RULES_SCHEMA = vol.All(cv.ensure_list, [RULE_SCHEMA])
 def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:
     """The controller's settings with defaults filled in."""
     return {
-        CONF_HEAT_SENSOR: None,
+        CONF_SEASON_SENSOR: None,
         CONF_WIND_SENSORS: [],
         CONF_GROUP_COVERS: [],
         CONF_RULES: [],

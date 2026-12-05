@@ -23,7 +23,7 @@ async def test_entities_and_ids(hass: HomeAssistant, covers, setup) -> None:
         "button.living_room_resend",
         "button.living_room_override_reset",
         "switch.shade_control_automation",
-        "binary_sensor.shade_control_shading_allowed",
+        "binary_sensor.shade_control_shading_season",
         "binary_sensor.shade_control_wind_protection",
         "button.shade_control_resend_all",
     ):

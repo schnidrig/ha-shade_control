@@ -14,8 +14,8 @@ stores only its differences (see [Per-blind differences](#per-blind-differences)
 A row's condition is its **built-in conditions** and its **conditions**,
 all ANDed:
 
-- Built-in conditions (shortcuts): *Shade sensor on / off*, *Heat gate
-  allowed / blocked*, *Wind protection on*, *Override active*, *Mode is
+- Built-in conditions (shortcuts): *Shade sensor on / off*, *In / outside
+  shading season*, *Wind protection on*, *Override active*, *Mode is
   manual*, *Mode is open, closed or shade*, *Master switch off*. They refer
   to each blind's own sensors, so one controller row works for every blind.
 - Conditions: Home Assistant's own, from the automation editor: state,
@@ -84,7 +84,7 @@ Works with zero edits:
 | 4 | Mode is manual | hold | |
 | 5 | Mode is open / closed / shade | that mode | |
 | … | *your rows* | | |
-| 6 | Shade sensor on and heat gate allowed | shade | wait: shade delay (only while the blind's shade-delay enable); keep: open delay (only while its open-delay enable) |
+| 6 | Shade sensor on and in shading season | shade | wait: shade delay (only while the blind's shade-delay enable); keep: open delay (only while its open-delay enable) |
 | 7 | always | open | |
 
 - Wind protection is above the master switch, so it acts even with
@@ -94,7 +94,7 @@ Works with zero edits:
 - New rows go just above the sun row unless you choose another place.
 - Built-in rows can be moved and (except wind protection) deleted, but their
   conditions are fixed. Their names can be changed.
-- *Ignore heat gate* on a blind is its sun row without the heat gate.
+- *Ignore shading season* on a blind is its sun row without the season condition.
 - The sun row's delays come from the controller (default: shade 0 min, open
   15 min), overridable per blind. Its "only while" sensors are the blind's
   *Shade delay only while …* and *Open delay only while …* (unknown counts
@@ -112,7 +112,7 @@ house: the ones in the recipes are examples.
 | Evening, someone home | sun below −6° and `nobody_home` off | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
-| Hot morning | 05:30–09:00 and heat gate allowed | closed |
+| Hot morning | 05:30–09:00 and in shading season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
 | Away and hot | nobody home and shade sensor on | closed |
 | Door lockout | terrace door open | hold (just below wind protection) |
@@ -211,7 +211,7 @@ The YAML form takes a list of rows:
 ```
 
 Fields: `id`, `name`, `builtin` (built-in rows only), `shortcuts` (`shade`,
-`not_shade`, `gate`, `not_gate`, `wind`, `override`, `mode_manual`,
+`not_shade`, `season`, `not_season`, `wind`, `override`, `mode_manual`,
 `mode_set`, `master_off`), `conditions`, `target`, `wait`, `wait_while`,
 `keep`, `keep_while` (minutes and conditions), `shade_action`. Rows without
 an id get one. Wind protection is always kept.

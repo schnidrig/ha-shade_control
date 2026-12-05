@@ -1,14 +1,14 @@
-"""The rule machines, highest wins, heat gate and wind protection."""
+"""The rule machines, highest wins, shading season and wind protection."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from custom_components.shade_control.engine import (
-    HeatGate,
     RuleInput,
     RuleMachine,
     RuleState,
+    ShadingSeason,
     WindProtection,
     WindState,
     decide,
@@ -156,21 +156,21 @@ def test_next_deadline() -> None:
     assert next_deadline([RuleMachine()]) is None
 
 
-def test_heat_gate_hysteresis() -> None:
-    gate = HeatGate(16, 1)
-    assert gate.allowed  # no reading yet
-    assert gate.update_numeric(15.5)  # within the hysteresis
-    assert not gate.update_numeric(14.9)
-    assert not gate.update_numeric(15.9)
-    assert not gate.update_numeric(None)  # unknown keeps
-    assert gate.update_numeric(16)
+def test_shading_season_hysteresis() -> None:
+    season = ShadingSeason(16, 1)
+    assert season.active  # no reading yet
+    assert season.update_numeric(15.5)  # within the hysteresis
+    assert not season.update_numeric(14.9)
+    assert not season.update_numeric(15.9)
+    assert not season.update_numeric(None)  # unknown keeps
+    assert season.update_numeric(16)
 
 
-def test_heat_gate_binary() -> None:
-    gate = HeatGate()
-    assert not gate.update_binary(False)
-    assert not gate.update_binary(None)
-    assert gate.update_binary(True)
+def test_shading_season_binary() -> None:
+    season = ShadingSeason()
+    assert not season.update_binary(False)
+    assert not season.update_binary(None)
+    assert season.update_binary(True)
 
 
 def test_wind_protection() -> None:

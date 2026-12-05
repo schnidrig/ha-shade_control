@@ -15,7 +15,7 @@ uv venv && uv pip install -r requirements_dev.txt
 
 | File | What |
 |---|---|
-| `engine.py` | Rule state machine, highest wins, heat gate, wind protection (pure) |
+| `engine.py` | Rule state machine, highest wins, shading season, wind protection (pure) |
 | `rules.py` | Built-in rows, recipes, merging the controller's list with a blind's differences (pure) |
 | `shading.py` | Cut-off tilt, calibration, open-limit conversion, lift follower (pure) |
 | `override.py` | Own-command log, override end conditions (pure) |
@@ -30,7 +30,7 @@ uv venv && uv pip install -r requirements_dev.txt
 - `test_engine.py`, `test_rules.py`, `test_shading.py`, `test_override.py`:
   the pure parts.
 - `test_reference.py`: the default list reproduces the fixed engine (every
-  mode × shade × gate × wind × kind, and every delay with its enable sensor).
+  mode × shade × season × wind × kind, and every delay with its enable sensor).
 - `test_commands.py`: queue, pacing, groups, tilt sequence, block the sun,
   follow the open limit, master switch, forced re-sends.
 - `test_manual_override.py`, `test_recipes.py`, `test_setup.py`,

@@ -45,7 +45,7 @@ def test_complete_refreshes_builtins_and_keeps_wind() -> None:
     ]
     rules = complete(stored)
     assert ids(rules) == ["wind", "sun", "x"]
-    assert rules[1]["shortcuts"] == ["shade", "gate"]  # fixed condition restored
+    assert rules[1]["shortcuts"] == ["shade", "season"]  # fixed condition restored
     assert rules[1]["target"] == "shade"
     assert rules[1]["name"] == "Sonne"
 
@@ -72,7 +72,7 @@ def test_blind_differences_survive_reordering() -> None:
             "sun": {"name": "Sonne", "target": "open"},
             "default": {"name": "Offen"},
         },
-        "ignore_heat_gate": True,
+        "ignore_season": True,
     }
     rules = blind_rules(controller, blind)
     assert ids(rules) == [
@@ -130,5 +130,5 @@ def test_recipes() -> None:
         assert row["id"] and row["name"]
         assert row["target"] in ("open", "closed", "shade", "hold")
     assert recipe_row("door_lockout")["after"] == "wind"
-    assert recipe_row("hot_morning")["shortcuts"] == ["gate"]
+    assert recipe_row("hot_morning")["shortcuts"] == ["season"]
     assert recipe_row("hot_morning")["id"] != recipe_row("hot_morning")["id"]

@@ -5,12 +5,12 @@
         "title": "Storensteuerung einrichten",
         "data": {
           "covers": "Hinzuzufügende Storen",
-          "heat_sensor": "Sensor für die Wärmeschwelle",
-          "heat_threshold": "Schwelle",
+          "season_sensor": "Sensor für die Beschattungssaison",
+          "season_threshold": "Schwelle",
           "wind_sensors": "Sensoren für den Windschutz"
         },
         "data_description": {
-          "heat_sensor": "Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor. Leer: Beschatten immer erlaubt.",
+          "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
           "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter."
         },
         "description": "Einstellungen für das ganze Haus, und wahlweise die ersten Storen. Alles lässt sich später in den Optionen ändern."
@@ -43,9 +43,9 @@
       "settings": {
         "title": "Einstellungen",
         "data": {
-          "heat_sensor": "Sensor für die Wärmeschwelle",
-          "heat_threshold": "Schwelle",
-          "heat_hysteresis": "Hysterese",
+          "season_sensor": "Sensor für die Beschattungssaison",
+          "season_threshold": "Schwelle",
+          "season_hysteresis": "Hysterese",
           "wind_sensors": "Sensoren für den Windschutz",
           "wind_hold": "Haltezeit nach Wind",
           "shade_delay": "Verzögerung beim Beschatten",
@@ -54,8 +54,8 @@
           "group_covers": "Gruppen-Storen"
         },
         "data_description": {
-          "heat_sensor": "Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor. Leer: Beschatten immer erlaubt.",
-          "heat_hysteresis": "Gesperrt unter Schwelle − Hysterese, wieder erlaubt ab der Schwelle.",
+          "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
+          "season_hysteresis": "Saison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle.",
           "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter.",
           "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle).",
           "group_covers": "Storen, die mehrere Storen mit einem Befehl bewegen (Gruppen, die manche Storensteuerungen anbieten). Keine gewöhnlichen HA-Gruppen: diese senden einen Befehl pro Mitglied gleichzeitig."
@@ -218,7 +218,7 @@
             "shade_sensor": "Beschattungssensor",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_heat_gate": "Wärmeschwelle ignorieren",
+            "ignore_season": "Beschattungssaison ignorieren",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
@@ -298,7 +298,7 @@
             "shade_sensor": "Beschattungssensor",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_heat_gate": "Wärmeschwelle ignorieren",
+            "ignore_season": "Beschattungssaison ignorieren",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
@@ -409,8 +409,8 @@
       "override": {
         "name": "Manuelle Bedienung"
       },
-      "shading_allowed": {
-        "name": "Beschatten erlaubt"
+      "shading_season": {
+        "name": "Beschattungssaison"
       },
       "wind_protection": {
         "name": "Windschutz"
@@ -481,8 +481,8 @@
       "options": {
         "shade": "Beschattungssensor ein",
         "not_shade": "Beschattungssensor aus",
-        "gate": "Wärmeschwelle erlaubt",
-        "not_gate": "Wärmeschwelle gesperrt",
+        "season": "In der Beschattungssaison",
+        "not_season": "Ausserhalb der Beschattungssaison",
         "wind": "Windschutz ein",
         "override": "Manuelle Bedienung aktiv",
         "mode_manual": "Modus ist frei",

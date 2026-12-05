@@ -1,6 +1,6 @@
 """The controller: house-wide state and the one send queue for all covers.
 
-ShadeController owns the blinds (blind.py), the heat gate, wind protection,
+ShadeController owns the blinds (blind.py), the shading season, wind protection,
 the master switch and the store that keeps modes, last commands and
 overrides across restarts. It listens to every input entity and passes
 changes on.
@@ -47,10 +47,10 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_COMMAND_GAP,
     CONF_GROUP_COVERS,
-    CONF_HEAT_HYSTERESIS,
-    CONF_HEAT_SENSOR,
-    CONF_HEAT_THRESHOLD,
     CONF_RULES,
+    CONF_SEASON_HYSTERESIS,
+    CONF_SEASON_SENSOR,
+    CONF_SEASON_THRESHOLD,
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
     DOMAIN,
@@ -59,7 +59,7 @@ from .const import (
     TICK_INTERVAL,
     TILT_SEQUENCE_TIMEOUT,
 )
-from .engine import HeatGate, WindProtection
+from .engine import ShadingSeason, WindProtection
 from .rules import complete
 from .schema import controller_options
 
@@ -295,9 +295,9 @@ class ShadeController:
         self.entry = entry
         self.options = controller_options(entry.options)
         self.rules = complete(self.options[CONF_RULES])
-        self.gate = HeatGate(
-            float(self.options[CONF_HEAT_THRESHOLD]),
-            float(self.options[CONF_HEAT_HYSTERESIS]),
+        self.season = ShadingSeason(
+            float(self.options[CONF_SEASON_THRESHOLD]),
+            float(self.options[CONF_SEASON_HYSTERESIS]),
         )
         self.wind = WindProtection(
             hold_time=timedelta(minutes=float(self.options[CONF_WIND_HOLD]))
@@ -315,9 +315,9 @@ class ShadeController:
         self._listeners: list[Callable[[], None]] = []
 
     @property
-    def heat_sensor(self) -> str | None:
-        """The heat gate's input."""
-        return self.options.get(CONF_HEAT_SENSOR)
+    def season_sensor(self) -> str | None:
+        """The shading season's input."""
+        return self.options.get(CONF_SEASON_SENSOR)
 
     @property
     def wind_sensors(self) -> list[str]:
@@ -337,9 +337,9 @@ class ShadeController:
             blind = Blind(self, subentry, saved_blinds.get(subentry.subentry_id))
             await blind.async_setup()
             self.blinds[subentry.subentry_id] = blind
-        self._update_gate()
+        self._update_season()
         self._update_wind(dt_util.utcnow())
-        watched = {e for e in (self.heat_sensor, *self.wind_sensors) if e}
+        watched = {e for e in (self.season_sensor, *self.wind_sensors) if e}
         for blind in self.blinds.values():
             watched |= blind.watched
         if watched:
@@ -363,7 +363,7 @@ class ShadeController:
     def _on_started(self, hass: HomeAssistant) -> None:
         """Read the inputs again and decide for every blind."""
         self.started = True
-        self._update_gate()
+        self._update_season()
         self._update_wind(dt_util.utcnow())
         self.notify()
         for blind in self.blinds.values():
@@ -406,17 +406,17 @@ class ShadeController:
             update()
 
     @callback
-    def _update_gate(self) -> bool:
-        """Read the heat sensor. True if the gate changed."""
-        before = self.gate.allowed
-        sensor = self.heat_sensor
+    def _update_season(self) -> bool:
+        """Read the season sensor. True if the season changed."""
+        before = self.season.active
+        sensor = self.season_sensor
         if sensor:
             state = self.hass.states.get(sensor)
             if is_binary(sensor):
-                self.gate.update_binary(state_on(state))
+                self.season.update_binary(state_on(state))
             else:
-                self.gate.update_numeric(state_float(state))
-        return self.gate.allowed != before
+                self.season.update_numeric(state_float(state))
+        return self.season.active != before
 
     @callback
     def _update_wind(self, now: datetime) -> tuple[bool, bool]:
@@ -453,7 +453,7 @@ class ShadeController:
     def _on_state(self, event: Event[EventStateChangedData]) -> None:
         entity_id = event.data["entity_id"]
         now = dt_util.utcnow()
-        if entity_id == self.heat_sensor and self._update_gate():
+        if entity_id == self.season_sensor and self._update_season():
             self.notify()
             for blind in self.blinds.values():
                 blind.refresh()

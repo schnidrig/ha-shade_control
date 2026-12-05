@@ -25,7 +25,7 @@ from typing import Any
 import uuid
 
 from .const import (
-    CONF_IGNORE_HEAT_GATE,
+    CONF_IGNORE_SEASON,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
@@ -47,11 +47,11 @@ from .const import (
     RULE_WAIT,
     RULE_WAIT_WHILE,
     RULE_WIND,
-    SC_GATE,
     SC_MASTER_OFF,
     SC_MODE_MANUAL,
     SC_MODE_SET,
     SC_OVERRIDE,
+    SC_SEASON,
     SC_SHADE,
     SC_WIND,
     TARGET_CLOSED,
@@ -99,7 +99,7 @@ BUILTIN_RULES: dict[str, dict[str, Any]] = {
         _builtin(
             RULE_MODE_SET, "Mode is open, closed or shade", [SC_MODE_SET], TARGET_MODE
         ),
-        _builtin(RULE_SUN, "Sun", [SC_SHADE, SC_GATE], TARGET_SHADE),
+        _builtin(RULE_SUN, "Sun", [SC_SHADE, SC_SEASON], TARGET_SHADE),
         _builtin(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
     )
 }
@@ -200,7 +200,7 @@ def blind_rules(
 
     Differences refer to rule ids, so they survive reordering on the
     controller: removed rows, changed fields, extra rows inserted after a
-    rule id, and "ignore heat gate" (the sun row without the gate).
+    rule id, and "ignore shading season" (the sun row without the season).
     """
     removed = set(blind.get(CONF_RULES_REMOVED) or []) - REQUIRED
     changed: Mapping[str, Mapping[str, Any]] = blind.get(CONF_RULES_CHANGED) or {}
@@ -218,10 +218,12 @@ def blind_rules(
         for key in fields:
             if key in change:
                 rule[key] = copy.deepcopy(change[key])
-    if blind.get(CONF_IGNORE_HEAT_GATE):
+    if blind.get(CONF_IGNORE_SEASON):
         for rule in rules:
             if builtin(rule) == RULE_SUN:
-                rule[RULE_SHORTCUTS] = [s for s in rule[RULE_SHORTCUTS] if s != SC_GATE]
+                rule[RULE_SHORTCUTS] = [
+                    s for s in rule[RULE_SHORTCUTS] if s != SC_SEASON
+                ]
     for extra in blind.get(CONF_RULES_ADDED) or []:
         if not extra.get(RULE_ID) or extra[RULE_ID] in {r[RULE_ID] for r in rules}:
             continue
@@ -293,7 +295,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "hot_morning": {
         RULE_NAME: "Hot morning",
-        RULE_SHORTCUTS: [SC_GATE],
+        RULE_SHORTCUTS: [SC_SEASON],
         RULE_CONDITIONS: [
             {"condition": "time", "after": "05:30:00", "before": "09:00:00"}
         ],

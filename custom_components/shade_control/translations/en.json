@@ -5,12 +5,12 @@
         "title": "Set up shade control",
         "data": {
           "covers": "Covers to add",
-          "heat_sensor": "Heat gate sensor",
-          "heat_threshold": "Threshold",
+          "season_sensor": "Shading season sensor",
+          "season_threshold": "Threshold",
           "wind_sensors": "Wind protection sensors"
         },
         "data_description": {
-          "heat_sensor": "A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is. Empty: shading is always allowed.",
+          "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
           "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off."
         },
         "description": "House-wide settings, and optionally the first blinds. Everything can be changed later in the options."
@@ -43,9 +43,9 @@
       "settings": {
         "title": "Settings",
         "data": {
-          "heat_sensor": "Heat gate sensor",
-          "heat_threshold": "Threshold",
-          "heat_hysteresis": "Hysteresis",
+          "season_sensor": "Shading season sensor",
+          "season_threshold": "Threshold",
+          "season_hysteresis": "Hysteresis",
           "wind_sensors": "Wind protection sensors",
           "wind_hold": "Hold time after wind",
           "shade_delay": "Shade delay",
@@ -54,8 +54,8 @@
           "group_covers": "Group covers"
         },
         "data_description": {
-          "heat_sensor": "A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is. Empty: shading is always allowed.",
-          "heat_hysteresis": "Blocked below threshold − hysteresis, allowed again from the threshold.",
+          "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
+          "season_hysteresis": "Season ends below threshold − hysteresis, starts again from the threshold.",
           "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off.",
           "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly).",
           "group_covers": "Covers that move several blinds with one command (group covers some blind controllers provide). Don't pick ordinary HA cover groups: they send one command per member at once."
@@ -218,7 +218,7 @@
             "shade_sensor": "Shade sensor",
             "shade_delay_enable": "Shade delay only while …",
             "open_delay_enable": "Open delay only while …",
-            "ignore_heat_gate": "Ignore heat gate",
+            "ignore_season": "Ignore shading season",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
@@ -298,7 +298,7 @@
             "shade_sensor": "Shade sensor",
             "shade_delay_enable": "Shade delay only while …",
             "open_delay_enable": "Open delay only while …",
-            "ignore_heat_gate": "Ignore heat gate",
+            "ignore_season": "Ignore shading season",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
@@ -409,8 +409,8 @@
       "override": {
         "name": "Manual override"
       },
-      "shading_allowed": {
-        "name": "Shading allowed"
+      "shading_season": {
+        "name": "Shading season"
       },
       "wind_protection": {
         "name": "Wind protection"
@@ -481,8 +481,8 @@
       "options": {
         "shade": "Shade sensor on",
         "not_shade": "Shade sensor off",
-        "gate": "Heat gate allowed",
-        "not_gate": "Heat gate blocked",
+        "season": "In shading season",
+        "not_season": "Outside shading season",
         "wind": "Wind protection on",
         "override": "Override active",
         "mode_manual": "Mode is manual",

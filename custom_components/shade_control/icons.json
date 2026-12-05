@@ -26,7 +26,7 @@
     },
     "binary_sensor": {
       "override": { "default": "mdi:hand-back-right-off", "state": { "on": "mdi:hand-back-right" } },
-      "shading_allowed": { "default": "mdi:thermometer-off", "state": { "on": "mdi:thermometer-high" } },
+      "shading_season": { "default": "mdi:thermometer-off", "state": { "on": "mdi:thermometer-high" } },
       "wind_protection": { "default": "mdi:weather-windy" }
     },
     "button": {

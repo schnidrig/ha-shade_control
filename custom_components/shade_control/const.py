@@ -38,9 +38,9 @@ KIND_BLIND: Final = "blind"
 KIND_AWNING: Final = "awning"
 
 # Controller options
-CONF_HEAT_SENSOR: Final = "heat_sensor"
-CONF_HEAT_THRESHOLD: Final = "heat_threshold"
-CONF_HEAT_HYSTERESIS: Final = "heat_hysteresis"
+CONF_SEASON_SENSOR: Final = "season_sensor"
+CONF_SEASON_THRESHOLD: Final = "season_threshold"
+CONF_SEASON_HYSTERESIS: Final = "season_hysteresis"
 CONF_WIND_SENSORS: Final = "wind_sensors"
 CONF_WIND_HOLD: Final = "wind_hold"
 CONF_SHADE_DELAY: Final = "shade_delay"
@@ -87,7 +87,7 @@ CONF_KIND: Final = "kind"
 CONF_SHADE_SENSOR: Final = "shade_sensor"
 CONF_SHADE_DELAY_ENABLE: Final = "shade_delay_enable"
 CONF_OPEN_DELAY_ENABLE: Final = "open_delay_enable"
-CONF_IGNORE_HEAT_GATE: Final = "ignore_heat_gate"
+CONF_IGNORE_SEASON: Final = "ignore_season"
 CONF_EXTRA_WIND_SENSORS: Final = "extra_wind_sensors"
 CONF_RULES_ADDED: Final = "rules_added"
 CONF_RULES_REMOVED: Final = "rules_removed"
@@ -132,13 +132,13 @@ SC_MODE_MANUAL: Final = "mode_manual"
 SC_MODE_SET: Final = "mode_set"
 SC_SHADE: Final = "shade"
 SC_NOT_SHADE: Final = "not_shade"
-SC_GATE: Final = "gate"
-SC_NOT_GATE: Final = "not_gate"
+SC_SEASON: Final = "season"
+SC_NOT_SEASON: Final = "not_season"
 SHORTCUTS: Final = [
     SC_SHADE,
     SC_NOT_SHADE,
-    SC_GATE,
-    SC_NOT_GATE,
+    SC_SEASON,
+    SC_NOT_SEASON,
     SC_WIND,
     SC_OVERRIDE,
     SC_MODE_MANUAL,

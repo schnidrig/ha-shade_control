@@ -14,7 +14,7 @@ Leaving. A condition result of None (unknown, only the shade-sensor
 shortcut produces it) freezes the rule: its state stays, its timer stops,
 and while it isn't Active or Leaving it blocks the rules below it (hold).
 
-Also here: the heat gate (numeric sensor with hysteresis, or a binary
+Also here: the shading season (numeric sensor with hysteresis, or a binary
 sensor) and wind protection (any sensor on, then a hold time).
 """
 
@@ -171,35 +171,35 @@ def next_deadline(machines: Sequence[RuleMachine]) -> datetime | None:
     return min(times) if times else None
 
 
-class HeatGate:
-    """Whether shading is allowed: a numeric sensor with hysteresis, or a
+class ShadingSeason:
+    """Whether it is shading season: a numeric sensor with hysteresis, or a
     binary sensor as it is.
 
-    Allowed until the first reading. Numeric: blocked once T drops below
-    threshold - hysteresis, allowed again once T >= threshold. Unknown keeps
+    In season until the first reading. Numeric: out of season once T drops below
+    threshold - hysteresis, in season again once T >= threshold. Unknown keeps
     the last state.
     """
 
     def __init__(self, threshold: float = 16.0, hysteresis: float = 1.0) -> None:
-        """Start allowed (no reading yet)."""
+        """Start in season (no reading yet)."""
         self.threshold = threshold
         self.hysteresis = hysteresis
-        self.allowed = True
+        self.active = True
 
     def update_numeric(self, value: float | None) -> bool:
         """The state after a new temperature (None: unknown)."""
         if value is not None:
-            if self.allowed and value < self.threshold - self.hysteresis:
-                self.allowed = False
-            elif not self.allowed and value >= self.threshold:
-                self.allowed = True
-        return self.allowed
+            if self.active and value < self.threshold - self.hysteresis:
+                self.active = False
+            elif not self.active and value >= self.threshold:
+                self.active = True
+        return self.active
 
     def update_binary(self, on: bool | None) -> bool:
         """The state after a new binary reading (None: unknown)."""
         if on is not None:
-            self.allowed = on
-        return self.allowed
+            self.active = on
+        return self.active
 
 
 class WindState(StrEnum):

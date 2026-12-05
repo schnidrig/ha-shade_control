@@ -1,4 +1,4 @@
-# Wind, heat gate and master switch
+# Wind, shading season and master switch
 
 ## Wind protection
 
@@ -27,28 +27,30 @@ stateDiagram-v2
   hold time included. It's a status, not an alarm: it has no device class,
   so it doesn't appear among the security entities.
 
-## Heat gate
+## Shading season
 
-Shading in sun mode runs only while the gate is open
-(`binary_sensor.shade_control_shading_allowed`). Its input is either:
+Sun shading runs only in shading season
+(`binary_sensor.shade_control_shading_season`). Outside it the blinds stay
+open, so the sun can warm the house when it's cold. Its input is either:
 
 - a **numeric sensor**, e.g. the heat pump's 24 h mean outdoor temperature,
-  with a threshold (default 16 °C) and a hysteresis (default 1 K): blocked
-  below threshold − hysteresis, allowed again from the threshold; or
-- **any binary sensor** (or `input_boolean`), used as it is, e.g. a season
-  switch.
+  with a threshold (default 16 °C) and a hysteresis (default 1 K): the
+  season ends below threshold − hysteresis and starts again from the
+  threshold; or
+- **any binary sensor** (or `input_boolean`), used as it is (on = shading
+  season), e.g. a season switch.
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Allowed: no reading yet
-    Allowed --> Blocked: T < threshold - hysteresis
-    Blocked --> Allowed: T >= threshold
+    [*] --> InSeason: no reading yet
+    InSeason --> OutOfSeason: T < threshold - hysteresis
+    OutOfSeason --> InSeason: T >= threshold
 ```
 
-Without a sensor, shading is always allowed. Unknown keeps the last state. A
-blind with *Ignore heat gate* shades regardless. Rows can use the gate too
-(*Heat gate allowed / blocked*), e.g. the "Hot morning" recipe.
+Without a sensor, it is always shading season. Unknown keeps the last state.
+A blind with *Ignore shading season* shades all year. Rows can use the
+season too (*In / outside shading season*), e.g. the "Hot morning" recipe.
 
 ## Master switch
 

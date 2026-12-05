@@ -8,7 +8,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 | `docs/rules.md`: rule model, default list, timing, recipes, YAML, per-blind differences | `engine.py`, `rules.py`, `blind.py`, `config_flow.py` |
 | `docs/shade-actions.md`: actions, commands, pacing, groups, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
 | `docs/manual-override.md` | `override.py`, `blind.py` |
-| `docs/wind-and-heat.md` | `engine.py`, `controller.py` |
+| `docs/wind-and-season.md` | `engine.py`, `controller.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 
 ## Keep in sync
@@ -24,7 +24,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
   import from sun_exposure; every input is any entity or an HA condition.
 - Selecting a mode always re-sends, even the same one. Scenes can't force a
   re-send (HA skips unchanged selects).
-- Shade sensor unknown → hold. Heat or wind sensor unknown → keep the last
+- Shade sensor unknown → hold. Season or wind sensor unknown → keep the last
   state. Delay enables unknown → on.
 - Wind protection acts in every mode and with the master switch off; when it
   clears, `manual` blinds stay, all others are re-sent.

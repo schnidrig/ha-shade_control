@@ -138,7 +138,7 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     )
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"covers": [c1, c2], "heat_threshold": 17}
+        result["flow_id"], {"covers": [c1, c2], "season_threshold": 17}
     )
     assert result["step_id"] == "confirm_blinds"
     assert window["sunshine"] in result["description_placeholders"]["matches"]
@@ -152,7 +152,7 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     assert subs[c1].data["shade_sensor"] == window["sunshine"]
     assert subs[c2].data["kind"] == "awning"
     assert subs[c1].title == "Living Room"
-    assert entry.options["heat_threshold"] == 17
+    assert entry.options["season_threshold"] == 17
     # Single entry
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
@@ -220,8 +220,8 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     r = await hass.config_entries.options.async_configure(
         fid,
         {
-            "heat_threshold": 18,
-            "heat_hysteresis": 1,
+            "season_threshold": 18,
+            "season_hysteresis": 1,
             "wind_hold": 5,
             "shade_delay": 1,
             "open_delay": 20,
@@ -440,7 +440,7 @@ async def test_blind_subentry_add_and_reconfigure(
             "cover": "cover.notilt",
             "kind": "blind",
             "shade_sensor": "binary_sensor.shade",
-            "ignore_heat_gate": True,
+            "ignore_season": True,
             "overrides": {
                 "shade_action": "position",
                 "shade_position": 20,

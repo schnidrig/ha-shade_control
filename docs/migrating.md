@@ -7,7 +7,7 @@ shade_control. Adapt the names to yours.
 
 1. **Install** shade_control and add your covers (**Add integration > Shade
    Control** adds several at once; awnings are recognised by their device
-   class). Pick the heat gate sensor and the wind sensors, if you have them.
+   class). Pick the shading season sensor and the wind sensors, if you have them.
    - If your blind controller loses commands sent too quickly, raise the
      **pause between commands** (default 2 s).
    - If it offers group covers (one command moves several blinds), add them
