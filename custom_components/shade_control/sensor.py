@@ -1,0 +1,71 @@
+"""The target sensor of each blind: what the rules ask for, and why."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .const import RULE_ID, RULE_NAME, TARGETS
+from .controller import ShadeController
+from .entity import BlindEntity
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[ShadeController],
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """One target sensor per blind."""
+    for blind in entry.runtime_data.blinds.values():
+        async_add_entities([TargetSensor(blind)], config_subentry_id=blind.id)
+
+
+class TargetSensor(BlindEntity, SensorEntity):
+    """open / closed / shade / protected / hold, with the winning rule and
+    a trace of every rule as attributes."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = TARGETS
+
+    def __init__(self, blind) -> None:
+        """The blind's target."""
+        super().__init__(blind, "sensor", "target")
+
+    @property
+    def native_value(self) -> str:
+        """The current target."""
+        return self.blind.target
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Why: the winning rule, every rule's state, the last command."""
+        blind = self.blind
+        decision = blind.decision
+        rule = decision.rule
+        attributes: dict[str, Any] = {
+            "rule": (
+                f"{decision.index + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}"
+                if rule is not None and decision.index is not None
+                else None
+            ),
+            "trace": blind.trace(),
+            "reason": blind.reason,
+            "pending_until": blind.pending_until(),
+            "last_command": blind.last_command,
+            "last_command_at": blind.last_command_at,
+        }
+        if blind.errors:
+            attributes["errors"] = blind.errors
+        if blind.tilt_info is not None:
+            attributes["profile_angle"] = blind.profile_angle
+            attributes["cutoff_angle"] = (
+                None
+                if blind.tilt_info.cutoff is None
+                else round(blind.tilt_info.cutoff, 1)
+            )
+            attributes["tilt_target"] = blind.tilt_info.tilt
+        return attributes

@@ -1,0 +1,115 @@
+# Shade actions and commands
+
+## Shade actions
+
+What `shade` means for a cover. A controller default, overridable per blind
+and per rule row.
+
+Blinds:
+
+- **My** (`stop_cover`): the Somfy My position stored in the motor. Doesn't
+  drift.
+- **Close** (`close_cover`).
+- **Position** (`set_cover_position`): a lift %.
+- **Lift and tilt**: lift first (`close_cover` for 0 %, else
+  `set_cover_position`), then, once the cover has stopped moving,
+  `set_cover_tilt_position`. Offered only for covers that support a tilt
+  position.
+
+Awnings: **fully out** (`open_cover`), **My** or **position**. `open` and
+`closed` both retract an awning; only `shade` extends it.
+
+The lift can **follow the open limit** and the tilt can **block the sun**;
+see below.
+
+## Commands
+
+- A command is sent when the target changes. The comparison is with the
+  last command sent, including the whole shade action (a changed tilt %
+  counts as new).
+- A command is **always re-sent** when you select a mode (even the same
+  one), call `set_mode` or `resend`, press a re-send button, turn the master
+  switch on, or when wind protection clears. One-way covers can't confirm a
+  command, so the re-send is the safety net.
+- After a restart, a command is sent only if the target differs from the
+  last command before it. shade_control decides only once Home Assistant has
+  started (all entities exist).
+- Scenes can't force a re-send: Home Assistant skips a select that already
+  has the target value. Use scripts that call `shade_control.set_mode`
+  instead.
+
+### Pacing
+
+All commands of the controller go through **one queue**, one after another,
+with a **pause between commands** (default 2 s, 0–10 s). ESPSomfy loses
+commands that come too quickly. If a cover is unavailable, its command is
+skipped and logged, and the target is sent when the cover comes back.
+
+### Group covers
+
+A group cover moves several blinds with **one** command (e.g. an ESPSomfy
+group: one radio frame for all members, paired to the group's address).
+Before sending, the queue looks at everything pending. If **every** member
+of a group has the **same** pending open, close or stop, it sends one command
+to the group and records it for each member. Bigger groups are tried first.
+Otherwise (a member needs something else, holds, is overridden, isn't a
+shade_control blind, or the group is unavailable) the members go one by one.
+Positions and tilts are never grouped.
+
+Members are read from the group's `entity_id` attribute. Only pick groups
+that really send one command: an ordinary Home Assistant cover group sends
+one command per member, all at once, which is the burst the pause avoids.
+
+## Tilt that blocks the sun
+
+A variant of *Lift and tilt*: the slats are tilted just enough to block
+direct sun, so as much daylight as possible gets in.
+
+For horizontal slats of width **w** and spacing **s** (vertical distance
+between two slats), direct sun at profile angle **ε′** is just blocked at the
+cut-off angle
+
+**β = arcsin((s / w) · cos ε′) − ε′** (degrees from horizontal).
+
+High sun gives β ≤ 0: horizontal slats suffice. If (s/w) · cos ε′ > 1, even
+closed slats can't block it: the slats close fully. The formula assumes flat
+slats; the safety margin covers curved ones. The profile angle is defined in
+[sun_exposure's math notes](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/math.md).
+
+Per blind (*Tilt that blocks the sun* in the blind's settings):
+
+- **Profile-angle sensor**: any numeric sensor in degrees (sun_exposure's
+  *Profile angle* sensor, once it exists, or a template on `sun.sun`).
+- **Slat width and spacing** (mm).
+- **Tilt calibration**: `angle:tilt` points, e.g. `0:100, 75:0` (horizontal
+  at 100 %, closed at 75° and 0 %); more points for a curve. ESPSomfy's tilt %
+  follows motor run time, not angle: measure once with a phone inclinometer.
+- **Safety margin** (default 5°) and an optional **minimum slat angle**
+  (against glare from the bright sky).
+- **Re-tilt** only from a change of 5 % and at most every 10 min: each
+  re-tilt runs the motor, and ESPSomfy's estimate drifts with each run.
+
+The lift goes down once (the tilt sequence); then only the tilt follows the
+sun, never the lift, never through a group. Profile angle unknown: keep the
+tilt.
+
+## Lift that follows the open limit
+
+A variant of the lift (*Position* or *Lift and tilt*): the blind goes down
+only as far as needed so that direct sun reaches at most a given depth into
+the room.
+
+- **Open-limit sensor**: any numeric sensor in %, "how much of the glass,
+  from the bottom, may stay uncovered" (100 = nothing to cover). sun_exposure
+  is to provide a *Clear-sky open limit* sensor; shade_control does no window
+  geometry.
+- Cover position = open limit, if the blind's travel matches the glass.
+  Otherwise give the positions at which the blind's bottom edge is at the
+  top and at the bottom of the glass; shade_control interpolates between
+  them. 100 % always opens fully (and sends no tilt).
+- Only while the blind is in `shade`. Lowers at once; raises only after the
+  higher position has been asked for 10 min, and at least 10 min after the
+  last move; moves only from a change of 5 % (all configurable).
+- Sensor unknown: keep the position.
+- With *Lift and tilt*, every lift move is followed by the tilt again
+  (moving the lift resets the slats). Combines with "block the sun".

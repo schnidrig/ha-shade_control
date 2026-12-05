@@ -1,0 +1,190 @@
+"""User rows with Home Assistant conditions, recipes and re-evaluation."""
+
+from datetime import datetime, timedelta
+
+from freezegun.api import FrozenDateTimeFactory
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.shade_control.rules import (
+    default_rules,
+    insert_index,
+    recipe_row,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .conftest import add_cover, blind, blind_of, wait_idle
+
+
+def with_rows(*rows):
+    rules = default_rules()
+    for row in rows:
+        rules.insert(insert_index(rules, row.pop("after", None)), row)
+    return rules
+
+
+async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 20})
+    hass.states.async_set("input_boolean.niemand_zuhause", "off")
+    rules = with_rows(recipe_row("evening_away"), recipe_row("evening_home"))
+    entry = await setup({"rules": rules}, [blind("cover.b")])
+    covers.clear()
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -7})
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "hold"
+    assert (
+        hass.states.get("sensor.b_target").attributes["rule"]
+        == "7. Evening, someone home"
+    )
+    hass.states.async_set("input_boolean.niemand_zuhause", "on")
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]
+    # A mode chosen by hand wins over the evening rows
+    covers.clear()
+    blind_of(entry, "cover.b").set_mode("open")
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("open_cover", "cover.b")]
+
+
+async def test_workday_morning_with_input_datetime(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Zurich")
+    freezer.move_to(datetime(2026, 12, 7, 6, 0, tzinfo=dt_util.get_default_time_zone()))
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.workday_sensor", "on")
+    hass.states.async_set(
+        "input_datetime.wake_up_workday",
+        "06:30:00",
+        {"has_date": False, "has_time": True, "hour": 6, "minute": 30, "second": 0},
+    )
+    rules = with_rows(recipe_row("morning_workday"))
+    entry = await setup({"rules": rules}, [blind("cover.b")])
+    assert hass.states.get("sensor.b_target").state == "closed"
+    covers.clear()
+    freezer.tick(timedelta(minutes=31))
+    async_fire_time_changed(hass)  # the minute tick
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("open_cover", "cover.b")]
+
+
+async def test_time_with_weekdays_and_hot_morning_gate(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Zurich")
+    freezer.move_to(
+        datetime(2026, 12, 5, 6, 0, tzinfo=dt_util.get_default_time_zone())
+    )  # Saturday
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.c")
+    hass.states.async_set("input_boolean.season", "on")
+    weekday_row = {
+        "id": "wd",
+        "name": "Weekday mornings",
+        "conditions": [
+            {
+                "condition": "time",
+                "after": "00:00",
+                "before": "07:00",
+                "weekday": ["mon", "tue", "wed", "thu", "fri"],
+            }
+        ],
+        "target": "closed",
+    }
+    entry = await setup(
+        {"rules": with_rows(weekday_row), "heat_sensor": "input_boolean.season"},
+        [blind("cover.b"), blind("cover.c", rules_added=[recipe_row("hot_morning")])],
+    )
+    assert hass.states.get("sensor.b_target").state == "open"  # Saturday
+    assert hass.states.get("sensor.c_target").state == "closed"  # hot morning
+    hass.states.async_set("input_boolean.season", "off")
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.c_target").state == "open"
+
+
+async def test_calendar_row(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    hass.states.async_set("calendar.storen", "off", {"message": "beschatten"})
+    entry = await setup(
+        {"rules": with_rows(recipe_row("calendar"))}, [blind("cover.b")]
+    )
+    assert hass.states.get("sensor.b_target").state == "open"
+    covers.clear()
+    hass.states.async_set("calendar.storen", "on", {"message": "beschatten"})
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("stop_cover", "cover.b")]
+    hass.states.async_set("calendar.storen", "on", {"message": "something else"})
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "open"
+
+
+async def test_row_timing_and_own_shade_action(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    add_cover(hass, "cover.b")
+    hass.states.async_set("media_player.tv", "off")
+    hass.states.async_set("binary_sensor.shade", "on")
+    row = {
+        "id": "glare",
+        "name": "Glare",
+        "shortcuts": ["shade"],
+        "conditions": [
+            {"condition": "state", "entity_id": "media_player.tv", "state": "on"}
+        ],
+        "target": "shade",
+        "wait": 2,
+        "shade_action": {"shade_action": "position", "shade_position": 20},
+        "after": "mode_set",
+    }
+    entry = await setup(
+        {"rules": with_rows(row), "shade_delay": 0},
+        [blind("cover.b", shade_sensor="binary_sensor.shade")],
+    )
+    covers.clear()
+    hass.states.async_set("media_player.tv", "on")
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    freezer.tick(timedelta(minutes=2, seconds=1))
+    async_fire_time_changed(hass)
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("set_cover_position", "cover.b")]
+    assert covers.calls[0].data == {"position": 20}
+
+
+async def test_invalid_condition_never_matches(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    add_cover(hass, "cover.b")
+    row = {
+        "id": "bad",
+        "name": "Bad",
+        "conditions": [{"condition": "nonsense"}],
+        "target": "closed",
+    }
+    await setup({"rules": with_rows(row)}, [blind("cover.b")])
+    state = hass.states.get("sensor.b_target")
+    assert state.state == "open"
+    assert "Bad" in state.attributes["errors"][0]
+
+
+async def test_set_mode_by_area(hass: HomeAssistant, covers, setup) -> None:
+    from homeassistant.helpers import area_registry as ar, device_registry as dr
+
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.c")
+    entry = await setup({}, [blind("cover.b"), blind("cover.c")])
+    area = ar.async_get(hass).async_create("Upstairs")
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        ("shade_control", blind_of(entry, "cover.b").id), entry.entry_id
+    )
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
+    covers.clear()
+    await hass.services.async_call(
+        "shade_control",
+        "set_mode",
+        {"area_id": area.id, "mode": "closed"},
+        blocking=True,
+    )
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]

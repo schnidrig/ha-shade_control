@@ -1,0 +1,1243 @@
+"""Config, options and subentry flows.
+
+- Config flow: the controller (single entry), with an optional bulk add of
+  blinds: pick covers, see what was matched for each, create them all.
+- Options flow: a menu. Settings, shade action, manual override, the rule
+  list (add, add from a recipe, edit, move, delete, edit as YAML) and
+  "Add blinds". Edits collect in the flow until "Save".
+- Blind subentry flow: add or edit one blind. Overrides of the controller's
+  defaults are stored only where they differ.
+
+Suggestions come from the entity and device registries, never from entity
+ids (they may have been renamed): sun_exposure's window entities whose
+name or area matches the cover's, else binary sensors on a device with the
+cover's name.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+import copy
+import logging
+import re
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components.cover import CoverDeviceClass, CoverEntityFeature
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentry,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_SUPPORTED_FEATURES
+from homeassistant.core import HomeAssistant, callback, split_entity_id
+from homeassistant.data_entry_flow import section
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import (
+    condition,
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+    selector,
+)
+
+from .const import (
+    AWNING_ACTIONS,
+    BLIND_ACTIONS,
+    CONF_AWNING_ACTION,
+    CONF_AWNING_POSITION,
+    CONF_COMMAND_GAP,
+    CONF_COVER,
+    CONF_EXTRA_WIND_SENSORS,
+    CONF_GROUP_COVERS,
+    CONF_HEAT_HYSTERESIS,
+    CONF_HEAT_SENSOR,
+    CONF_HEAT_THRESHOLD,
+    CONF_IGNORE_HEAT_GATE,
+    CONF_KIND,
+    CONF_LIFT_CHANGE,
+    CONF_LIFT_INTERVAL,
+    CONF_LIFT_MODE,
+    CONF_MIN_ANGLE,
+    CONF_OPEN_DELAY,
+    CONF_OPEN_DELAY_ENABLE,
+    CONF_OPEN_LIMIT_SENSOR,
+    CONF_OVERRIDE_ENABLED,
+    CONF_OVERRIDE_END,
+    CONF_OVERRIDE_MINUTES,
+    CONF_OVERRIDE_TIME,
+    CONF_POSITION_GLASS_BOTTOM,
+    CONF_POSITION_GLASS_TOP,
+    CONF_PROFILE_SENSOR,
+    CONF_RAISE_DELAY,
+    CONF_RETILT_CHANGE,
+    CONF_RETILT_INTERVAL,
+    CONF_RULES,
+    CONF_RULES_ADDED,
+    CONF_RULES_CHANGED,
+    CONF_RULES_REMOVED,
+    CONF_SHADE_ACTION,
+    CONF_SHADE_DELAY,
+    CONF_SHADE_DELAY_ENABLE,
+    CONF_SHADE_POSITION,
+    CONF_SHADE_SENSOR,
+    CONF_SHADE_TILT,
+    CONF_SLAT_SPACING,
+    CONF_SLAT_WIDTH,
+    CONF_TILT_CALIBRATION,
+    CONF_TILT_MARGIN,
+    CONF_TILT_MODE,
+    CONF_TRAVEL_TIME,
+    CONF_WIND_HOLD,
+    CONF_WIND_SENSORS,
+    DOMAIN,
+    KIND_AWNING,
+    KIND_BLIND,
+    LIFT_FIXED,
+    LIFT_OPEN_LIMIT,
+    RULE_AFTER,
+    RULE_CONDITIONS,
+    RULE_ID,
+    RULE_KEEP,
+    RULE_KEEP_WHILE,
+    RULE_NAME,
+    RULE_SHORTCUTS,
+    RULE_TARGET,
+    RULE_WAIT,
+    RULE_WAIT_WHILE,
+    RULE_WIND,
+    SHORTCUTS,
+    SUBENTRY_BLIND,
+    TARGETS,
+    TILT_BLOCK_SUN,
+    TILT_FIXED,
+)
+from .rules import (
+    RECIPES,
+    REQUIRED,
+    builtin,
+    complete,
+    insert_index,
+    move,
+    new_rule_id,
+    recipe_row,
+)
+from .schema import (
+    BLIND_ONLY_DEFAULTS,
+    OVERRIDABLE_DEFAULTS,
+    RULES_SCHEMA,
+    SHADE_ACTION_SCHEMA,
+    controller_options,
+    only_differences,
+    override_end_choices,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+TITLE = "Shade control"
+CONF_COVERS = "covers"
+CONF_USE_SUGGESTIONS = "use_suggestions"
+CONF_RULE = "rule"
+CONF_DIRECTION = "direction"
+CONF_RECIPE = "recipe"
+CONF_OWN_SHADE_ACTION = "own_shade_action"
+CONF_YAML = "rules_yaml"
+
+COVERS = selector.EntitySelector(
+    selector.EntitySelectorConfig(domain="cover", multiple=True)
+)
+COVER = selector.EntitySelector(selector.EntitySelectorConfig(domain="cover"))
+BINARY = selector.EntitySelector(
+    selector.EntitySelectorConfig(domain=["binary_sensor", "input_boolean"])
+)
+BINARIES = selector.EntitySelector(
+    selector.EntitySelectorConfig(
+        domain=["binary_sensor", "input_boolean"], multiple=True
+    )
+)
+HEAT = selector.EntitySelector(
+    selector.EntitySelectorConfig(
+        domain=["sensor", "input_number", "binary_sensor", "input_boolean"]
+    )
+)
+NUMERIC = selector.EntitySelector(
+    selector.EntitySelectorConfig(domain=["sensor", "input_number"])
+)
+CONDITIONS = selector.ConditionSelector()
+YAML = selector.ObjectSelector()
+BOOL = selector.BooleanSelector()
+TIME = selector.TimeSelector()
+TEXT = selector.TextSelector()
+
+
+def _number(
+    lo: float, hi: float, step: float = 1, unit: str | None = None
+) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=lo,
+            max=hi,
+            step=step,
+            unit_of_measurement=unit,
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
+def _select(
+    options: list[str], key: str, multiple: bool = False
+) -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=options,
+            translation_key=key,
+            multiple=multiple,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+def _labelled(
+    options: list[tuple[str, str]], multiple: bool = False
+) -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(value=v, label=label) for v, label in options
+            ],
+            multiple=multiple,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+MINUTES = _number(0, 1440, 1, "min")
+PERCENT = _number(0, 100, 1, "%")
+
+
+def _opt(key: str, values: Mapping[str, Any]) -> vol.Optional:
+    """An optional field prefilled with a value (if there is one)."""
+    if values.get(key) is not None:
+        return vol.Optional(key, description={"suggested_value": values[key]})
+    return vol.Optional(key)
+
+
+def _req(key: str, values: Mapping[str, Any], default: Any) -> vol.Required:
+    """A required field with a default (the current value)."""
+    value = values.get(key)
+    return vol.Required(key, default=default if value is None else value)
+
+
+# --- suggestions -----------------------------------------------------------
+
+
+def _norm(name: str | None) -> str:
+    """A name for comparing: lower case, letters and digits only."""
+    return re.sub(r"[^a-z0-9]", "", (name or "").casefold())
+
+
+def _cover_names(hass: HomeAssistant, cover: str) -> set[str]:
+    """Names a cover goes by: its entity's, its device's, its state's."""
+    names: set[str] = set()
+    ent = er.async_get(hass).async_get(cover)
+    if ent is not None:
+        names |= {ent.name or "", ent.original_name or ""}
+        if ent.device_id and (dev := dr.async_get(hass).async_get(ent.device_id)):
+            names |= {dev.name_by_user or "", dev.name or ""}
+    if state := hass.states.get(cover):
+        names.add(str(state.attributes.get("friendly_name", "")))
+    return {_norm(n) for n in names} - {""}
+
+
+def _area_of(hass: HomeAssistant, entity_id: str) -> str | None:
+    ent = er.async_get(hass).async_get(entity_id)
+    if ent is None:
+        return None
+    if ent.area_id:
+        return ent.area_id
+    if ent.device_id and (dev := dr.async_get(hass).async_get(ent.device_id)):
+        return dev.area_id
+    return None
+
+
+def _sun_exposure_windows(hass: HomeAssistant) -> dict[str, dict[str, str]]:
+    """sun_exposure's windows: name -> {suffix: entity id}, from the unique
+    ids (sun_exposure_<name>_<suffix>)."""
+    windows: dict[str, dict[str, str]] = {}
+    pattern = re.compile(
+        r"^sun_exposure_(.+)_(sunshine|clear_sky_sun|profile_angle|clear_sky_open_limit)$"
+    )
+    for ent in er.async_get(hass).entities.values():
+        if ent.platform != "sun_exposure" or not ent.unique_id:
+            continue
+        if match := pattern.match(ent.unique_id):
+            windows.setdefault(match.group(1), {})[match.group(2)] = ent.entity_id
+    return windows
+
+
+def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
+    """Settings suggested for a cover: kind, shade sensor, open-delay enable,
+    profile-angle and open-limit sensors."""
+    result: dict[str, Any] = {CONF_KIND: _kind_of(hass, cover)}
+    names = _cover_names(hass, cover)
+    area = _area_of(hass, cover)
+    windows = _sun_exposure_windows(hass)
+    match = next((w for name, w in windows.items() if _norm(name) in names), None)
+    if match is None and area is not None:
+        in_area = [
+            w
+            for w in windows.values()
+            if (e := w.get("sunshine") or w.get("clear_sky_sun"))
+            and _area_of(hass, e) == area
+        ]
+        if len(in_area) == 1:
+            match = in_area[0]
+    if match is not None:
+        for key, suffix in (
+            (CONF_SHADE_SENSOR, "sunshine"),
+            (CONF_OPEN_DELAY_ENABLE, "clear_sky_sun"),
+            (CONF_PROFILE_SENSOR, "profile_angle"),
+            (CONF_OPEN_LIMIT_SENSOR, "clear_sky_open_limit"),
+        ):
+            if suffix in match:
+                result[key] = match[suffix]
+        if CONF_SHADE_SENSOR not in result and "clear_sky_sun" in match:
+            result[CONF_SHADE_SENSOR] = match["clear_sky_sun"]
+        return result
+    # Without sun_exposure: a binary sensor on a device with the cover's
+    # name, or the only one in the cover's area.
+    devices = dr.async_get(hass)
+    named: list[str] = []
+    in_area: list[str] = []
+    for ent in er.async_get(hass).entities.values():
+        if ent.domain != "binary_sensor" or ent.disabled:
+            continue
+        dev = devices.async_get(ent.device_id) if ent.device_id else None
+        if dev is not None and _norm(dev.name_by_user or dev.name) in names:
+            named.append(ent.entity_id)
+        elif area is not None and (ent.area_id or (dev and dev.area_id)) == area:
+            in_area.append(ent.entity_id)
+    if len(named) == 1:
+        result[CONF_SHADE_SENSOR] = named[0]
+    elif not named and len(in_area) == 1:
+        result[CONF_SHADE_SENSOR] = in_area[0]
+    return result
+
+
+def _kind_of(hass: HomeAssistant, cover: str) -> str:
+    state = hass.states.get(cover)
+    if (
+        state is not None
+        and state.attributes.get(ATTR_DEVICE_CLASS) == CoverDeviceClass.AWNING
+    ):
+        return KIND_AWNING
+    return KIND_BLIND
+
+
+def _supports_tilt(hass: HomeAssistant, cover: str | None) -> bool:
+    state = hass.states.get(cover or "")
+    if state is None:
+        return False
+    return bool(
+        int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0))
+        & CoverEntityFeature.SET_TILT_POSITION
+    )
+
+
+def _cover_title(hass: HomeAssistant, cover: str) -> str:
+    state = hass.states.get(cover)
+    if state is not None and state.name:
+        return state.name
+    return split_entity_id(cover)[1].replace("_", " ").title()
+
+
+def blind_data(
+    hass: HomeAssistant, cover: str, use_suggestions: bool = True
+) -> dict[str, Any]:
+    """A new blind's data for bulk add."""
+    data: dict[str, Any] = {CONF_COVER: cover}
+    suggestion = suggest(hass, cover)
+    data[CONF_KIND] = suggestion[CONF_KIND]
+    if use_suggestions:
+        data.update({k: v for k, v in suggestion.items() if k != CONF_KIND})
+    return data
+
+
+def _matches_table(hass: HomeAssistant, covers: list[str]) -> str:
+    """What was matched for each cover, as a Markdown table."""
+    lines = [
+        "| Cover | Kind | Shade sensor | Open delay only while |",
+        "|---|---|---|---|",
+    ]
+    for cover in covers:
+        s = suggest(hass, cover)
+        lines.append(
+            f"| {cover} | {s[CONF_KIND]} | {s.get(CONF_SHADE_SENSOR, '–')}"
+            f" | {s.get(CONF_OPEN_DELAY_ENABLE, '–')} |"
+        )
+    return "\n".join(lines)
+
+
+def _new_subentries(
+    hass: HomeAssistant, covers: list[str], use: bool, taken: set[str]
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "subentry_type": SUBENTRY_BLIND,
+            "data": blind_data(hass, cover, use),
+            "title": _cover_title(hass, cover),
+            "unique_id": cover,
+        }
+        for cover in dict.fromkeys(covers)
+        if cover not in taken
+    ]
+
+
+# --- conditions ------------------------------------------------------------
+
+
+async def _validate_conditions(hass: HomeAssistant, value: Any) -> list[Any]:
+    """Conditions as stored, after a full check (raises vol.Invalid)."""
+    if value in (None, "", []):
+        return []
+    if not isinstance(value, list):
+        value = [value]
+    try:
+        await condition.async_validate_conditions_config(
+            hass, cv.CONDITIONS_SCHEMA(copy.deepcopy(value))
+        )
+    except (HomeAssistantError, vol.Invalid) as err:
+        raise vol.Invalid(str(err)) from err
+    return value
+
+
+async def validate_rules(hass: HomeAssistant, rules: Any) -> list[dict[str, Any]]:
+    """A rule list from YAML: schema, then every condition (raises
+    vol.Invalid with a readable message)."""
+    raw = rules if isinstance(rules, list) else [rules]
+    for rule in raw:
+        if isinstance(rule, dict) and not rule.get(RULE_ID):
+            rule[RULE_ID] = new_rule_id()
+    try:
+        parsed = RULES_SCHEMA(copy.deepcopy(raw))
+    except vol.Invalid as err:
+        raise vol.Invalid(f"rule list: {err}") from err
+    for original, rule in zip(raw, parsed, strict=True):
+        for key in (RULE_CONDITIONS, RULE_WAIT_WHILE, RULE_KEEP_WHILE):
+            if original.get(key):
+                try:
+                    await _validate_conditions(hass, original[key])
+                except vol.Invalid as err:
+                    name = rule.get(RULE_NAME) or rule[RULE_ID]
+                    raise vol.Invalid(f"rule '{name}', {key}: {err}") from err
+    # Store what the user wrote (the parsed form holds Python objects).
+    return [
+        {k: v for k, v in original.items() if v not in (None, "")} for original in raw
+    ]
+
+
+def _rule_label(index: int, rule: Mapping[str, Any]) -> str:
+    name = rule.get(RULE_NAME) or rule[RULE_ID]
+    return f"{index + 1}. {name} → {rule.get(RULE_TARGET)}"
+
+
+def _rules_text(rules: list[dict[str, Any]]) -> str:
+    return "\n".join(f"- {_rule_label(i, r)}" for i, r in enumerate(rules))
+
+
+def _preview(entry: ConfigEntry) -> str:
+    """With the current states: which rule wins for each blind."""
+    controller = getattr(entry, "runtime_data", None)
+    blinds = getattr(controller, "blinds", None)
+    if not blinds:
+        return "(no blinds running)"
+    lines = []
+    for blind in blinds.values():
+        d = blind.decision
+        if d.rule is not None and d.index is not None:
+            rule = f"rule {d.index + 1} ({d.rule.get(RULE_NAME) or d.rule[RULE_ID]})"
+        else:
+            rule = "no rule"
+        lines.append(f"- {blind.name}: {rule} → {blind.target}")
+    return "\n".join(lines)
+
+
+# --- forms -----------------------------------------------------------------
+
+
+def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            _opt(CONF_HEAT_SENSOR, values): HEAT,
+            _req(CONF_HEAT_THRESHOLD, values, 16.0): _number(-30, 50, 0.5, "°C"),
+            _req(CONF_HEAT_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
+            _opt(CONF_WIND_SENSORS, values): BINARIES,
+            _req(CONF_WIND_HOLD, values, 10): MINUTES,
+            _req(CONF_SHADE_DELAY, values, 0): MINUTES,
+            _req(CONF_OPEN_DELAY, values, 15): MINUTES,
+            _req(CONF_COMMAND_GAP, values, 2.0): _number(0, 10, 0.1, "s"),
+            _opt(CONF_GROUP_COVERS, values): COVERS,
+        }
+    )
+
+
+def _shade_action_fields(
+    values: Mapping[str, Any], tilt: bool = True
+) -> dict[vol.Marker, Any]:
+    actions = BLIND_ACTIONS if tilt else [a for a in BLIND_ACTIONS if a != "tilt"]
+    return {
+        _req(CONF_SHADE_ACTION, values, "my"): _select(actions, "shade_action"),
+        _req(CONF_SHADE_POSITION, values, 0): PERCENT,
+        _req(CONF_SHADE_TILT, values, 50): PERCENT,
+        _req(CONF_TILT_MODE, values, TILT_FIXED): _select(
+            [TILT_FIXED, TILT_BLOCK_SUN], "tilt_mode"
+        ),
+        _req(CONF_LIFT_MODE, values, LIFT_FIXED): _select(
+            [LIFT_FIXED, LIFT_OPEN_LIMIT], "lift_mode"
+        ),
+        _req(CONF_AWNING_ACTION, values, "open"): _select(
+            AWNING_ACTIONS, "awning_action"
+        ),
+        _req(CONF_AWNING_POSITION, values, 50): PERCENT,
+    }
+
+
+def _override_fields(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
+    return {
+        _req(CONF_OVERRIDE_ENABLED, values, True): BOOL,
+        _req(CONF_OVERRIDE_END, values, "target_change"): _select(
+            override_end_choices(), "override_end"
+        ),
+        _req(CONF_OVERRIDE_MINUTES, values, 60): MINUTES,
+        _req(CONF_OVERRIDE_TIME, values, "07:00:00"): TIME,
+        _req(CONF_TRAVEL_TIME, values, 120): _number(0, 600, 1, "s"),
+    }
+
+
+def _rule_schema(
+    values: Mapping[str, Any],
+    rules: list[dict[str, Any]],
+    *,
+    new: bool,
+    is_builtin: bool,
+) -> vol.Schema:
+    if is_builtin:
+        return vol.Schema({_req(RULE_NAME, values, ""): TEXT})
+    fields: dict[vol.Marker, Any] = {
+        _req(RULE_NAME, values, ""): TEXT,
+        _opt(RULE_SHORTCUTS, values): _select(SHORTCUTS, "shortcut", multiple=True),
+        _opt(RULE_CONDITIONS, values): CONDITIONS,
+        _req(RULE_TARGET, values, "hold"): _select(TARGETS, "target"),
+        _opt(RULE_WAIT, values): MINUTES,
+        _opt(RULE_WAIT_WHILE, values): CONDITIONS,
+        _opt(RULE_KEEP, values): MINUTES,
+        _opt(RULE_KEEP_WHILE, values): CONDITIONS,
+    }
+    action = dict(values.get("shade_action") or {})
+    fields[vol.Required("shade_action_section")] = section(
+        vol.Schema(
+            {
+                vol.Required(CONF_OWN_SHADE_ACTION, default=bool(action)): BOOL,
+                **_shade_action_fields(action),
+            }
+        ),
+        {"collapsed": not action},
+    )
+    if new:
+        options = [("", "At the top")] + [
+            (r[RULE_ID], f"After {_rule_label(i, r)}") for i, r in enumerate(rules)
+        ]
+        index = insert_index(rules, values.get(RULE_AFTER))
+        default = rules[index - 1][RULE_ID] if index > 0 else ""
+        fields[vol.Required(RULE_AFTER, default=default)] = _labelled(options)
+    return vol.Schema(fields)
+
+
+async def _rule_from_input(
+    hass: HomeAssistant, user_input: Mapping[str, Any], base: Mapping[str, Any]
+) -> dict[str, Any]:
+    """A user row from the rule form (raises vol.Invalid)."""
+    rule: dict[str, Any] = {
+        RULE_ID: base.get(RULE_ID) or new_rule_id(),
+        RULE_NAME: user_input.get(RULE_NAME, ""),
+        RULE_SHORTCUTS: list(user_input.get(RULE_SHORTCUTS) or []),
+        RULE_CONDITIONS: await _validate_conditions(
+            hass, user_input.get(RULE_CONDITIONS)
+        ),
+        RULE_TARGET: user_input.get(RULE_TARGET, "hold"),
+    }
+    for key in (RULE_WAIT, RULE_KEEP):
+        if user_input.get(key):
+            rule[key] = float(user_input[key])
+    for key in (RULE_WAIT_WHILE, RULE_KEEP_WHILE):
+        if user_input.get(key):
+            rule[key] = await _validate_conditions(hass, user_input[key])
+    action = dict(user_input.get("shade_action_section") or {})
+    if action.pop(CONF_OWN_SHADE_ACTION, False):
+        rule["shade_action"] = SHADE_ACTION_SCHEMA(action)
+    return rule
+
+
+# --- config flow -----------------------------------------------------------
+
+
+class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up the controller, optionally with a first set of blinds."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Start empty."""
+        self._options: dict[str, Any] = {}
+        self._covers: list[str] = []
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> ShadeControlOptionsFlow:
+        """The controller's settings and rule list."""
+        return ShadeControlOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Blinds are subentries."""
+        return {SUBENTRY_BLIND: BlindSubentryFlow}
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The heat gate, wind sensors, and which covers to add."""
+        if user_input is not None:
+            self._covers = list(user_input.pop(CONF_COVERS, []) or [])
+            self._options = {
+                k: v for k, v in user_input.items() if v not in (None, "", [])
+            }
+            if self._covers:
+                return await self.async_step_confirm_blinds()
+            return self._create([])
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_COVERS): COVERS,
+                    vol.Optional(CONF_HEAT_SENSOR): HEAT,
+                    vol.Optional(CONF_HEAT_THRESHOLD, default=16.0): _number(
+                        -30, 50, 0.5, "°C"
+                    ),
+                    vol.Optional(CONF_WIND_SENSORS): BINARIES,
+                }
+            ),
+        )
+
+    async def async_step_confirm_blinds(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show what was matched for each cover."""
+        if user_input is not None:
+            use = user_input.get(CONF_USE_SUGGESTIONS, True)
+            return self._create(_new_subentries(self.hass, self._covers, use, set()))
+        return self.async_show_form(
+            step_id="confirm_blinds",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_USE_SUGGESTIONS, default=True): BOOL}
+            ),
+            description_placeholders={
+                "matches": _matches_table(self.hass, self._covers)
+            },
+        )
+
+    def _create(self, subentries: list[dict[str, Any]]) -> ConfigFlowResult:
+        return self.async_create_entry(
+            title=TITLE, data={}, options=self._options, subentries=subentries
+        )
+
+
+# --- options flow ----------------------------------------------------------
+
+
+class ShadeControlOptionsFlow(OptionsFlow):
+    """The controller's settings, rule list, and adding blinds."""
+
+    def __init__(self) -> None:
+        """Edits collect in _options until Save."""
+        self._options: dict[str, Any] | None = None
+        self._rule_id: str | None = None
+        self._draft: dict[str, Any] = {}
+        self._covers: list[str] = []
+
+    @property
+    def options(self) -> dict[str, Any]:
+        """The options being edited."""
+        if self._options is None:
+            self._options = copy.deepcopy(dict(self.config_entry.options))
+            self._options[CONF_RULES] = complete(self._options.get(CONF_RULES))
+        return self._options
+
+    @property
+    def rules(self) -> list[dict[str, Any]]:
+        """The rule list being edited."""
+        return self.options[CONF_RULES]
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The main menu."""
+        _ = self.options
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[
+                "settings",
+                "shade_action",
+                "override",
+                "rules",
+                "add_blinds",
+                "save",
+            ],
+        )
+
+    async def async_step_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Store everything (the entry reloads)."""
+        return self.async_create_entry(data=self.options)
+
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Heat gate, wind, delays, pause between commands, group covers."""
+        if user_input is not None:
+            for key in (CONF_HEAT_SENSOR, CONF_WIND_SENSORS, CONF_GROUP_COVERS):
+                self.options.pop(key, None)
+            self.options.update(
+                {k: v for k, v in user_input.items() if v not in (None, "")}
+            )
+            return await self.async_step_init()
+        values = controller_options(self.options)
+        return self.async_show_form(
+            step_id="settings", data_schema=_settings_schema(values)
+        )
+
+    async def async_step_shade_action(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The default shade action of blinds and awnings."""
+        if user_input is not None:
+            self.options.update(user_input)
+            return await self.async_step_init()
+        values = controller_options(self.options)
+        return self.async_show_form(
+            step_id="shade_action", data_schema=vol.Schema(_shade_action_fields(values))
+        )
+
+    async def async_step_override(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manual override: on or off, and when it ends."""
+        if user_input is not None:
+            self.options.update(user_input)
+            return await self.async_step_init()
+        values = controller_options(self.options)
+        return self.async_show_form(
+            step_id="override", data_schema=vol.Schema(_override_fields(values))
+        )
+
+    # rules
+
+    async def async_step_rules(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The rule menu."""
+        return self.async_show_menu(
+            step_id="rules",
+            menu_options=[
+                "rule_add",
+                "rule_recipe",
+                "rule_pick_edit",
+                "rule_move",
+                "rule_delete",
+                "rule_yaml",
+                "init",
+            ],
+        )
+
+    def _rule_options(self, removable: bool = False) -> list[tuple[str, str]]:
+        return [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(self.rules)
+            if not removable or r[RULE_ID] not in REQUIRED
+        ]
+
+    def _placeholders(self) -> dict[str, str]:
+        return {
+            "rules": _rules_text(self.rules),
+            "preview": _preview(self.config_entry),
+        }
+
+    async def async_step_rule_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Add an empty row."""
+        self._rule_id, self._draft = None, {}
+        return await self.async_step_rule_form()
+
+    async def async_step_rule_recipe(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Add a row from a recipe, then adapt it."""
+        if user_input is not None:
+            self._rule_id, self._draft = None, recipe_row(user_input[CONF_RECIPE])
+            return await self.async_step_rule_form()
+        return self.async_show_form(
+            step_id="rule_recipe",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_RECIPE): _select(list(RECIPES), "recipe")}
+            ),
+        )
+
+    async def async_step_rule_pick_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose a row to edit."""
+        if user_input is not None:
+            self._rule_id = user_input[CONF_RULE]
+            self._draft = next(r for r in self.rules if r[RULE_ID] == self._rule_id)
+            return await self.async_step_rule_form()
+        return self.async_show_form(
+            step_id="rule_pick_edit",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_RULE): _labelled(self._rule_options())}
+            ),
+            description_placeholders=self._placeholders(),
+        )
+
+    async def async_step_rule_form(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Edit one row: when (shortcuts and conditions) → target, timing."""
+        errors: dict[str, str] = {}
+        error = ""
+        is_builtin = builtin(self._draft) is not None
+        new = self._rule_id is None
+        if user_input is not None:
+            if is_builtin:
+                for rule in self.rules:
+                    if rule[RULE_ID] == self._rule_id:
+                        rule[RULE_NAME] = user_input.get(RULE_NAME) or rule[RULE_NAME]
+                return await self.async_step_rules()
+            try:
+                rule = await _rule_from_input(self.hass, user_input, self._draft)
+            except vol.Invalid as err:
+                errors["base"] = "invalid_rule"
+                error = str(err)
+                self._draft = {**self._draft, **user_input}
+            else:
+                if new:
+                    after = user_input.get(RULE_AFTER)
+                    self.rules.insert(insert_index(self.rules, after), rule)
+                else:
+                    index = next(
+                        i
+                        for i, r in enumerate(self.rules)
+                        if r[RULE_ID] == self._rule_id
+                    )
+                    self.rules[index] = rule
+                return await self.async_step_rules()
+        return self.async_show_form(
+            step_id="rule_form",
+            data_schema=_rule_schema(
+                self._draft, self.rules, new=new, is_builtin=is_builtin
+            ),
+            errors=errors,
+            description_placeholders={**self._placeholders(), "error": error},
+        )
+
+    async def async_step_rule_move(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Move a row up or down."""
+        if user_input is not None:
+            step = -1 if user_input[CONF_DIRECTION] == "up" else 1
+            self.options[CONF_RULES] = move(self.rules, user_input[CONF_RULE], step)
+            return await self.async_step_rules()
+        return self.async_show_form(
+            step_id="rule_move",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_RULE): _labelled(self._rule_options()),
+                    vol.Required(CONF_DIRECTION, default="up"): _select(
+                        ["up", "down"], "direction"
+                    ),
+                }
+            ),
+            description_placeholders=self._placeholders(),
+        )
+
+    async def async_step_rule_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Delete a row (wind protection can't be deleted)."""
+        if user_input is not None:
+            self.options[CONF_RULES] = [
+                r
+                for r in self.rules
+                if r[RULE_ID] != user_input[CONF_RULE] or r[RULE_ID] in REQUIRED
+            ]
+            return await self.async_step_rules()
+        return self.async_show_form(
+            step_id="rule_delete",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_RULE): _labelled(self._rule_options(removable=True))}
+            ),
+            description_placeholders=self._placeholders(),
+        )
+
+    async def async_step_rule_yaml(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Edit the whole list as YAML."""
+        errors: dict[str, str] = {}
+        error = ""
+        if user_input is not None:
+            try:
+                rules = await validate_rules(self.hass, user_input.get(CONF_YAML) or [])
+            except vol.Invalid as err:
+                errors[CONF_YAML] = "invalid_rule"
+                error = str(err)
+            else:
+                self.options[CONF_RULES] = complete(rules)
+                return await self.async_step_rules()
+        return self.async_show_form(
+            step_id="rule_yaml",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_YAML, default=copy.deepcopy(self.rules)): YAML}
+            ),
+            errors=errors,
+            description_placeholders={"error": error},
+        )
+
+    # add blinds
+
+    async def async_step_add_blinds(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick covers to add as blinds."""
+        if user_input is not None:
+            taken = _covers_taken(self.config_entry)
+            self._covers = [
+                c for c in user_input.get(CONF_COVERS, []) if c not in taken
+            ]
+            if not self._covers:
+                return await self.async_step_init()
+            return await self.async_step_confirm_blinds()
+        return self.async_show_form(
+            step_id="add_blinds",
+            data_schema=vol.Schema({vol.Required(CONF_COVERS): COVERS}),
+        )
+
+    async def async_step_confirm_blinds(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the matches, then add the blinds and save."""
+        if user_input is not None:
+            use = user_input.get(CONF_USE_SUGGESTIONS, True)
+            taken = _covers_taken(self.config_entry)
+            for sub in _new_subentries(self.hass, self._covers, use, taken):
+                self.hass.config_entries.async_add_subentry(
+                    self.config_entry,
+                    ConfigSubentry(
+                        data=sub["data"],
+                        subentry_type=sub["subentry_type"],
+                        title=sub["title"],
+                        unique_id=sub["unique_id"],
+                    ),
+                )
+            return self.async_create_entry(data=self.options)
+        return self.async_show_form(
+            step_id="confirm_blinds",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_USE_SUGGESTIONS, default=True): BOOL}
+            ),
+            description_placeholders={
+                "matches": _matches_table(self.hass, self._covers)
+            },
+        )
+
+
+def _covers_taken(entry: ConfigEntry) -> set[str]:
+    return {
+        s.data.get(CONF_COVER)
+        for s in entry.subentries.values()
+        if s.subentry_type == SUBENTRY_BLIND
+    }
+
+
+# --- blind subentry flow ---------------------------------------------------
+
+SECTION_OVERRIDES = "overrides"
+SECTION_BLOCK_SUN = "block_sun"
+SECTION_OPEN_LIMIT = "open_limit"
+SECTION_RULES = "rules"
+BLIND_KEYS = (
+    CONF_COVER,
+    CONF_KIND,
+    CONF_SHADE_SENSOR,
+    CONF_SHADE_DELAY_ENABLE,
+    CONF_OPEN_DELAY_ENABLE,
+    CONF_IGNORE_HEAT_GATE,
+    CONF_EXTRA_WIND_SENSORS,
+)
+
+
+def _calibration_text(points: Any) -> str:
+    try:
+        return ", ".join(f"{a:g}:{t:g}" for a, t in points)
+    except (TypeError, ValueError):
+        return "0:100, 75:0"
+
+
+def _parse_calibration_text(text: str) -> list[list[float]]:
+    """ "0:100, 75:0" -> [[0, 100], [75, 0]] (raises vol.Invalid)."""
+    points = []
+    for part in re.split(r"[,;\s]+", text.strip()):
+        if not part:
+            continue
+        try:
+            angle, tilt = part.split(":")
+            points.append([float(angle), float(tilt)])
+        except ValueError as err:
+            raise vol.Invalid(f"'{part}' isn't angle:tilt") from err
+    if len(points) < 2:
+        raise vol.Invalid("at least two points are needed")
+    return sorted(points)
+
+
+class BlindSubentryFlow(ConfigSubentryFlow):
+    """Add or edit a blind (or awning)."""
+
+    def __init__(self) -> None:
+        """Start empty."""
+        self._cover: str | None = None
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Pick the cover."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            cover = user_input[CONF_COVER]
+            if cover in _covers_taken(self._get_entry()):
+                errors[CONF_COVER] = "already_configured"
+            else:
+                self._cover = cover
+                return await self.async_step_details()
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({vol.Required(CONF_COVER): COVER}),
+            errors=errors,
+        )
+
+    async def async_step_details(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """The blind's sensors and overrides, prefilled with suggestions."""
+        assert self._cover is not None
+        values = {CONF_COVER: self._cover, **suggest(self.hass, self._cover)}
+        return await self._form("details", None, values, user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Edit a blind."""
+        subentry = self._get_reconfigure_subentry()
+        return await self._form(
+            "reconfigure", subentry, dict(subentry.data), user_input
+        )
+
+    async def _form(
+        self,
+        step_id: str,
+        subentry: ConfigSubentry | None,
+        values: dict[str, Any],
+        user_input: dict[str, Any] | None,
+    ) -> SubentryFlowResult:
+        entry = self._get_entry()
+        controller = controller_options(entry.options)
+        errors: dict[str, str] = {}
+        error = ""
+        if user_input is not None:
+            try:
+                data = await self._data_from_input(user_input, controller)
+            except vol.Invalid as err:
+                errors["base"] = "invalid_blind"
+                error = str(err)
+            else:
+                cover = data[CONF_COVER]
+                if subentry is None:
+                    return self.async_create_entry(
+                        title=_cover_title(self.hass, cover), data=data, unique_id=cover
+                    )
+                taken = _covers_taken(entry) - {subentry.data.get(CONF_COVER)}
+                if cover in taken:
+                    errors[CONF_COVER] = "already_configured"
+                else:
+                    return self.async_update_and_abort(
+                        entry, subentry, data=data, unique_id=cover
+                    )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self._schema(values, controller, entry),
+            errors=errors,
+            description_placeholders={"error": error},
+        )
+
+    def _schema(
+        self,
+        values: Mapping[str, Any],
+        controller: Mapping[str, Any],
+        entry: ConfigEntry,
+    ) -> vol.Schema:
+        effective = {
+            **{k: controller.get(k, d) for k, d in OVERRIDABLE_DEFAULTS.items()},
+            **BLIND_ONLY_DEFAULTS,
+            **values,
+        }
+        effective[CONF_TILT_CALIBRATION] = _calibration_text(
+            effective[CONF_TILT_CALIBRATION]
+        )
+        rules = complete(controller.get(CONF_RULES))
+        removable = [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(rules)
+            if r[RULE_ID] != RULE_WIND
+        ]
+        tilt = _supports_tilt(self.hass, values.get(CONF_COVER))
+        return vol.Schema(
+            {
+                vol.Required(CONF_COVER, default=values.get(CONF_COVER)): COVER,
+                _req(CONF_KIND, values, KIND_BLIND): _select(
+                    [KIND_BLIND, KIND_AWNING], "kind"
+                ),
+                _opt(CONF_SHADE_SENSOR, values): BINARY,
+                _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
+                _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
+                _req(CONF_IGNORE_HEAT_GATE, values, False): BOOL,
+                _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
+                vol.Required(SECTION_OVERRIDES): section(
+                    vol.Schema(
+                        {
+                            **_shade_action_fields(effective, tilt=tilt),
+                            _req(CONF_SHADE_DELAY, effective, 0): MINUTES,
+                            _req(CONF_OPEN_DELAY, effective, 15): MINUTES,
+                            **_override_fields(effective),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+                vol.Required(SECTION_BLOCK_SUN): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_PROFILE_SENSOR, values): NUMERIC,
+                            _req(CONF_SLAT_WIDTH, effective, 80): _number(
+                                1, 500, 1, "mm"
+                            ),
+                            _req(CONF_SLAT_SPACING, effective, 70): _number(
+                                1, 500, 1, "mm"
+                            ),
+                            _req(CONF_TILT_CALIBRATION, effective, "0:100, 75:0"): TEXT,
+                            _req(CONF_TILT_MARGIN, effective, 5): _number(
+                                0, 45, 0.5, "°"
+                            ),
+                            _opt(CONF_MIN_ANGLE, values): _number(0, 90, 1, "°"),
+                            _req(CONF_RETILT_CHANGE, effective, 5): PERCENT,
+                            _req(CONF_RETILT_INTERVAL, effective, 10): MINUTES,
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+                vol.Required(SECTION_OPEN_LIMIT): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_OPEN_LIMIT_SENSOR, values): NUMERIC,
+                            _opt(CONF_POSITION_GLASS_TOP, values): PERCENT,
+                            _opt(CONF_POSITION_GLASS_BOTTOM, values): PERCENT,
+                            _req(CONF_RAISE_DELAY, effective, 10): MINUTES,
+                            _req(CONF_LIFT_CHANGE, effective, 5): PERCENT,
+                            _req(CONF_LIFT_INTERVAL, effective, 10): MINUTES,
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+                vol.Required(SECTION_RULES): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_RULES_REMOVED, values): _labelled(
+                                removable, multiple=True
+                            ),
+                            _opt(CONF_RULES_ADDED, values): YAML,
+                            _opt(CONF_RULES_CHANGED, values): YAML,
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+            }
+        )
+
+    async def _data_from_input(
+        self, user_input: Mapping[str, Any], controller: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """The blind's data to store: its own settings, plus the overrides
+        that differ from the controller's (raises vol.Invalid)."""
+        data = {
+            k: user_input[k]
+            for k in BLIND_KEYS
+            if user_input.get(k) not in (None, "", [])
+        }
+        data.setdefault(CONF_IGNORE_HEAT_GATE, False)
+        overrides = dict(user_input.get(SECTION_OVERRIDES) or {})
+        block_sun = dict(user_input.get(SECTION_BLOCK_SUN) or {})
+        open_limit = dict(user_input.get(SECTION_OPEN_LIMIT) or {})
+        if CONF_TILT_CALIBRATION in block_sun:
+            block_sun[CONF_TILT_CALIBRATION] = _parse_calibration_text(
+                str(block_sun[CONF_TILT_CALIBRATION])
+            )
+        data.update(
+            only_differences({**overrides, **block_sun, **open_limit}, controller)
+        )
+        for key in (
+            CONF_PROFILE_SENSOR,
+            CONF_MIN_ANGLE,
+            CONF_OPEN_LIMIT_SENSOR,
+            CONF_POSITION_GLASS_TOP,
+            CONF_POSITION_GLASS_BOTTOM,
+        ):
+            value = block_sun.get(key, open_limit.get(key))
+            if value not in (None, ""):
+                data[key] = value
+        rules = dict(user_input.get(SECTION_RULES) or {})
+        if removed := rules.get(CONF_RULES_REMOVED):
+            data[CONF_RULES_REMOVED] = [r for r in removed if r not in REQUIRED]
+        if added := rules.get(CONF_RULES_ADDED):
+            data[CONF_RULES_ADDED] = await validate_rules(self.hass, added)
+        if changed := rules.get(CONF_RULES_CHANGED):
+            if not isinstance(changed, dict):
+                raise vol.Invalid("rule changes: a mapping of rule id to fields")
+            for rule_id, fields in changed.items():
+                if not isinstance(fields, dict):
+                    raise vol.Invalid(f"rule changes for '{rule_id}': fields expected")
+                for key in (RULE_CONDITIONS, RULE_WAIT_WHILE, RULE_KEEP_WHILE):
+                    if fields.get(key):
+                        try:
+                            await _validate_conditions(self.hass, fields[key])
+                        except vol.Invalid as err:
+                            raise vol.Invalid(
+                                f"rule '{rule_id}', {key}: {err}"
+                            ) from err
+            data[CONF_RULES_CHANGED] = changed
+        return data

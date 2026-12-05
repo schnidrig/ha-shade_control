@@ -1,0 +1,545 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up shade control",
+        "data": {
+          "covers": "Covers to add",
+          "heat_sensor": "Heat gate sensor",
+          "heat_threshold": "Threshold",
+          "wind_sensors": "Wind protection sensors"
+        },
+        "data_description": {
+          "heat_sensor": "A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is. Empty: shading is always allowed.",
+          "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off."
+        },
+        "description": "House-wide settings, and optionally the first blinds. Everything can be changed later in the options."
+      },
+      "confirm_blinds": {
+        "title": "Blinds to add",
+        "data": {
+          "use_suggestions": "Use the matched sensors"
+        },
+        "description": "What was found for each cover (from the entity and device registries):\n\n{matches}\n\nEach blind can be edited afterwards."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Shade control is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shade control",
+        "menu_options": {
+          "settings": "Settings",
+          "shade_action": "Shade action",
+          "override": "Manual override",
+          "rules": "Rule list",
+          "add_blinds": "Add blinds",
+          "save": "Save and close"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "data": {
+          "heat_sensor": "Heat gate sensor",
+          "heat_threshold": "Threshold",
+          "heat_hysteresis": "Hysteresis",
+          "wind_sensors": "Wind protection sensors",
+          "wind_hold": "Hold time after wind",
+          "shade_delay": "Shade delay",
+          "open_delay": "Open delay",
+          "command_gap": "Pause between commands",
+          "group_covers": "Group covers"
+        },
+        "data_description": {
+          "heat_sensor": "A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is. Empty: shading is always allowed.",
+          "heat_hysteresis": "Blocked below threshold − hysteresis, allowed again from the threshold.",
+          "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off.",
+          "command_gap": "Commands go out one after another with this pause (ESPSomfy loses commands that come too quickly).",
+          "group_covers": "Covers that move several blinds with one command (e.g. ESPSomfy groups). Don't pick ordinary HA cover groups: they send one command per member at once."
+        }
+      },
+      "shade_action": {
+        "title": "Default shade action",
+        "data": {
+          "shade_action": "Shade action (blinds)",
+          "shade_position": "Lift position",
+          "shade_tilt": "Tilt position",
+          "tilt_mode": "Tilt",
+          "lift_mode": "Lift",
+          "awning_action": "Shade action (awnings)",
+          "awning_position": "Awning position"
+        },
+        "data_description": {
+          "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+          "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
+          "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+        }
+      },
+      "override": {
+        "title": "Manual override",
+        "data": {
+          "override_enabled": "Detect manual moves",
+          "override_end": "Override ends",
+          "override_minutes": "Minutes (when ending after N minutes)",
+          "override_time": "Time of day (when ending at a time)",
+          "travel_time": "Travel time"
+        },
+        "data_description": {
+          "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
+        }
+      },
+      "rules": {
+        "title": "Rule list",
+        "description": "Read top to bottom: the first active row sets each blind's target.",
+        "menu_options": {
+          "rule_add": "Add a row",
+          "rule_recipe": "Add a row from a recipe",
+          "rule_pick_edit": "Edit a row",
+          "rule_move": "Move a row",
+          "rule_delete": "Delete a row",
+          "rule_yaml": "Edit the list as YAML",
+          "init": "Back"
+        }
+      },
+      "rule_recipe": {
+        "title": "Add a row from a recipe",
+        "data": {
+          "recipe": "Recipe"
+        },
+        "description": "The row opens in the editor: adapt the entities to your house."
+      },
+      "rule_pick_edit": {
+        "title": "Edit a row",
+        "data": {
+          "rule": "Row"
+        },
+        "description": "{rules}\n\nWith the current states:\n{preview}"
+      },
+      "rule_form": {
+        "title": "Row",
+        "data": {
+          "name": "Name",
+          "shortcuts": "Built-in conditions",
+          "conditions": "Conditions",
+          "target": "Target",
+          "wait": "Wait before (minutes)",
+          "wait_while": "Wait only while",
+          "keep": "Keep after (minutes)",
+          "keep_while": "Keep only while",
+          "after": "Insert"
+        },
+        "data_description": {
+          "shortcuts": "ANDed with the conditions below."
+        },
+        "description": "When (built-in conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\nWith the current states:\n{preview}\n\n{error}",
+        "sections": {
+          "shade_action_section": {
+            "name": "Own shade action",
+            "data": {
+              "own_shade_action": "Use its own shade action",
+              "shade_action": "Shade action (blinds)",
+              "shade_position": "Lift position",
+              "shade_tilt": "Tilt position",
+              "tilt_mode": "Tilt",
+              "lift_mode": "Lift",
+              "awning_action": "Shade action (awnings)",
+              "awning_position": "Awning position"
+            },
+            "data_description": {
+              "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+              "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
+              "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+            }
+          }
+        }
+      },
+      "rule_move": {
+        "title": "Move a row",
+        "data": {
+          "rule": "Row",
+          "direction": "Direction"
+        },
+        "description": "{rules}\n\nWith the current states:\n{preview}"
+      },
+      "rule_delete": {
+        "title": "Delete a row",
+        "data": {
+          "rule": "Row"
+        },
+        "description": "Wind protection can't be deleted.\n\n{rules}"
+      },
+      "rule_yaml": {
+        "title": "Rule list as YAML",
+        "data": {
+          "rules_yaml": "Rule list"
+        },
+        "description": "Each row: id, name, shortcuts, conditions, target, wait, wait_while, keep, keep_while. Built-in rows keep their condition.\n\n{error}"
+      },
+      "add_blinds": {
+        "title": "Add blinds",
+        "data": {
+          "covers": "Covers to add"
+        }
+      },
+      "confirm_blinds": {
+        "title": "Blinds to add",
+        "data": {
+          "use_suggestions": "Use the matched sensors"
+        },
+        "description": "What was found for each cover (from the entity and device registries):\n\n{matches}\n\nEach blind can be edited afterwards."
+      }
+    },
+    "error": {
+      "invalid_rule": "The rule isn't valid: {error}"
+    }
+  },
+  "config_subentries": {
+    "blind": {
+      "entry_type": "Blind",
+      "initiate_flow": {
+        "user": "Add blind",
+        "reconfigure": "Edit blind"
+      },
+      "step": {
+        "user": {
+          "title": "Add a blind",
+          "data": {
+            "cover": "Cover"
+          }
+        },
+        "details": {
+          "title": "Blind",
+          "data": {
+            "cover": "Cover",
+            "kind": "Kind",
+            "shade_sensor": "Shade sensor",
+            "shade_delay_enable": "Shade delay only while …",
+            "open_delay_enable": "Open delay only while …",
+            "ignore_heat_gate": "Ignore heat gate",
+            "extra_wind_sensors": "Extra wind sensors"
+          },
+          "data_description": {
+            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+          },
+          "description": "Suggestions are filled in from the registries; change them as needed. Overrides: only values that differ from the controller's are stored.\n\n{error}",
+          "sections": {
+            "overrides": {
+              "name": "Overrides of the controller's defaults",
+              "data": {
+                "shade_action": "Shade action (blinds)",
+                "shade_position": "Lift position",
+                "shade_tilt": "Tilt position",
+                "tilt_mode": "Tilt",
+                "lift_mode": "Lift",
+                "awning_action": "Shade action (awnings)",
+                "awning_position": "Awning position",
+                "shade_delay": "Shade delay",
+                "open_delay": "Open delay",
+                "override_enabled": "Detect manual moves",
+                "override_end": "Override ends",
+                "override_minutes": "Minutes (when ending after N minutes)",
+                "override_time": "Time of day (when ending at a time)",
+                "travel_time": "Travel time"
+              },
+              "data_description": {
+                "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+                "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
+                "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
+                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
+              }
+            },
+            "block_sun": {
+              "name": "Tilt that blocks the sun",
+              "data": {
+                "profile_sensor": "Profile-angle sensor",
+                "slat_width": "Slat width",
+                "slat_spacing": "Slat spacing",
+                "tilt_calibration": "Tilt calibration (angle:tilt, …)",
+                "tilt_margin": "Safety margin",
+                "min_angle": "Minimum slat angle",
+                "retilt_change": "Re-tilt only from a change of",
+                "retilt_interval": "Re-tilt at most every"
+              }
+            },
+            "open_limit": {
+              "name": "Lift that follows the open limit",
+              "data": {
+                "open_limit_sensor": "Open-limit sensor",
+                "position_glass_top": "Position with the edge at the top of the glass",
+                "position_glass_bottom": "Position with the edge at the bottom of the glass",
+                "raise_delay": "Raise only after",
+                "lift_change": "Move only from a change of",
+                "lift_interval": "Raise at most every"
+              }
+            },
+            "rules": {
+              "name": "Rule differences",
+              "data": {
+                "rules_removed": "Rows to leave out",
+                "rules_added": "Extra rows (YAML)",
+                "rules_changed": "Changed rows (YAML: rule id → fields)"
+              },
+              "data_description": {
+                "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Edit blind",
+          "data": {
+            "cover": "Cover",
+            "kind": "Kind",
+            "shade_sensor": "Shade sensor",
+            "shade_delay_enable": "Shade delay only while …",
+            "open_delay_enable": "Open delay only while …",
+            "ignore_heat_gate": "Ignore heat gate",
+            "extra_wind_sensors": "Extra wind sensors"
+          },
+          "data_description": {
+            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+          },
+          "description": "Suggestions are filled in from the registries; change them as needed. Overrides: only values that differ from the controller's are stored.\n\n{error}",
+          "sections": {
+            "overrides": {
+              "name": "Overrides of the controller's defaults",
+              "data": {
+                "shade_action": "Shade action (blinds)",
+                "shade_position": "Lift position",
+                "shade_tilt": "Tilt position",
+                "tilt_mode": "Tilt",
+                "lift_mode": "Lift",
+                "awning_action": "Shade action (awnings)",
+                "awning_position": "Awning position",
+                "shade_delay": "Shade delay",
+                "open_delay": "Open delay",
+                "override_enabled": "Detect manual moves",
+                "override_end": "Override ends",
+                "override_minutes": "Minutes (when ending after N minutes)",
+                "override_time": "Time of day (when ending at a time)",
+                "travel_time": "Travel time"
+              },
+              "data_description": {
+                "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+                "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
+                "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
+                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
+              }
+            },
+            "block_sun": {
+              "name": "Tilt that blocks the sun",
+              "data": {
+                "profile_sensor": "Profile-angle sensor",
+                "slat_width": "Slat width",
+                "slat_spacing": "Slat spacing",
+                "tilt_calibration": "Tilt calibration (angle:tilt, …)",
+                "tilt_margin": "Safety margin",
+                "min_angle": "Minimum slat angle",
+                "retilt_change": "Re-tilt only from a change of",
+                "retilt_interval": "Re-tilt at most every"
+              }
+            },
+            "open_limit": {
+              "name": "Lift that follows the open limit",
+              "data": {
+                "open_limit_sensor": "Open-limit sensor",
+                "position_glass_top": "Position with the edge at the top of the glass",
+                "position_glass_bottom": "Position with the edge at the bottom of the glass",
+                "raise_delay": "Raise only after",
+                "lift_change": "Move only from a change of",
+                "lift_interval": "Raise at most every"
+              }
+            },
+            "rules": {
+              "name": "Rule differences",
+              "data": {
+                "rules_removed": "Rows to leave out",
+                "rules_added": "Extra rows (YAML)",
+                "rules_changed": "Changed rows (YAML: rule id → fields)"
+              },
+              "data_description": {
+                "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "already_configured": "This cover is already a blind.",
+        "invalid_blind": "The settings aren't valid: {error}"
+      },
+      "abort": {
+        "reconfigure_successful": "The blind was updated."
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "manual": "Manual",
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade",
+          "auto": "Sun mode"
+        }
+      }
+    },
+    "sensor": {
+      "target": {
+        "name": "Target",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade",
+          "protected": "Protected",
+          "hold": "Hold (send nothing)"
+        }
+      }
+    },
+    "binary_sensor": {
+      "override": {
+        "name": "Manual override"
+      },
+      "shading_allowed": {
+        "name": "Shading allowed"
+      },
+      "wind_protection": {
+        "name": "Wind protection"
+      }
+    },
+    "button": {
+      "resend": {
+        "name": "Re-send"
+      },
+      "override_reset": {
+        "name": "End override"
+      },
+      "resend_all": {
+        "name": "Re-send all"
+      }
+    },
+    "switch": {
+      "automation": {
+        "name": "Automation"
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "manual": "Manual",
+        "open": "Open",
+        "closed": "Closed",
+        "shade": "Shade",
+        "auto": "Sun mode"
+      }
+    },
+    "shade_action": {
+      "options": {
+        "my": "My (stop)",
+        "close": "Close",
+        "position": "Position",
+        "tilt": "Lift and tilt"
+      }
+    },
+    "awning_action": {
+      "options": {
+        "open": "Fully out",
+        "my": "My (stop)",
+        "position": "Position"
+      }
+    },
+    "tilt_mode": {
+      "options": {
+        "fixed": "Fixed",
+        "block_sun": "Block the sun"
+      }
+    },
+    "lift_mode": {
+      "options": {
+        "fixed": "Fixed",
+        "open_limit": "Follow open limit"
+      }
+    },
+    "override_end": {
+      "options": {
+        "target_change": "When the target changes",
+        "minutes": "After N minutes",
+        "time": "At a time of day"
+      }
+    },
+    "shortcut": {
+      "options": {
+        "shade": "Shade sensor on",
+        "not_shade": "Shade sensor off",
+        "gate": "Heat gate allowed",
+        "not_gate": "Heat gate blocked",
+        "wind": "Wind protection on",
+        "override": "Override active",
+        "mode_manual": "Mode is manual",
+        "mode_set": "Mode is open, closed or shade",
+        "master_off": "Master switch off"
+      }
+    },
+    "target": {
+      "options": {
+        "open": "Open",
+        "closed": "Closed",
+        "shade": "Shade",
+        "protected": "Protected",
+        "hold": "Hold (send nothing)"
+      }
+    },
+    "recipe": {
+      "options": {
+        "evening_away": "Evening, nobody home → closed",
+        "evening_home": "Evening, someone home → hold",
+        "morning_workday": "Morning, workday → closed",
+        "morning_weekend": "Morning, weekend or holiday → closed",
+        "hot_morning": "Hot morning → closed",
+        "calendar": "Calendar event running → shade",
+        "away_hot": "Away and hot → closed",
+        "door_lockout": "Door lockout → hold",
+        "glare": "Glare → shade",
+        "tilt_by_time": "Tilt by time → shade with tilt 40 %"
+      }
+    },
+    "direction": {
+      "options": {
+        "up": "Up",
+        "down": "Down"
+      }
+    },
+    "kind": {
+      "options": {
+        "blind": "Blind",
+        "awning": "Awning"
+      }
+    }
+  },
+  "services": {
+    "set_mode": {
+      "name": "Set mode",
+      "description": "Sets the mode of blinds and always re-sends it, even the same mode; ends a manual override.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "The new mode."
+        }
+      }
+    },
+    "resend": {
+      "name": "Re-send",
+      "description": "Re-sends the current target of blinds and ends a manual override."
+    }
+  }
+}

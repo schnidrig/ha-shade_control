@@ -1,0 +1,244 @@
+"""The decision engine: one small state machine per rule, highest wins.
+
+Pure logic, no Home Assistant objects, so it can be tested with plain
+values and explicit times. blind.py feeds it the condition results and
+schedules the next deadline it reports.
+
+Each rule moves between four states (docs/rules.md, "State machine"):
+
+    Inactive -> Entering (condition true, wait pending) -> Active
+    Active -> Leaving (condition false, keep pending) -> Inactive
+
+The blind's target is the first rule, top to bottom, that is Active or
+Leaving. A condition result of None (unknown, only the shade-sensor
+shortcut produces it) freezes the rule: its state stays, its timer stops,
+and while it isn't Active or Leaving it blocks the rules below it (hold).
+
+Also here: the heat gate (numeric sensor with hysteresis, or a binary
+sensor) and wind protection (any sensor on, then a hold time).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from enum import StrEnum
+from typing import Any
+
+from .const import TARGET_HOLD
+
+
+class RuleState(StrEnum):
+    """State of one rule's machine."""
+
+    INACTIVE = "inactive"
+    ENTERING = "entering"
+    ACTIVE = "active"
+    LEAVING = "leaving"
+
+
+@dataclass(frozen=True)
+class RuleInput:
+    """What a rule's machine needs for one step.
+
+    cond: the rule's condition (None: unknown, freeze).
+    wait/keep: the delays; wait_enabled/keep_enabled: their "only while"
+    conditions (a delay applies only while its condition holds).
+    """
+
+    cond: bool | None
+    wait: timedelta = timedelta(0)
+    wait_enabled: bool = True
+    keep: timedelta = timedelta(0)
+    keep_enabled: bool = True
+
+
+@dataclass
+class RuleMachine:
+    """The state machine of one rule."""
+
+    state: RuleState = RuleState.INACTIVE
+    until: datetime | None = None
+
+    @property
+    def winning(self) -> bool:
+        """Whether this rule sets the target (if no rule above does)."""
+        return self.state in (RuleState.ACTIVE, RuleState.LEAVING)
+
+    def update(self, now: datetime, inp: RuleInput, immediate: bool = False) -> None:
+        """Move to the state that the condition and the time call for.
+
+        immediate: skip waits and keeps (entering a mode, a forced re-send,
+        a restart): a rule whose condition holds becomes Active, any other
+        Inactive.
+        """
+        if inp.cond is None:
+            self.until = None
+            return
+        # Loop: one call may pass through several states (e.g. Inactive,
+        # Entering with no wait, Active).
+        for _ in range(4):
+            before = self.state
+            self._step(now, inp, immediate)
+            if self.state == before:
+                return
+
+    def _step(self, now: datetime, inp: RuleInput, immediate: bool) -> None:
+        wait = inp.wait > timedelta(0) and inp.wait_enabled and not immediate
+        keep = inp.keep > timedelta(0) and inp.keep_enabled and not immediate
+        match self.state:
+            case RuleState.INACTIVE:
+                if inp.cond:
+                    if wait:
+                        self.state, self.until = RuleState.ENTERING, now + inp.wait
+                    else:
+                        self.state, self.until = RuleState.ACTIVE, None
+            case RuleState.ENTERING:
+                if not inp.cond:
+                    self.state, self.until = RuleState.INACTIVE, None
+                elif not wait:
+                    self.state, self.until = RuleState.ACTIVE, None
+                elif self.until is None:  # resumed after an unknown condition
+                    self.until = now + inp.wait
+                elif now >= self.until:
+                    self.state, self.until = RuleState.ACTIVE, None
+            case RuleState.ACTIVE:
+                if not inp.cond:
+                    if keep:
+                        self.state, self.until = RuleState.LEAVING, now + inp.keep
+                    else:
+                        self.state, self.until = RuleState.INACTIVE, None
+            case RuleState.LEAVING:
+                if inp.cond:
+                    self.state, self.until = RuleState.ACTIVE, None
+                elif not keep:
+                    self.state, self.until = RuleState.INACTIVE, None
+                elif self.until is None:
+                    self.until = now + inp.keep
+                elif now >= self.until:
+                    self.state, self.until = RuleState.INACTIVE, None
+
+    def describe(self, cond: bool | None) -> str:
+        """One line for the target sensor's trace."""
+        if self.state in (RuleState.ENTERING, RuleState.LEAVING) and self.until:
+            return f"{self.state} until {self.until.isoformat(timespec='seconds')}"
+        if cond is None and not self.winning:
+            return f"{self.state} (unknown: hold)"
+        return str(self.state)
+
+
+@dataclass(frozen=True)
+class Decision:
+    """The result of a rule list: which rule won and what it asks for.
+
+    index: position of the winning rule (None: none won, or held by an
+    unknown condition); target: the rule's target, or hold.
+    """
+
+    target: str
+    index: int | None
+    rule: dict[str, Any] | None
+
+
+def decide(
+    rules: Sequence[dict[str, Any]],
+    machines: Sequence[RuleMachine],
+    conds: Sequence[bool | None],
+    skip: Callable[[dict[str, Any]], bool] | None = None,
+) -> Decision:
+    """The first rule, top to bottom, that is Active or Leaving.
+
+    A rule with an unknown condition that isn't winning holds (blocks the
+    rules below). skip: rules to leave out (for the target "as if the
+    override row weren't there").
+    """
+    for index, (rule, machine, cond) in enumerate(
+        zip(rules, machines, conds, strict=True)
+    ):
+        if skip is not None and skip(rule):
+            continue
+        if machine.winning:
+            return Decision(rule["target"], index, rule)
+        if cond is None:
+            return Decision(TARGET_HOLD, index, rule)
+    return Decision(TARGET_HOLD, None, None)
+
+
+def next_deadline(machines: Sequence[RuleMachine]) -> datetime | None:
+    """The earliest pending wait or keep."""
+    times = [m.until for m in machines if m.until is not None]
+    return min(times) if times else None
+
+
+class HeatGate:
+    """Whether shading is allowed: a numeric sensor with hysteresis, or a
+    binary sensor as it is.
+
+    Allowed until the first reading. Numeric: blocked once T drops below
+    threshold - hysteresis, allowed again once T >= threshold. Unknown keeps
+    the last state.
+    """
+
+    def __init__(self, threshold: float = 16.0, hysteresis: float = 1.0) -> None:
+        """Start allowed (no reading yet)."""
+        self.threshold = threshold
+        self.hysteresis = hysteresis
+        self.allowed = True
+
+    def update_numeric(self, value: float | None) -> bool:
+        """The state after a new temperature (None: unknown)."""
+        if value is not None:
+            if self.allowed and value < self.threshold - self.hysteresis:
+                self.allowed = False
+            elif not self.allowed and value >= self.threshold:
+                self.allowed = True
+        return self.allowed
+
+    def update_binary(self, on: bool | None) -> bool:
+        """The state after a new binary reading (None: unknown)."""
+        if on is not None:
+            self.allowed = on
+        return self.allowed
+
+
+class WindState(StrEnum):
+    """State of wind protection."""
+
+    CALM = "calm"
+    WINDY = "windy"
+    HOLD = "hold"
+
+
+@dataclass
+class WindProtection:
+    """Calm, Windy while any sensor is on, Hold for hold_time after all are
+    off (protection stays on during Hold). Unknown sensors keep their last
+    state."""
+
+    hold_time: timedelta = timedelta(minutes=10)
+    state: WindState = WindState.CALM
+    until: datetime | None = None
+    readings: dict[str, bool] = field(default_factory=dict)
+
+    @property
+    def active(self) -> bool:
+        """Whether protection is on (Windy or Hold)."""
+        return self.state != WindState.CALM
+
+    def update(self, now: datetime, readings: dict[str, bool | None]) -> bool:
+        """The state after new readings (None: unknown, keep the last)."""
+        for entity_id, on in readings.items():
+            if on is not None:
+                self.readings[entity_id] = on
+        windy = any(self.readings.get(e, False) for e in readings)
+        if windy:
+            self.state, self.until = WindState.WINDY, None
+        elif self.state == WindState.WINDY:
+            if self.hold_time > timedelta(0):
+                self.state, self.until = WindState.HOLD, now + self.hold_time
+            else:
+                self.state, self.until = WindState.CALM, None
+        elif self.state == WindState.HOLD and self.until and now >= self.until:
+            self.state, self.until = WindState.CALM, None
+        return self.active

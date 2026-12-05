@@ -1,0 +1,44 @@
+# Shade Control: notes for AI assistants
+
+The docs are the spec. Where docs and code disagree, ask which one is meant.
+
+| Docs | Code |
+|---|---|
+| `README.md`: pitch, entities, module boundaries, install, getting started | everything; keep it short |
+| `docs/rules.md`: rule model, default list, timing, recipes, YAML, per-blind differences | `engine.py`, `rules.py`, `blind.py`, `config_flow.py` |
+| `docs/shade-actions.md`: actions, commands, pacing, groups, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
+| `docs/manual-override.md` | `override.py`, `blind.py` |
+| `docs/wind-and-heat.md` | `engine.py`, `controller.py` |
+| `docs/sun-exposure.md`, `docs/migrating-from-a-blueprint.md` | `config_flow.py` (suggestions) |
+
+## Keep in sync
+
+- A user-visible change updates the docs and both `translations/en.json`
+  and `translations/de.json` in the same commit.
+- The default rule list must keep reproducing the reference behaviour in
+  `tests/test_reference.py`.
+
+## Design decisions (from the plan, settled with the user)
+
+- One job: modes, sensors and conditions → reliable cover commands. No code
+  import from sun_exposure; every input is any entity or an HA condition.
+- Selecting a mode always re-sends, even the same one. Scenes can't force a
+  re-send (HA skips unchanged selects).
+- Shade sensor unknown → hold. Heat or wind sensor unknown → keep the last
+  state. Delay enables unknown → on.
+- Wind protection acts in every mode and with the master switch off; when it
+  clears, `manual` blinds stay, all others are re-sent.
+- Awnings: `open` and `closed` both retract; only `shade` extends.
+- Modes set by hand rank above time, presence and calendar rows.
+- One send queue for the controller with a pause between any two commands
+  (ESPSomfy loses commands that come too quickly); group covers only for
+  open/close/stop when every member needs exactly that.
+- Decisions start only once HA has started (inputs may not exist before).
+- Entity ids are set explicitly from the cover's object id (avoids the
+  2026.11 area prefix).
+- A user's or another automation's context is never "our own" change; only
+  context-less changes are judged by the travel window.
+
+## Style
+
+Plain words, short sentences, British spelling, as in sun_exposure.

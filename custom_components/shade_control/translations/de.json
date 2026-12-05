@@ -1,0 +1,545 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Storensteuerung einrichten",
+        "data": {
+          "covers": "Hinzuzufügende Storen",
+          "heat_sensor": "Sensor für die Wärmeschwelle",
+          "heat_threshold": "Schwelle",
+          "wind_sensors": "Sensoren für den Windschutz"
+        },
+        "data_description": {
+          "heat_sensor": "Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor. Leer: Beschatten immer erlaubt.",
+          "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter."
+        },
+        "description": "Einstellungen für das ganze Haus, und wahlweise die ersten Storen. Alles lässt sich später in den Optionen ändern."
+      },
+      "confirm_blinds": {
+        "title": "Hinzuzufügende Storen",
+        "data": {
+          "use_suggestions": "Gefundene Sensoren übernehmen"
+        },
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Storensteuerung ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Storensteuerung",
+        "menu_options": {
+          "settings": "Einstellungen",
+          "shade_action": "Beschattungsaktion",
+          "override": "Manuelle Bedienung",
+          "rules": "Regelliste",
+          "add_blinds": "Storen hinzufügen",
+          "save": "Speichern und schliessen"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "data": {
+          "heat_sensor": "Sensor für die Wärmeschwelle",
+          "heat_threshold": "Schwelle",
+          "heat_hysteresis": "Hysterese",
+          "wind_sensors": "Sensoren für den Windschutz",
+          "wind_hold": "Haltezeit nach Wind",
+          "shade_delay": "Verzögerung beim Beschatten",
+          "open_delay": "Verzögerung beim Öffnen",
+          "command_gap": "Pause zwischen Befehlen",
+          "group_covers": "Gruppen-Storen"
+        },
+        "data_description": {
+          "heat_sensor": "Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor. Leer: Beschatten immer erlaubt.",
+          "heat_hysteresis": "Gesperrt unter Schwelle − Hysterese, wieder erlaubt ab der Schwelle.",
+          "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter.",
+          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (ESPSomfy verliert zu schnelle Befehle).",
+          "group_covers": "Storen, die mehrere Storen mit einem Befehl bewegen (z. B. ESPSomfy-Gruppen). Keine gewöhnlichen HA-Gruppen: diese senden einen Befehl pro Mitglied gleichzeitig."
+        }
+      },
+      "shade_action": {
+        "title": "Standard-Beschattungsaktion",
+        "data": {
+          "shade_action": "Beschattungsaktion (Storen)",
+          "shade_position": "Position",
+          "shade_tilt": "Lamellenwinkel",
+          "tilt_mode": "Lamellen",
+          "lift_mode": "Höhe",
+          "awning_action": "Beschattungsaktion (Markisen)",
+          "awning_position": "Position der Markise"
+        },
+        "data_description": {
+          "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+          "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
+          "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+        }
+      },
+      "override": {
+        "title": "Manuelle Bedienung",
+        "data": {
+          "override_enabled": "Manuelle Bewegungen erkennen",
+          "override_end": "Pause endet",
+          "override_minutes": "Minuten (wenn nach N Minuten)",
+          "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
+          "travel_time": "Laufzeit"
+        },
+        "data_description": {
+          "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+        }
+      },
+      "rules": {
+        "title": "Regelliste",
+        "description": "Von oben nach unten gelesen: die erste aktive Zeile bestimmt das Ziel jedes Stores.",
+        "menu_options": {
+          "rule_add": "Zeile hinzufügen",
+          "rule_recipe": "Zeile aus einem Rezept",
+          "rule_pick_edit": "Zeile bearbeiten",
+          "rule_move": "Zeile verschieben",
+          "rule_delete": "Zeile löschen",
+          "rule_yaml": "Liste als YAML bearbeiten",
+          "init": "Zurück"
+        }
+      },
+      "rule_recipe": {
+        "title": "Zeile aus einem Rezept",
+        "data": {
+          "recipe": "Rezept"
+        },
+        "description": "Die Zeile öffnet sich im Editor: Entitäten ans Haus anpassen."
+      },
+      "rule_pick_edit": {
+        "title": "Zeile bearbeiten",
+        "data": {
+          "rule": "Zeile"
+        },
+        "description": "{rules}\n\nMit den aktuellen Zuständen:\n{preview}"
+      },
+      "rule_form": {
+        "title": "Zeile",
+        "data": {
+          "name": "Name",
+          "shortcuts": "Eingebaute Bedingungen",
+          "conditions": "Bedingungen",
+          "target": "Ziel",
+          "wait": "Warten vorher (Minuten)",
+          "wait_while": "Warten nur während",
+          "keep": "Halten danach (Minuten)",
+          "keep_while": "Halten nur während",
+          "after": "Einfügen"
+        },
+        "data_description": {
+          "shortcuts": "UND-verknüpft mit den Bedingungen unten."
+        },
+        "description": "Wenn (eingebaute Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\nMit den aktuellen Zuständen:\n{preview}\n\n{error}",
+        "sections": {
+          "shade_action_section": {
+            "name": "Eigene Beschattungsaktion",
+            "data": {
+              "own_shade_action": "Eigene Beschattungsaktion",
+              "shade_action": "Beschattungsaktion (Storen)",
+              "shade_position": "Position",
+              "shade_tilt": "Lamellenwinkel",
+              "tilt_mode": "Lamellen",
+              "lift_mode": "Höhe",
+              "awning_action": "Beschattungsaktion (Markisen)",
+              "awning_position": "Position der Markise"
+            },
+            "data_description": {
+              "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+              "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
+              "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+            }
+          }
+        }
+      },
+      "rule_move": {
+        "title": "Zeile verschieben",
+        "data": {
+          "rule": "Zeile",
+          "direction": "Richtung"
+        },
+        "description": "{rules}\n\nMit den aktuellen Zuständen:\n{preview}"
+      },
+      "rule_delete": {
+        "title": "Zeile löschen",
+        "data": {
+          "rule": "Zeile"
+        },
+        "description": "Der Windschutz lässt sich nicht löschen.\n\n{rules}"
+      },
+      "rule_yaml": {
+        "title": "Regelliste als YAML",
+        "data": {
+          "rules_yaml": "Regelliste"
+        },
+        "description": "Jede Zeile: id, name, shortcuts, conditions, target, wait, wait_while, keep, keep_while. Eingebaute Zeilen behalten ihre Bedingung.\n\n{error}"
+      },
+      "add_blinds": {
+        "title": "Storen hinzufügen",
+        "data": {
+          "covers": "Hinzuzufügende Storen"
+        }
+      },
+      "confirm_blinds": {
+        "title": "Hinzuzufügende Storen",
+        "data": {
+          "use_suggestions": "Gefundene Sensoren übernehmen"
+        },
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+      }
+    },
+    "error": {
+      "invalid_rule": "Die Regel ist ungültig: {error}"
+    }
+  },
+  "config_subentries": {
+    "blind": {
+      "entry_type": "Store",
+      "initiate_flow": {
+        "user": "Store hinzufügen",
+        "reconfigure": "Store bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Store hinzufügen",
+          "data": {
+            "cover": "Store"
+          }
+        },
+        "details": {
+          "title": "Store",
+          "data": {
+            "cover": "Store",
+            "kind": "Art",
+            "shade_sensor": "Beschattungssensor",
+            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
+            "ignore_heat_gate": "Wärmeschwelle ignorieren",
+            "extra_wind_sensors": "Zusätzliche Windsensoren"
+          },
+          "data_description": {
+            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+          },
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Abweichungen: nur Werte, die von der Steuerung abweichen, werden gespeichert.\n\n{error}",
+          "sections": {
+            "overrides": {
+              "name": "Abweichungen von den Standards der Steuerung",
+              "data": {
+                "shade_action": "Beschattungsaktion (Storen)",
+                "shade_position": "Position",
+                "shade_tilt": "Lamellenwinkel",
+                "tilt_mode": "Lamellen",
+                "lift_mode": "Höhe",
+                "awning_action": "Beschattungsaktion (Markisen)",
+                "awning_position": "Position der Markise",
+                "shade_delay": "Verzögerung beim Beschatten",
+                "open_delay": "Verzögerung beim Öffnen",
+                "override_enabled": "Manuelle Bewegungen erkennen",
+                "override_end": "Pause endet",
+                "override_minutes": "Minuten (wenn nach N Minuten)",
+                "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
+                "travel_time": "Laufzeit"
+              },
+              "data_description": {
+                "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+                "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
+                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
+                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+              }
+            },
+            "block_sun": {
+              "name": "Lamellen, die die Sonne abblocken",
+              "data": {
+                "profile_sensor": "Sensor für den Profilwinkel",
+                "slat_width": "Lamellenbreite",
+                "slat_spacing": "Lamellenabstand",
+                "tilt_calibration": "Lamellen-Kalibrierung (Winkel:Prozent, …)",
+                "tilt_margin": "Sicherheitszuschlag",
+                "min_angle": "Minimaler Lamellenwinkel",
+                "retilt_change": "Nachführen erst ab einer Änderung von",
+                "retilt_interval": "Nachführen höchstens alle"
+              }
+            },
+            "open_limit": {
+              "name": "Höhe, die der Öffnungsgrenze folgt",
+              "data": {
+                "open_limit_sensor": "Sensor für die Öffnungsgrenze",
+                "position_glass_top": "Position mit der Kante oben am Glas",
+                "position_glass_bottom": "Position mit der Kante unten am Glas",
+                "raise_delay": "Hochfahren erst nach",
+                "lift_change": "Bewegen erst ab einer Änderung von",
+                "lift_interval": "Hochfahren höchstens alle"
+              }
+            },
+            "rules": {
+              "name": "Abweichungen der Regeln",
+              "data": {
+                "rules_removed": "Weggelassene Zeilen",
+                "rules_added": "Zusätzliche Zeilen (YAML)",
+                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
+              },
+              "data_description": {
+                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Store bearbeiten",
+          "data": {
+            "cover": "Store",
+            "kind": "Art",
+            "shade_sensor": "Beschattungssensor",
+            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
+            "ignore_heat_gate": "Wärmeschwelle ignorieren",
+            "extra_wind_sensors": "Zusätzliche Windsensoren"
+          },
+          "data_description": {
+            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+          },
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Abweichungen: nur Werte, die von der Steuerung abweichen, werden gespeichert.\n\n{error}",
+          "sections": {
+            "overrides": {
+              "name": "Abweichungen von den Standards der Steuerung",
+              "data": {
+                "shade_action": "Beschattungsaktion (Storen)",
+                "shade_position": "Position",
+                "shade_tilt": "Lamellenwinkel",
+                "tilt_mode": "Lamellen",
+                "lift_mode": "Höhe",
+                "awning_action": "Beschattungsaktion (Markisen)",
+                "awning_position": "Position der Markise",
+                "shade_delay": "Verzögerung beim Beschatten",
+                "open_delay": "Verzögerung beim Öffnen",
+                "override_enabled": "Manuelle Bewegungen erkennen",
+                "override_end": "Pause endet",
+                "override_minutes": "Minuten (wenn nach N Minuten)",
+                "override_time": "Uhrzeit (wenn zu einer Uhrzeit)",
+                "travel_time": "Laufzeit"
+              },
+              "data_description": {
+                "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+                "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
+                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
+                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+              }
+            },
+            "block_sun": {
+              "name": "Lamellen, die die Sonne abblocken",
+              "data": {
+                "profile_sensor": "Sensor für den Profilwinkel",
+                "slat_width": "Lamellenbreite",
+                "slat_spacing": "Lamellenabstand",
+                "tilt_calibration": "Lamellen-Kalibrierung (Winkel:Prozent, …)",
+                "tilt_margin": "Sicherheitszuschlag",
+                "min_angle": "Minimaler Lamellenwinkel",
+                "retilt_change": "Nachführen erst ab einer Änderung von",
+                "retilt_interval": "Nachführen höchstens alle"
+              }
+            },
+            "open_limit": {
+              "name": "Höhe, die der Öffnungsgrenze folgt",
+              "data": {
+                "open_limit_sensor": "Sensor für die Öffnungsgrenze",
+                "position_glass_top": "Position mit der Kante oben am Glas",
+                "position_glass_bottom": "Position mit der Kante unten am Glas",
+                "raise_delay": "Hochfahren erst nach",
+                "lift_change": "Bewegen erst ab einer Änderung von",
+                "lift_interval": "Hochfahren höchstens alle"
+              }
+            },
+            "rules": {
+              "name": "Abweichungen der Regeln",
+              "data": {
+                "rules_removed": "Weggelassene Zeilen",
+                "rules_added": "Zusätzliche Zeilen (YAML)",
+                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
+              },
+              "data_description": {
+                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "already_configured": "Dieser Store ist schon eingerichtet.",
+        "invalid_blind": "Die Einstellungen sind ungültig: {error}"
+      },
+      "abort": {
+        "reconfigure_successful": "Der Store wurde aktualisiert."
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "manual": "Frei",
+          "open": "Öffnen",
+          "closed": "Schliessen",
+          "shade": "Beschatten",
+          "auto": "Sonnenmodus"
+        }
+      }
+    },
+    "sensor": {
+      "target": {
+        "name": "Ziel",
+        "state": {
+          "open": "Offen",
+          "closed": "Geschlossen",
+          "shade": "Beschatten",
+          "protected": "Geschützt",
+          "hold": "Halten (nichts senden)"
+        }
+      }
+    },
+    "binary_sensor": {
+      "override": {
+        "name": "Manuelle Bedienung"
+      },
+      "shading_allowed": {
+        "name": "Beschatten erlaubt"
+      },
+      "wind_protection": {
+        "name": "Windschutz"
+      }
+    },
+    "button": {
+      "resend": {
+        "name": "Erneut senden"
+      },
+      "override_reset": {
+        "name": "Manuelle Bedienung beenden"
+      },
+      "resend_all": {
+        "name": "Alle erneut senden"
+      }
+    },
+    "switch": {
+      "automation": {
+        "name": "Automatik"
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "manual": "Frei",
+        "open": "Öffnen",
+        "closed": "Schliessen",
+        "shade": "Beschatten",
+        "auto": "Sonnenmodus"
+      }
+    },
+    "shade_action": {
+      "options": {
+        "my": "My (Stopp)",
+        "close": "Schliessen",
+        "position": "Position",
+        "tilt": "Höhe und Lamellen"
+      }
+    },
+    "awning_action": {
+      "options": {
+        "open": "Ganz ausfahren",
+        "my": "My (Stopp)",
+        "position": "Position"
+      }
+    },
+    "tilt_mode": {
+      "options": {
+        "fixed": "Fest",
+        "block_sun": "Sonne abblocken"
+      }
+    },
+    "lift_mode": {
+      "options": {
+        "fixed": "Fest",
+        "open_limit": "Öffnungsgrenze folgen"
+      }
+    },
+    "override_end": {
+      "options": {
+        "target_change": "Wenn sich das Ziel ändert",
+        "minutes": "Nach N Minuten",
+        "time": "Zu einer Uhrzeit"
+      }
+    },
+    "shortcut": {
+      "options": {
+        "shade": "Beschattungssensor ein",
+        "not_shade": "Beschattungssensor aus",
+        "gate": "Wärmeschwelle erlaubt",
+        "not_gate": "Wärmeschwelle gesperrt",
+        "wind": "Windschutz ein",
+        "override": "Manuelle Bedienung aktiv",
+        "mode_manual": "Modus ist frei",
+        "mode_set": "Modus ist öffnen, schliessen oder beschatten",
+        "master_off": "Hauptschalter aus"
+      }
+    },
+    "target": {
+      "options": {
+        "open": "Offen",
+        "closed": "Geschlossen",
+        "shade": "Beschatten",
+        "protected": "Geschützt",
+        "hold": "Halten (nichts senden)"
+      }
+    },
+    "recipe": {
+      "options": {
+        "evening_away": "Abend, niemand zuhause → geschlossen",
+        "evening_home": "Abend, jemand zuhause → halten",
+        "morning_workday": "Morgen, Arbeitstag → geschlossen",
+        "morning_weekend": "Morgen, Wochenende oder Feiertag → geschlossen",
+        "hot_morning": "Heisser Morgen → geschlossen",
+        "calendar": "Kalendereintrag läuft → beschatten",
+        "away_hot": "Abwesend und heiss → geschlossen",
+        "door_lockout": "Türsperre → halten",
+        "glare": "Blendung → beschatten",
+        "tilt_by_time": "Lamellen nach Uhrzeit → beschatten mit 40 %"
+      }
+    },
+    "direction": {
+      "options": {
+        "up": "Nach oben",
+        "down": "Nach unten"
+      }
+    },
+    "kind": {
+      "options": {
+        "blind": "Store",
+        "awning": "Markise"
+      }
+    }
+  },
+  "services": {
+    "set_mode": {
+      "name": "Modus setzen",
+      "description": "Setzt den Modus von Storen und sendet ihn immer, auch denselben Modus; beendet eine manuelle Bedienung.",
+      "fields": {
+        "mode": {
+          "name": "Modus",
+          "description": "Der neue Modus."
+        }
+      }
+    },
+    "resend": {
+      "name": "Erneut senden",
+      "description": "Sendet das aktuelle Ziel von Storen erneut und beendet eine manuelle Bedienung."
+    }
+  }
+}

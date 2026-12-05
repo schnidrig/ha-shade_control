@@ -1,0 +1,191 @@
+"""Shared test fixtures: covers that record their calls, and a helper that
+sets up the controller with some blinds."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Coroutine
+from dataclasses import dataclass
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.shade_control import controller as controller_module
+from custom_components.shade_control.const import DOMAIN, SUBENTRY_BLIND
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import HomeAssistant, ServiceCall
+
+# open, close, set position, stop, set tilt position
+FEATURES = 1 | 2 | 4 | 8 | 128
+FEATURES_NO_TILT = 1 | 2 | 4 | 8
+
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations):
+    """Let Home Assistant load integrations from custom_components/."""
+    return
+
+
+@pytest.fixture(autouse=True)
+def fast_tilt_sequence():
+    """No grace time before looking whether a cover has stopped."""
+    with (
+        patch.object(controller_module, "STILL_GRACE", 0),
+        patch.object(controller_module, "STILL_POLL", 0.01),
+    ):
+        yield
+
+
+@dataclass
+class Call:
+    """A recorded cover call."""
+
+    service: str
+    entity_id: str
+    data: dict[str, Any]
+    at: float  # loop time
+    context_id: str
+
+
+class Covers:
+    """Cover actions that record their calls (and optionally update the
+    cover's state, like an optimistic cover would)."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.calls: list[Call] = []
+        self.update_state = True
+        for service in (
+            "open_cover",
+            "close_cover",
+            "stop_cover",
+            "set_cover_position",
+            "set_cover_tilt_position",
+        ):
+            hass.services.async_register("cover", service, self._handle)
+
+    async def _handle(self, call: ServiceCall) -> None:
+        ids = call.data["entity_id"]
+        ids = [ids] if isinstance(ids, str) else list(ids)
+        data = {k: v for k, v in call.data.items() if k != "entity_id"}
+        for entity_id in ids:
+            self.calls.append(
+                Call(
+                    call.service,
+                    entity_id,
+                    data,
+                    asyncio.get_running_loop().time(),
+                    call.context.id,
+                )
+            )
+            if self.update_state:
+                self._apply(entity_id, call)
+
+    def _apply(self, entity_id: str, call: ServiceCall) -> None:
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return
+        attrs = dict(state.attributes)
+        value = state.state
+        match call.service:
+            case "open_cover":
+                value, attrs["current_position"] = "open", 100
+            case "close_cover":
+                value, attrs["current_position"] = "closed", 0
+            case "set_cover_position":
+                attrs["current_position"] = call.data["position"]
+                value = "closed" if call.data["position"] == 0 else "open"
+            case "set_cover_tilt_position":
+                attrs["current_tilt_position"] = call.data["tilt_position"]
+        self.hass.states.async_set(entity_id, value, attrs, context=call.context)
+
+    def simple(self) -> list[tuple[str, str]]:
+        """The calls as (service, entity id)."""
+        return [(c.service, c.entity_id) for c in self.calls]
+
+    def clear(self) -> None:
+        self.calls.clear()
+
+
+@pytest.fixture
+def covers(hass: HomeAssistant) -> Covers:
+    """Cover actions that record their calls."""
+    return Covers(hass)
+
+
+def add_cover(
+    hass: HomeAssistant,
+    entity_id: str,
+    state: str = "open",
+    features: int = FEATURES,
+    device_class: str | None = "blind",
+    **attrs: Any,
+) -> None:
+    """A cover state."""
+    attributes = {"supported_features": features, "current_position": 100, **attrs}
+    if device_class:
+        attributes["device_class"] = device_class
+    hass.states.async_set(entity_id, state, attributes)
+
+
+def blind(cover: str, **data: Any) -> dict[str, Any]:
+    """A blind's subentry data."""
+    return {"cover": cover, "kind": "blind", **data}
+
+
+async def wait_idle(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Wait until the send queue is empty and no tilt sequence is pending."""
+    controller = entry.runtime_data
+    # asyncio.sleep(0) only: freezegun stops the loop's clock in some tests
+    for _ in range(5000):
+        await hass.async_block_till_done()
+        waiting = any(
+            b._waiter is not None and not b._waiter.done()
+            for b in controller.blinds.values()
+        )
+        if not controller.queue.pending and not controller.queue.busy and not waiting:
+            await hass.async_block_till_done()
+            return
+        await asyncio.sleep(0)
+    raise AssertionError("send queue didn't become idle")
+
+
+type SetupFn = Callable[..., Coroutine[Any, Any, MockConfigEntry]]
+
+
+@pytest.fixture
+def setup(hass: HomeAssistant) -> SetupFn:
+    """Set up the controller with blinds: await setup(options, [blind...])."""
+
+    async def _setup(
+        options: dict[str, Any] | None = None,
+        blinds: list[dict[str, Any]] | None = None,
+    ) -> MockConfigEntry:
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            title="Shade control",
+            options={"command_gap": 0, **(options or {})},
+            subentries_data=[
+                ConfigSubentryData(
+                    data=b,
+                    subentry_type=SUBENTRY_BLIND,
+                    title=b.get("title")
+                    or b["cover"].split(".")[1].replace("_", " ").title(),
+                    unique_id=b["cover"],
+                )
+                for b in blinds or []
+            ],
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_idle(hass, entry)
+        return entry
+
+    return _setup
+
+
+def blind_of(entry: MockConfigEntry, cover: str):
+    """The runtime blind of a cover."""
+    return next(b for b in entry.runtime_data.blinds.values() if b.cover == cover)

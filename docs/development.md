@@ -1,0 +1,36 @@
+# Development
+
+```bash
+uv venv && uv pip install -r requirements_dev.txt
+.venv/bin/pytest
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+```
+
+## Layout
+
+| File | What |
+|---|---|
+| `engine.py` | Rule state machine, highest wins, heat gate, wind protection (pure) |
+| `rules.py` | Built-in rows, recipes, merging the controller's list with a blind's differences (pure) |
+| `shading.py` | Cut-off tilt, calibration, open-limit conversion, lift follower (pure) |
+| `override.py` | Own-command log, override end conditions (pure) |
+| `schema.py` | Defaults, the rule schema, settings merging |
+| `blind.py` | One blind at runtime: evaluates rows, picks the target, builds commands |
+| `controller.py` | The controller: inputs, master switch, store; the send queue (pacing, groups, tilt sequences) |
+| `config_flow.py` | Config flow (bulk add), options menu (rule editor, recipes, YAML), blind subentry flow, registry suggestions |
+| `entity.py`, `select.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py` | Entities |
+
+## Tests
+
+- `test_engine.py`, `test_rules.py`, `test_shading.py`, `test_override.py`:
+  the pure parts.
+- `test_reference.py`: the default list reproduces the fixed engine (every
+  mode × shade × gate × wind × kind, and every delay with its enable sensor).
+- `test_commands.py`: queue, pacing, groups, tilt sequence, block the sun,
+  follow the open limit, master switch, forced re-sends.
+- `test_manual_override.py`, `test_recipes.py`, `test_setup.py`,
+  `test_config_flow.py`.
+
+`tests/conftest.py` has covers that record their calls, and `wait_idle()`,
+which waits for the send queue (it's a background task, not covered by
+`async_block_till_done`).

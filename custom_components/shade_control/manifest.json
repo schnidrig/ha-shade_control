@@ -1,0 +1,14 @@
+{
+  "domain": "shade_control",
+  "name": "Shade Control",
+  "codeowners": ["@schnidrig"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/schnidrig/ha-shade_control",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/schnidrig/ha-shade_control/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

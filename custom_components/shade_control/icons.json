@@ -1,0 +1,45 @@
+{
+  "entity": {
+    "select": {
+      "mode": {
+        "default": "mdi:blinds",
+        "state": {
+          "manual": "mdi:hand-back-right",
+          "open": "mdi:blinds-open",
+          "closed": "mdi:blinds",
+          "shade": "mdi:blinds-horizontal",
+          "auto": "mdi:weather-sunny"
+        }
+      }
+    },
+    "sensor": {
+      "target": {
+        "default": "mdi:target",
+        "state": {
+          "open": "mdi:blinds-open",
+          "closed": "mdi:blinds",
+          "shade": "mdi:blinds-horizontal",
+          "protected": "mdi:weather-windy",
+          "hold": "mdi:pause"
+        }
+      }
+    },
+    "binary_sensor": {
+      "override": { "default": "mdi:hand-back-right-off", "state": { "on": "mdi:hand-back-right" } },
+      "shading_allowed": { "default": "mdi:thermometer-off", "state": { "on": "mdi:thermometer-high" } },
+      "wind_protection": { "default": "mdi:weather-windy" }
+    },
+    "button": {
+      "resend": { "default": "mdi:send" },
+      "override_reset": { "default": "mdi:hand-back-right-off" },
+      "resend_all": { "default": "mdi:send-variant" }
+    },
+    "switch": {
+      "automation": { "default": "mdi:blinds-horizontal-closed" }
+    }
+  },
+  "services": {
+    "set_mode": { "service": "mdi:blinds" },
+    "resend": { "service": "mdi:send" }
+  }
+}

@@ -1,0 +1,22 @@
+set_mode:
+  target:
+    entity:
+      integration: shade_control
+      domain: select
+  fields:
+    mode:
+      required: true
+      selector:
+        select:
+          translation_key: mode
+          options:
+            - manual
+            - open
+            - closed
+            - shade
+            - auto
+resend:
+  target:
+    entity:
+      integration: shade_control
+      domain: select
