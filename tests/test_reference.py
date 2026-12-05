@@ -123,7 +123,10 @@ async def test_wind_overrides_master_off_and_manual(
         ("open_cover", "cover.m"),
         ("open_cover", "cover.x"),
     ]
-    assert hass.states.get("binary_sensor.shade_control_wind_protection").state == "on"
+    protection = hass.states.get("binary_sensor.shade_control_wind_protection")
+    assert protection.state == "on"
+    # A status, not a safety alarm (those show among the security entities)
+    assert "device_class" not in protection.attributes
 
 
 async def test_wind_clears_after_hold_and_resends(

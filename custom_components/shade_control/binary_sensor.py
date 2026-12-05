@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
-    BinarySensorDeviceClass,
     BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
@@ -71,9 +70,12 @@ class ShadingAllowed(ControllerEntity, BinarySensorEntity):
 
 
 class WindProtectionSensor(ControllerEntity, BinarySensorEntity):
-    """On while wind protection is active, including the hold time."""
+    """On while wind protection is active, including the hold time.
 
-    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    No device class: it says what the controller does, it isn't an alarm
+    (the safety class means "on = unsafe", and Home Assistant lists those
+    among the security entities).
+    """
 
     def __init__(self, controller: ShadeController) -> None:
         """The controller's wind protection."""

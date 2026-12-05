@@ -23,6 +23,9 @@ stateDiagram-v2
 - A mode set during protection is stored and applies when it clears.
 - When protection clears, `manual` blinds stay where the wind put them; all
   others get their target again, re-sent.
+- `binary_sensor.shade_control_wind_protection` is on during protection,
+  hold time included. It's a status, not an alarm: it has no device class,
+  so it doesn't appear among the security entities.
 
 ## Heat gate
 
