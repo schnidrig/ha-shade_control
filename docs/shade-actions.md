@@ -3,7 +3,7 @@
 ## Shade actions
 
 What `shade` means for a cover. A controller default, overridable per blind
-and per rule row.
+and per rule row (see [Controller defaults](#controller-defaults)).
 
 Blinds:
 
@@ -49,6 +49,23 @@ All commands of the controller go through **one queue**, one after another,
 with a **pause between commands** (default 2 s, 0–10 s). Some blind
 controllers lose commands that come too quickly. If a cover is unavailable, its command is
 skipped and logged, and the target is sent when the cover comes back.
+
+## Controller defaults
+
+The shade action, positions, shade and open delays and manual override
+settings are set on the controller and can be set per blind. In a blind's
+settings, each one either follows the controller or is the blind's own:
+
+- Choices (shade action, manual moves) have **Controller default** as their
+  first option.
+- Number and time fields show only the blind's own value. **Empty** follows
+  the controller; the field's description names the controller's current
+  value.
+
+Only the blind's own values are stored, also one that happens to equal the
+controller's. Everything else follows the controller, also when it changes
+later. Saving the controller's settings reloads the blinds; a blind in
+`shade` whose shade action changed gets the new command.
 
 ## Tilt that blocks the sun
 

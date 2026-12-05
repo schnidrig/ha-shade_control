@@ -82,7 +82,7 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   timing, recipes (weekdays, Workday, calendars), YAML.
 - [Shade actions and commands](docs/shade-actions.md): favourite position,
   position, tilt, awnings, tilt that blocks the sun, lift that follows the
-  open limit and pacing.
+  open limit, pacing, and how blinds follow the controller's defaults.
 - [Manual override](docs/manual-override.md)
 - [Wind, shading season and master switch](docs/wind-and-season.md)
 - [With sun_exposure](docs/sun-exposure.md)

@@ -41,7 +41,8 @@ def test_selector_options_and_recipes(language: str) -> None:
     """Every action and recipe has a label, and every recipe a name."""
     selector = _load(language)["selector"]
     assert set(selector["shade_action"]["options"]) == set(BLIND_ACTIONS)
-    assert set(selector["awning_action"]["options"]) == set(AWNING_ACTIONS)
+    # "default": a blind follows the controller
+    assert set(selector["awning_action"]["options"]) == {*AWNING_ACTIONS, "default"}
     assert set(selector["recipe"]["options"]) == set(RECIPES)
     assert set(selector["recipe_name"]["options"]) == set(RECIPES)
     assert selector["recipe_example"]["options"]["calendar_event"]

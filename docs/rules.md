@@ -96,7 +96,7 @@ Works with zero edits:
   conditions are fixed. Their names can be changed.
 - *Ignore shading season* on a blind is its sun row without the season condition.
 - The sun row's delays come from the controller (default: shade 0 min, open
-  15 min), overridable per blind. Its "only while" sensors are the blind's
+  15 min), [overridable per blind](shade-actions.md#controller-defaults). Its "only while" sensors are the blind's
   *Shade delay only while …* and *Open delay only while …* (unknown counts
   as on; none: always).
 

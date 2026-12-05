@@ -442,7 +442,6 @@ async def test_blind_subentry_add_and_reconfigure(
             "cover": "cover.notilt",
             "kind": "blind",
             "shade_sensor": "binary_sensor.shade",
-            "shade_delay": 0,
             "open_delay": 15,
             "ignore_season": True,
             "rules": {
@@ -491,14 +490,16 @@ async def test_blind_subentry_add_and_reconfigure(
         s for s in entry.subentries.values() if s.data["cover"] == "cover.notilt"
     )
     data = dict(sub.data)
-    # Only differences from the controller are stored
+    # What was set is stored, also where it equals the controller's (open
+    # delay, travel time); what was left empty follows the controller
     assert data["shade_action"] == "position" and data["shade_position"] == 20
+    assert data["lift_mode"] == "fixed" and data["override_enabled"] is True
     assert data["override_end"] == "minutes" and data["override_minutes"] == 30
+    assert data["open_delay"] == 15 and data["travel_time"] == 120
     for key in (
-        "open_delay",
+        "shade_delay",
         "shade_tilt",
-        "lift_mode",
-        "override_enabled",
+        "tilt_mode",
         "slat_width",
         "lift_interval",
     ):
@@ -564,6 +565,69 @@ async def test_blind_subentry_add_and_reconfigure(
     data = entry.subentries[sub.subentry_id].data
     assert data["kind"] == "awning" and data["open_delay"] == 5
     assert data["awning_action"] == "favourite"
+
+
+async def test_blind_follows_the_controller(hass: HomeAssistant, covers, setup) -> None:
+    """Controller default and empty fields store nothing: the blind follows
+    the controller, also when it changes later."""
+    add_cover(hass, "cover.b")
+    entry = await setup(
+        {"shade_action": "position", "shade_position": 40, "open_delay": 20},
+        [
+            blind(
+                "cover.b",
+                shade_action="position",
+                shade_position=10,
+                open_delay=5,
+                override_enabled=False,
+            )
+        ],
+    )
+    sub = next(iter(entry.subentries.values()))
+    r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    # Only the blind's own value is filled in; the text names the controller's
+    fields = {str(k): k for k in r["data_schema"].schema}
+    assert fields["open_delay"].description == {"suggested_value": 5}
+    assert fields["shade_delay"].description is None
+    assert r["description_placeholders"]["open_delay_default"] == "20"
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        {"cover": "cover.b", "kind": "blind", "ignore_season": False, "rules": {}},
+    )
+    assert r["step_id"] == "shade"
+    defaults = {str(k): k.default() for k in r["data_schema"].schema}
+    assert defaults == {"shade_choice": "position", "manual_override": "off"}
+    assert r["description_placeholders"]["shade_choice_default"] == "Position"
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"shade_choice": "default", "manual_override": "default"}
+    )
+    # The controller's position action needs a position: own value shown
+    assert r["step_id"] == "values"
+    fields = {str(k): k for k in r["data_schema"].schema}
+    assert fields["shade_position"].description == {"suggested_value": 10}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"override": {}}
+    )
+    assert r["type"] is FlowResultType.ABORT
+    await hass.async_block_till_done()
+    data = dict(entry.subentries[sub.subentry_id].data)
+    for key in (
+        "open_delay",
+        "shade_action",
+        "lift_mode",
+        "shade_position",
+        "override_enabled",
+        "travel_time",
+    ):
+        assert key not in data, key
+
+    # A later change of the controller applies to the blind
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "shade_position": 60, "open_delay": 30}
+    )
+    await hass.async_block_till_done()
+    settings = next(iter(entry.runtime_data.blinds.values())).settings
+    assert settings["shade_position"] == 60 and settings["open_delay"] == 30
 
 
 async def test_blind_block_sun_values(hass: HomeAssistant, covers, setup) -> None:

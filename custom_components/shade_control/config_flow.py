@@ -141,8 +141,9 @@ from .schema import (
     RULES_SCHEMA,
     SHADE_ACTION_DEFAULTS,
     SHADE_ACTION_SCHEMA,
+    blind_only_differences,
+    blind_settings,
     controller_options,
-    only_differences,
     override_end_choices,
 )
 
@@ -644,14 +645,17 @@ def _shade_choice_field(
     }
 
 
-def _override_choice_field(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
-    choice = (
+def _override_choice(values: Mapping[str, Any]) -> str:
+    return (
         values.get(CONF_OVERRIDE_END, END_TARGET_CHANGE)
         if values.get(CONF_OVERRIDE_ENABLED, True)
         else OVERRIDE_OFF
     )
+
+
+def _override_choice_field(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
     return {
-        vol.Required(CONF_OVERRIDE_CHOICE, default=choice): _select(
+        vol.Required(CONF_OVERRIDE_CHOICE, default=_override_choice(values)): _select(
             [OVERRIDE_OFF, *override_end_choices()], CONF_OVERRIDE_CHOICE
         )
     }
@@ -669,32 +673,126 @@ def _apply_choices(user_input: Mapping[str, Any], values: dict[str, Any]) -> Non
             values[CONF_OVERRIDE_END] = choice
 
 
+def _value_marker(
+    key: str,
+    values: Mapping[str, Any],
+    default: Any,
+    own: Mapping[str, Any] | None,
+) -> vol.Marker:
+    """Required with the current value; for a blind (own given), optional
+    with only its own value: empty follows the controller."""
+    return _req(key, values, default) if own is None else _opt(key, own)
+
+
 def _position_fields(
-    values: Mapping[str, Any], *, blinds: bool, awnings: bool
+    values: Mapping[str, Any],
+    *,
+    blinds: bool,
+    awnings: bool,
+    own: Mapping[str, Any] | None = None,
 ) -> dict[vol.Marker, Any]:
     """The fixed positions the chosen shade actions need."""
     fields: dict[vol.Marker, Any] = {}
     if blinds and _lifts(values) and values.get(CONF_LIFT_MODE) == LIFT_FIXED:
-        fields[_req(CONF_SHADE_POSITION, values, 0)] = PERCENT
+        fields[_value_marker(CONF_SHADE_POSITION, values, 0, own)] = PERCENT
     if blinds and _tilts(values) and values.get(CONF_TILT_MODE) == TILT_FIXED:
-        fields[_req(CONF_SHADE_TILT, values, 50)] = PERCENT
+        fields[_value_marker(CONF_SHADE_TILT, values, 50, own)] = PERCENT
     if awnings and values.get(CONF_AWNING_ACTION) == ACTION_POSITION:
-        fields[_req(CONF_AWNING_POSITION, values, 50)] = PERCENT
+        fields[_value_marker(CONF_AWNING_POSITION, values, 50, own)] = PERCENT
     return fields
 
 
-def _override_value_fields(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
+def _override_value_fields(
+    values: Mapping[str, Any], own: Mapping[str, Any] | None = None
+) -> dict[vol.Marker, Any]:
     """What the chosen manual override needs."""
     if not values.get(CONF_OVERRIDE_ENABLED, True):
         return {}
     fields: dict[vol.Marker, Any] = {}
     end = values.get(CONF_OVERRIDE_END)
     if end == END_MINUTES:
-        fields[_req(CONF_OVERRIDE_MINUTES, values, 60)] = MINUTES
+        fields[_value_marker(CONF_OVERRIDE_MINUTES, values, 60, own)] = MINUTES
     elif end == END_TIME:
-        fields[_req(CONF_OVERRIDE_TIME, values, "07:00:00")] = TIME
-    fields[_req(CONF_TRAVEL_TIME, values, 120)] = _number(0, 600, 1, "s")
+        fields[_value_marker(CONF_OVERRIDE_TIME, values, "07:00:00", own)] = TIME
+    fields[_value_marker(CONF_TRAVEL_TIME, values, 120, own)] = _number(0, 600, 1, "s")
     return fields
+
+
+# A blind follows the controller for each setting it has no value of its
+# own for: in a choice that is FOLLOW, in a number field it's empty.
+FOLLOW = "default"
+SHADE_CHOICE_KEYS = (CONF_SHADE_ACTION, CONF_LIFT_MODE, CONF_TILT_MODE)
+OVERRIDE_CHOICE_KEYS = (CONF_OVERRIDE_ENABLED, CONF_OVERRIDE_END)
+
+
+def _apply_own_choices(user_input: Mapping[str, Any], own: dict[str, Any]) -> None:
+    """A blind's shade and override choices into its own values."""
+    if choice := user_input.get(CONF_SHADE_CHOICE):
+        own_choice = (None, None, None) if choice == FOLLOW else SHADE_CHOICES[choice]
+        for key, value in zip(SHADE_CHOICE_KEYS, own_choice, strict=True):
+            if value is None:
+                own.pop(key, None)
+            else:
+                own[key] = value
+    if action := user_input.get(CONF_AWNING_ACTION):
+        if action == FOLLOW:
+            own.pop(CONF_AWNING_ACTION, None)
+        else:
+            own[CONF_AWNING_ACTION] = action
+    if choice := user_input.get(CONF_OVERRIDE_CHOICE):
+        for key in OVERRIDE_CHOICE_KEYS:
+            own.pop(key, None)
+        if choice != FOLLOW:
+            own[CONF_OVERRIDE_ENABLED] = choice != OVERRIDE_OFF
+            if choice != OVERRIDE_OFF:
+                own[CONF_OVERRIDE_END] = choice
+
+
+def _shown(value: Any) -> str:
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+async def _controller_defaults(
+    hass: HomeAssistant, controller: Mapping[str, Any]
+) -> dict[str, str]:
+    """The controller's current values, for the blind form's texts
+    ("Empty: the controller's, now …")."""
+    texts = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+
+    def label(selector_key: str, option: str) -> str:
+        return texts.get(
+            f"component.{DOMAIN}.selector.{selector_key}.options.{option}", option
+        )
+
+    placeholders = {
+        f"{key}_default": _shown(controller[key])
+        for key in (
+            CONF_SHADE_DELAY,
+            CONF_OPEN_DELAY,
+            CONF_SHADE_POSITION,
+            CONF_SHADE_TILT,
+            CONF_AWNING_POSITION,
+            CONF_OVERRIDE_MINUTES,
+            CONF_TRAVEL_TIME,
+        )
+    }
+    placeholders[f"{CONF_OVERRIDE_TIME}_default"] = str(controller[CONF_OVERRIDE_TIME])[
+        :5
+    ]
+    placeholders[f"{CONF_SHADE_CHOICE}_default"] = label(
+        CONF_SHADE_CHOICE, _shade_choice(controller, list(SHADE_CHOICES))
+    )
+    placeholders[f"{CONF_AWNING_ACTION}_default"] = label(
+        "awning_action", controller[CONF_AWNING_ACTION]
+    )
+    placeholders[f"{CONF_OVERRIDE_CHOICE}_default"] = label(
+        CONF_OVERRIDE_CHOICE, _override_choice(controller)
+    )
+    return placeholders
 
 
 def _rule_schema(
@@ -1292,7 +1390,8 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         self._cover: str | None = None
         self._subentry: ConfigSubentry | None = None
         self._basics: dict[str, Any] = {}  # BLIND_KEYS and rule differences
-        self._values: dict[str, Any] = {}  # overridable and per-blind settings
+        self._own: dict[str, Any] = {}  # overridable settings set for this blind
+        self._values: dict[str, Any] = {}  # per-blind settings
 
     @property
     def _controller(self) -> dict[str, Any]:
@@ -1301,6 +1400,11 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     @property
     def _is_awning(self) -> bool:
         return self._basics.get(CONF_KIND) == KIND_AWNING
+
+    @property
+    def _merged(self) -> dict[str, Any]:
+        """The blind's settings as they'd apply: its own, else the controller's."""
+        return blind_settings(self._controller, {**self._values, **self._own})
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -1346,11 +1450,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         entry = self._get_entry()
         controller = self._controller
-        effective = {
-            **{k: controller.get(k, d) for k, d in OVERRIDABLE_DEFAULTS.items()},
-            **BLIND_ONLY_DEFAULTS,
-            **{k: v for k, v in values.items() if v is not None},
-        }
+        own = {k: values[k] for k in OVERRIDABLE_DEFAULTS if values.get(k) is not None}
         errors: dict[str, str] = {}
         error = ""
         if user_input is not None:
@@ -1374,11 +1474,30 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                     }
                     self._basics.setdefault(CONF_IGNORE_SEASON, False)
                     self._basics.update(rules)
-                    self._values = effective
                     for key in (CONF_SHADE_DELAY, CONF_OPEN_DELAY):
-                        self._values[key] = user_input[key]
+                        if user_input.get(key) is None:
+                            own.pop(key, None)
+                        else:
+                            own[key] = user_input[key]
+                    self._own = own
+                    self._values = {
+                        **BLIND_ONLY_DEFAULTS,
+                        **{
+                            k: v
+                            for k, v in values.items()
+                            if v is not None and k not in OVERRIDABLE_DEFAULTS
+                        },
+                    }
                     return await self.async_step_shade()
-            values = {**values, **user_input, **(user_input.get(SECTION_RULES) or {})}
+            # A delay left empty is missing from the input
+            delays = (CONF_SHADE_DELAY, CONF_OPEN_DELAY)
+            values = {
+                **{k: v for k, v in values.items() if k not in delays},
+                **user_input,
+                **(user_input.get(SECTION_RULES) or {}),
+            }
+            own = {k: v for k, v in own.items() if k not in delays}
+            own.update({k: user_input[k] for k in delays if k in user_input})
         rules_values = {k: values.get(k) for k in RULE_KEYS}
         removable = [
             (r[RULE_ID], _rule_label(i, r))
@@ -1392,9 +1511,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                     [KIND_BLIND, KIND_AWNING], "kind"
                 ),
                 _opt(CONF_SHADE_SENSOR, values): BINARY,
-                _req(CONF_SHADE_DELAY, effective, 0): MINUTES,
+                _opt(CONF_SHADE_DELAY, own): MINUTES,
                 _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
-                _req(CONF_OPEN_DELAY, effective, 15): MINUTES,
+                _opt(CONF_OPEN_DELAY, own): MINUTES,
                 _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
                 _req(CONF_IGNORE_SEASON, values, False): BOOL,
                 _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
@@ -1416,7 +1535,10 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             step_id=step_id,
             data_schema=schema,
             errors=errors,
-            description_placeholders={"error": error},
+            description_placeholders={
+                "error": error,
+                **await _controller_defaults(self.hass, controller),
+            },
         )
 
     async def async_step_shade(
@@ -1424,18 +1546,41 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """The shade action and manual override: the choices."""
         if user_input is not None:
-            _apply_choices(user_input, self._values)
+            _apply_own_choices(user_input, self._own)
             return await self.async_step_values()
+        own, merged = self._own, self._merged
         fields: dict[vol.Marker, Any] = {}
         if self._is_awning:
-            fields[_req(CONF_AWNING_ACTION, self._values, ACTION_OPEN)] = _select(
-                AWNING_ACTIONS, "awning_action"
+            current = own.get(CONF_AWNING_ACTION, FOLLOW)
+            fields[vol.Required(CONF_AWNING_ACTION, default=current)] = _select(
+                [FOLLOW, *AWNING_ACTIONS], "awning_action"
             )
         else:
             tilt = _supports_tilt(self.hass, self._basics.get(CONF_COVER))
-            fields.update(_shade_choice_field(self._values, tilt=tilt))
-        fields.update(_override_choice_field(self._values))
-        return self.async_show_form(step_id="shade", data_schema=vol.Schema(fields))
+            choices = [
+                k for k, c in SHADE_CHOICES.items() if tilt or c[0] != ACTION_TILT
+            ]
+            current = (
+                _shade_choice(merged, choices) if CONF_SHADE_ACTION in own else FOLLOW
+            )
+            fields[vol.Required(CONF_SHADE_CHOICE, default=current)] = _select(
+                [FOLLOW, *choices], CONF_SHADE_CHOICE
+            )
+        current = (
+            _override_choice(merged)
+            if any(k in own for k in OVERRIDE_CHOICE_KEYS)
+            else FOLLOW
+        )
+        fields[vol.Required(CONF_OVERRIDE_CHOICE, default=current)] = _select(
+            [FOLLOW, OVERRIDE_OFF, *override_end_choices()], CONF_OVERRIDE_CHOICE
+        )
+        return self.async_show_form(
+            step_id="shade",
+            data_schema=vol.Schema(fields),
+            description_placeholders=await _controller_defaults(
+                self.hass, self._controller
+            ),
+        )
 
     async def async_step_values(
         self, user_input: dict[str, Any] | None = None
@@ -1456,13 +1601,28 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             step_id="values",
             data_schema=schema,
             errors=errors,
-            description_placeholders={"error": error},
+            description_placeholders={
+                "error": error,
+                **await _controller_defaults(self.hass, self._controller),
+            },
         )
 
+    def _own_value_fields(self) -> dict[vol.Marker, Any]:
+        """The values form's fields that may follow the controller."""
+        merged, awning = self._merged, self._is_awning
+        return {
+            **_position_fields(
+                merged, blinds=not awning, awnings=awning, own=self._own
+            ),
+            **_override_value_fields(merged, own=self._own),
+        }
+
     def _values_schema(self) -> vol.Schema:
-        values = self._values
+        values = self._merged
         awning = self._is_awning
-        fields = _position_fields(values, blinds=not awning, awnings=awning)
+        fields = _position_fields(
+            values, blinds=not awning, awnings=awning, own=self._own
+        )
         if not awning:
             if _lifts(values) and values.get(CONF_LIFT_MODE) == LIFT_OPEN_LIMIT:
                 fields[vol.Required(SECTION_OPEN_LIMIT)] = section(
@@ -1472,12 +1632,13 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 fields[vol.Required(SECTION_BLOCK_SUN)] = section(
                     vol.Schema(_block_sun_fields(values))
                 )
-        if override := _override_value_fields(values):
+        if override := _override_value_fields(values, own=self._own):
             fields[vol.Required(SECTION_OVERRIDE)] = section(vol.Schema(override))
         return vol.Schema(fields)
 
     def _apply_values(self, user_input: Mapping[str, Any]) -> None:
         """The values form into the settings (raises vol.Invalid)."""
+        own_keys = [str(marker) for marker in self._own_value_fields()]
         flat = {k: v for k, v in user_input.items() if not isinstance(v, dict)}
         for name in (SECTION_BLOCK_SUN, SECTION_OPEN_LIMIT, SECTION_OVERRIDE):
             if name not in user_input:
@@ -1499,13 +1660,20 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             flat[CONF_TILT_CALIBRATION] = _parse_calibration_text(
                 str(flat[CONF_TILT_CALIBRATION])
             )
+        # An own value left empty follows the controller
+        for key in own_keys:
+            if (value := flat.pop(key, None)) is None:
+                self._own.pop(key, None)
+            else:
+                self._own[key] = value
         self._values.update(flat)
 
     def _finish(self) -> SubentryFlowResult:
-        """Store the basics, the overrides that differ from the controller,
-        and the per-blind values."""
+        """Store the basics, the blind's own settings (everything else follows
+        the controller) and the per-blind values."""
         data = dict(self._basics)
-        data.update(only_differences(self._values, self._controller))
+        data.update(self._own)
+        data.update(blind_only_differences(self._values))
         for key in BLIND_OPTIONAL_KEYS:
             if self._values.get(key) not in (None, ""):
                 data[key] = self._values[key]

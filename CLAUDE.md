@@ -32,6 +32,10 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 - Modes set by hand rank above time, presence and calendar rows.
 - One send queue for the controller with a pause between any two commands
   (some blind controllers lose commands that come too quickly).
+- A blind stores only the overridable settings set for it (choice ≠
+  Controller default, field not empty), even if equal to the controller's;
+  the rest follows the controller, also later changes. Never store
+  "differences from the controller": they freeze when the controller changes.
 - Decisions start only once HA has started (inputs may not exist before).
 - Entity ids are set explicitly from the cover's object id (avoids the
   2026.11 area prefix).

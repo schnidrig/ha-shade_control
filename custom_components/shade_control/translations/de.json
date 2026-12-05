@@ -236,9 +236,9 @@
           },
           "data_description": {
             "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet.",
+            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet.",
+            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
             "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
           },
@@ -272,9 +272,9 @@
           },
           "data_description": {
             "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet.",
+            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet.",
+            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
             "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
           },
@@ -295,15 +295,16 @@
         },
         "shade": {
           "title": "Beschattungsaktion und manuelle Bedienung",
-          "description": "Vorausgefüllt mit den Standards der Steuerung; gespeichert werden nur abweichende Werte. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
+          "description": "**Standard der Steuerung** folgt der Einstellung der Steuerung, auch wenn sie später geändert wird. Jede andere Auswahl gilt nur für diesen Store. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
           "data": {
             "shade_choice": "Beschattungsaktion",
             "awning_action": "Beschattungsaktion",
             "manual_override": "Manuelle Bewegungen"
           },
           "data_description": {
-            "shade_choice": "Was der Store beim Beschatten tut. Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Öffnungsgrenze: der Store fährt nur so weit herunter, dass die direkte Sonne nicht zu tief in den Raum scheint (braucht einen Öffnungsgrenzen-Sensor). Sonne abblocken: die Lamellen kippen gerade so weit, dass keine direkte Sonne durchkommt (braucht einen Profilwinkel-Sensor und die Lamellenmasse). Die Aktionen mit Lamellen gibt es nur, wenn der Store einen Lamellenwinkel unterstützt.",
-            "manual_override": "Was passiert, wenn jemand den Store von Hand bewegt oder eine andere Automation ihn bewegt."
+            "shade_choice": "Was der Store beim Beschatten tut. Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Öffnungsgrenze: der Store fährt nur so weit herunter, dass die direkte Sonne nicht zu tief in den Raum scheint (braucht einen Öffnungsgrenzen-Sensor). Sonne abblocken: die Lamellen kippen gerade so weit, dass keine direkte Sonne durchkommt (braucht einen Profilwinkel-Sensor und die Lamellenmasse). Die Aktionen mit Lamellen gibt es nur, wenn der Store einen Lamellenwinkel unterstützt. Standard der Steuerung: zurzeit {shade_choice_default}.",
+            "manual_override": "Was passiert, wenn jemand den Store von Hand bewegt oder eine andere Automation ihn bewegt. Standard der Steuerung: zurzeit {manual_override_default}.",
+            "awning_action": "Standard der Steuerung: zurzeit {awning_action_default}."
           }
         },
         "values": {
@@ -315,7 +316,9 @@
             "awning_position": "Position der Markise"
           },
           "data_description": {
-            "shade_position": "0 % = ganz unten."
+            "shade_position": "0 % = ganz unten. Leer: der Wert der Steuerung, zurzeit {shade_position_default} %.",
+            "shade_tilt": "Leer: der Wert der Steuerung, zurzeit {shade_tilt_default} %.",
+            "awning_position": "Leer: der Wert der Steuerung, zurzeit {awning_position_default} %."
           },
           "sections": {
             "open_limit": {
@@ -365,7 +368,9 @@
                 "travel_time": "Laufzeit"
               },
               "data_description": {
-                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell. Leer: der Wert der Steuerung, zurzeit {travel_time_default} s.",
+                "override_minutes": "Leer: der Wert der Steuerung, zurzeit {override_minutes_default} min.",
+                "override_time": "Leer: der Wert der Steuerung, zurzeit {override_time_default}."
               }
             }
           }
@@ -453,6 +458,7 @@
     },
     "shade_choice": {
       "options": {
+        "default": "Standard der Steuerung",
         "favourite": "Lieblingsposition (Stopp)",
         "close": "Schliessen",
         "position": "Position",
@@ -465,6 +471,7 @@
     },
     "awning_action": {
       "options": {
+        "default": "Standard der Steuerung",
         "open": "Ganz ausfahren",
         "favourite": "Lieblingsposition (Stopp)",
         "position": "Position"
@@ -484,6 +491,7 @@
     },
     "manual_override": {
       "options": {
+        "default": "Standard der Steuerung",
         "off": "Ignorieren (keine Pause)",
         "target_change": "Pause, bis sich das Ziel ändert",
         "minutes": "Pause für eine Anzahl Minuten",

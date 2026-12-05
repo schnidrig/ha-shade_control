@@ -198,15 +198,9 @@ def blind_settings(
     return merged
 
 
-def only_differences(
-    values: Mapping[str, Any], controller: Mapping[str, Any]
-) -> dict[str, Any]:
-    """The overridable values that differ from the controller's (to store)."""
+def blind_only_differences(values: Mapping[str, Any]) -> dict[str, Any]:
+    """The per-blind values that differ from the built-in defaults (to store)."""
     result = {}
-    for key, default in OVERRIDABLE_DEFAULTS.items():
-        value = values.get(key)
-        if value is not None and value != controller.get(key, default):
-            result[key] = value
     for key, default in BLIND_ONLY_DEFAULTS.items():
         if key in values and values[key] is not None and values[key] != default:
             result[key] = values[key]

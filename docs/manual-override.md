@@ -31,7 +31,7 @@ active → hold" wins: no commands for that blind.
 
 ## When it ends
 
-A controller setting, overridable per blind:
+A controller setting, [overridable per blind](shade-actions.md#controller-defaults):
 
 - **When the target changes** (default): shade_control keeps computing the
   target as if the override row weren't there. When that target differs from

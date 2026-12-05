@@ -236,9 +236,9 @@
           },
           "data_description": {
             "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the shade sensor must be on before the blind shades.",
+            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the shade sensor must be off before the blind opens again.",
+            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
             "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
           },
@@ -272,9 +272,9 @@
           },
           "data_description": {
             "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the shade sensor must be on before the blind shades.",
+            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the shade sensor must be off before the blind opens again.",
+            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
             "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
           },
@@ -295,15 +295,16 @@
         },
         "shade": {
           "title": "Shade action and manual override",
-          "description": "Filled in with the controller's defaults; only values that differ from them are stored. The next step asks only for what these choices need.",
+          "description": "**Controller default** follows the controller's setting, also when it changes later. Any other choice is set for this blind only. The next step asks only for what these choices need.",
           "data": {
             "shade_choice": "Shade action",
             "awning_action": "Shade action",
             "manual_override": "Manual moves"
           },
           "data_description": {
-            "shade_choice": "What the blind does when it shades. Favourite = the position stored in the motor, sent as stop (many one-way radio motors have one). Open limit: the blind goes down only as far as needed to keep direct sun from reaching too deep (needs an open-limit sensor). Block the sun: the slats tilt just enough to block direct sun (needs a profile-angle sensor and the slat sizes). The tilt actions are offered only if the cover supports a tilt position.",
-            "manual_override": "What happens when someone moves the blind by hand or another automation moves it."
+            "shade_choice": "What the blind does when it shades. Favourite = the position stored in the motor, sent as stop (many one-way radio motors have one). Open limit: the blind goes down only as far as needed to keep direct sun from reaching too deep (needs an open-limit sensor). Block the sun: the slats tilt just enough to block direct sun (needs a profile-angle sensor and the slat sizes). The tilt actions are offered only if the cover supports a tilt position. Controller default: now {shade_choice_default}.",
+            "manual_override": "What happens when someone moves the blind by hand or another automation moves it. Controller default: now {manual_override_default}.",
+            "awning_action": "Controller default: now {awning_action_default}."
           }
         },
         "values": {
@@ -315,7 +316,9 @@
             "awning_position": "Awning position"
           },
           "data_description": {
-            "shade_position": "0 % = fully down."
+            "shade_position": "0 % = fully down. Empty: the controller's, now {shade_position_default} %.",
+            "shade_tilt": "Empty: the controller's, now {shade_tilt_default} %.",
+            "awning_position": "Empty: the controller's, now {awning_position_default} %."
           },
           "sections": {
             "open_limit": {
@@ -365,7 +368,9 @@
                 "travel_time": "Travel time"
               },
               "data_description": {
-                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
+                "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual. Empty: the controller's, now {travel_time_default} s.",
+                "override_minutes": "Empty: the controller's, now {override_minutes_default} min.",
+                "override_time": "Empty: the controller's, now {override_time_default}."
               }
             }
           }
@@ -453,6 +458,7 @@
     },
     "shade_choice": {
       "options": {
+        "default": "Controller default",
         "favourite": "Favourite position (stop)",
         "close": "Close",
         "position": "Position",
@@ -465,6 +471,7 @@
     },
     "awning_action": {
       "options": {
+        "default": "Controller default",
         "open": "Fully out",
         "favourite": "Favourite position (stop)",
         "position": "Position"
@@ -484,6 +491,7 @@
     },
     "manual_override": {
       "options": {
+        "default": "Controller default",
         "off": "Ignore them (no pause)",
         "target_change": "Pause until the target changes",
         "minutes": "Pause for a number of minutes",
