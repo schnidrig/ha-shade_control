@@ -9,14 +9,14 @@ A change of the cover's state or position that shade_control didn't cause:
 
 - a dashboard tap or a voice command (the change carries a user),
 - another automation or script (it carries a foreign parent context),
-- a remote press that the cover reports (ESPSomfy does if the remotes are
-  linked to the device; unlinked remotes can't be seen).
+- a remote press that the cover reports (if the blind controller can see the
+  remotes; with one-way radio, it often can't).
 
 shade_control records each command it sends. Changes in that command's
 context are its own. Changes without any context, within the **travel time**
 after its last command (default 120 s) and heading towards that command's
-end state, are its own too: ESPSomfy updates state and position on its own
-timer while a blind moves. After a My command (no known end state), every
+end state, are its own too: some controllers update state and position on
+their own timer while a blind moves. After a favourite-position command (no known end state), every
 context-less change within the travel time counts as its own. Changes while
 the cover is unavailable, the first state after it comes back, and changes
 while the master switch is off, while protected or in mode `manual` don't

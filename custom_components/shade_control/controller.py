@@ -6,7 +6,7 @@ overrides across restarts. It listens to every input entity and passes
 changes on.
 
 CommandQueue sends cover commands one after another, with a configurable
-pause between them (ESPSomfy loses commands that come too quickly). Before
+pause between them (some controllers lose commands that come too quickly). Before
 sending it looks at everything pending: if every member of a configured
 group cover needs the same open, close or stop, it sends one command to the
 group instead. A tilt sequence (lift, then tilt once the cover stops moving)

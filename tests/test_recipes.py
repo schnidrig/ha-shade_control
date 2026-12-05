@@ -26,7 +26,7 @@ def with_rows(*rows):
 async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
     add_cover(hass, "cover.b")
     hass.states.async_set("sun.sun", "above_horizon", {"elevation": 20})
-    hass.states.async_set("input_boolean.niemand_zuhause", "off")
+    hass.states.async_set("input_boolean.nobody_home", "off")
     rules = with_rows(recipe_row("evening_away"), recipe_row("evening_home"))
     entry = await setup({"rules": rules}, [blind("cover.b")])
     covers.clear()
@@ -37,7 +37,7 @@ async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
         hass.states.get("sensor.b_target").attributes["rule"]
         == "7. Evening, someone home"
     )
-    hass.states.async_set("input_boolean.niemand_zuhause", "on")
+    hass.states.async_set("input_boolean.nobody_home", "on")
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
     # A mode chosen by hand wins over the evening rows
@@ -105,16 +105,16 @@ async def test_time_with_weekdays_and_hot_morning_gate(
 
 async def test_calendar_row(hass: HomeAssistant, covers, setup) -> None:
     add_cover(hass, "cover.b")
-    hass.states.async_set("calendar.storen", "off", {"message": "beschatten"})
+    hass.states.async_set("calendar.blinds", "off", {"message": "Shade"})
     entry = await setup(
         {"rules": with_rows(recipe_row("calendar"))}, [blind("cover.b")]
     )
     assert hass.states.get("sensor.b_target").state == "open"
     covers.clear()
-    hass.states.async_set("calendar.storen", "on", {"message": "beschatten"})
+    hass.states.async_set("calendar.blinds", "on", {"message": "Shade"})
     await wait_idle(hass, entry)
     assert covers.simple() == [("stop_cover", "cover.b")]
-    hass.states.async_set("calendar.storen", "on", {"message": "something else"})
+    hass.states.async_set("calendar.blinds", "on", {"message": "something else"})
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.b_target").state == "open"
 

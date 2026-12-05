@@ -57,8 +57,8 @@
           "heat_sensor": "A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is. Empty: shading is always allowed.",
           "heat_hysteresis": "Blocked below threshold − hysteresis, allowed again from the threshold.",
           "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off.",
-          "command_gap": "Commands go out one after another with this pause (ESPSomfy loses commands that come too quickly).",
-          "group_covers": "Covers that move several blinds with one command (e.g. ESPSomfy groups). Don't pick ordinary HA cover groups: they send one command per member at once."
+          "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly).",
+          "group_covers": "Covers that move several blinds with one command (group covers some blind controllers provide). Don't pick ordinary HA cover groups: they send one command per member at once."
         }
       },
       "shade_action": {
@@ -73,7 +73,7 @@
           "awning_position": "Awning position"
         },
         "data_description": {
-          "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+          "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
           "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
           "lift_mode": "Follow open limit needs the blind's open-limit sensor."
         }
@@ -149,7 +149,7 @@
               "awning_position": "Awning position"
             },
             "data_description": {
-              "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+              "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
               "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
               "lift_mode": "Follow open limit needs the blind's open-limit sensor."
             }
@@ -247,7 +247,7 @@
                 "travel_time": "Travel time"
               },
               "data_description": {
-                "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+                "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
                 "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
                 "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
                 "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
@@ -327,7 +327,7 @@
                 "travel_time": "Travel time"
               },
               "data_description": {
-                "shade_action": "My = the Somfy My position (stop). Tilt: lift first, then the tilt once the blind stops.",
+                "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
                 "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
                 "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
                 "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
@@ -445,7 +445,7 @@
     },
     "shade_action": {
       "options": {
-        "my": "My (stop)",
+        "favourite": "Favourite position (stop)",
         "close": "Close",
         "position": "Position",
         "tilt": "Lift and tilt"
@@ -454,7 +454,7 @@
     "awning_action": {
       "options": {
         "open": "Fully out",
-        "my": "My (stop)",
+        "favourite": "Favourite position (stop)",
         "position": "Position"
       }
     },
@@ -523,6 +523,25 @@
       "options": {
         "blind": "Blind",
         "awning": "Awning"
+      }
+    },
+    "recipe_name": {
+      "options": {
+        "evening_away": "Evening, nobody home",
+        "evening_home": "Evening, someone home",
+        "morning_workday": "Morning, workday",
+        "morning_weekend": "Morning, weekend or holiday",
+        "hot_morning": "Hot morning",
+        "calendar": "Calendar event running",
+        "away_hot": "Away and hot",
+        "door_lockout": "Door lockout",
+        "glare": "Glare",
+        "tilt_by_time": "Tilt by time"
+      }
+    },
+    "recipe_example": {
+      "options": {
+        "calendar_event": "Shade"
       }
     }
   },

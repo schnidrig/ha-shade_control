@@ -35,7 +35,7 @@ def named_cover(
 ) -> str:
     reg = er.async_get(hass)
     ent = reg.async_get_or_create(
-        "cover", "espsomfy", name.lower().replace(" ", "_") + "_2"
+        "cover", "demo", name.lower().replace(" ", "_") + "_2"
     )
     reg.async_update_entity(ent.entity_id, original_name=name, area_id=area_id)
     add_cover(hass, ent.entity_id, device_class=device_class, friendly_name=name)
@@ -43,9 +43,9 @@ def named_cover(
 
 
 async def test_suggest_from_sun_exposure_by_name(hass: HomeAssistant) -> None:
-    cover = named_cover(hass, "Zimmer 1")
-    window = sun_exposure_window(hass, "Zimmer 1")
-    sun_exposure_window(hass, "Zimmer 2")
+    cover = named_cover(hass, "Living Room")
+    window = sun_exposure_window(hass, "Living Room")
+    sun_exposure_window(hass, "Bedroom")
     s = suggest(hass, cover)
     assert s["kind"] == "blind"
     assert s["shade_sensor"] == window["sunshine"]
@@ -53,8 +53,8 @@ async def test_suggest_from_sun_exposure_by_name(hass: HomeAssistant) -> None:
 
 
 async def test_suggest_by_area_and_kind(hass: HomeAssistant) -> None:
-    area = ar.async_get(hass).async_create("Esszimmer")
-    cover = named_cover(hass, "Markise Esszimmer", area.id, device_class="awning")
+    area = ar.async_get(hass).async_create("Dining Room")
+    cover = named_cover(hass, "Dining Room Awning", area.id, device_class="awning")
     window = sun_exposure_window(hass, "Dining", area.id)
     s = suggest(hass, cover)
     assert s["kind"] == "awning"
@@ -66,20 +66,20 @@ async def test_suggest_without_sun_exposure(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     devices = dr.async_get(hass)
     device = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={("test", "x")}, name="Zimmer 1"
+        config_entry_id=entry.entry_id, identifiers={("test", "x")}, name="Living Room"
     )
     sensor = er.async_get(hass).async_get_or_create(
         "binary_sensor", "test", "lux", device_id=device.id
     )
-    cover = named_cover(hass, "Zimmer 1")
+    cover = named_cover(hass, "Living Room")
     assert suggest(hass, cover)["shade_sensor"] == sensor.entity_id
     assert "shade_sensor" not in suggest(hass, named_cover(hass, "Bad"))
 
 
 async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
-    c1 = named_cover(hass, "Zimmer 1")
+    c1 = named_cover(hass, "Living Room")
     c2 = named_cover(hass, "Sitzplatz", device_class="awning")
-    window = sun_exposure_window(hass, "Zimmer 1")
+    window = sun_exposure_window(hass, "Living Room")
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -98,7 +98,7 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     subs = {s.data["cover"]: s for s in entry.subentries.values()}
     assert subs[c1].data["shade_sensor"] == window["sunshine"]
     assert subs[c2].data["kind"] == "awning"
-    assert subs[c1].title == "Zimmer 1"
+    assert subs[c1].title == "Living Room"
     assert entry.options["heat_threshold"] == 17
     # Single entry
     result = await hass.config_entries.flow.async_init(
@@ -152,7 +152,7 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
             "conditions": [
                 {
                     "condition": "state",
-                    "entity_id": "input_boolean.niemand_zuhause",
+                    "entity_id": "input_boolean.nobody_home",
                     "state": "on",
                 }
             ],

@@ -57,8 +57,8 @@
           "heat_sensor": "Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor. Leer: Beschatten immer erlaubt.",
           "heat_hysteresis": "Gesperrt unter Schwelle − Hysterese, wieder erlaubt ab der Schwelle.",
           "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter.",
-          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (ESPSomfy verliert zu schnelle Befehle).",
-          "group_covers": "Storen, die mehrere Storen mit einem Befehl bewegen (z. B. ESPSomfy-Gruppen). Keine gewöhnlichen HA-Gruppen: diese senden einen Befehl pro Mitglied gleichzeitig."
+          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle).",
+          "group_covers": "Storen, die mehrere Storen mit einem Befehl bewegen (Gruppen, die manche Storensteuerungen anbieten). Keine gewöhnlichen HA-Gruppen: diese senden einen Befehl pro Mitglied gleichzeitig."
         }
       },
       "shade_action": {
@@ -73,7 +73,7 @@
           "awning_position": "Position der Markise"
         },
         "data_description": {
-          "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+          "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
           "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
           "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
         }
@@ -149,7 +149,7 @@
               "awning_position": "Position der Markise"
             },
             "data_description": {
-              "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+              "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
               "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
               "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
             }
@@ -247,7 +247,7 @@
                 "travel_time": "Laufzeit"
               },
               "data_description": {
-                "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+                "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
                 "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
                 "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
                 "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
@@ -327,7 +327,7 @@
                 "travel_time": "Laufzeit"
               },
               "data_description": {
-                "shade_action": "My = die Somfy-My-Position (Stopp). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+                "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
                 "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
                 "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
                 "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
@@ -445,7 +445,7 @@
     },
     "shade_action": {
       "options": {
-        "my": "My (Stopp)",
+        "favourite": "Lieblingsposition (Stopp)",
         "close": "Schliessen",
         "position": "Position",
         "tilt": "Höhe und Lamellen"
@@ -454,7 +454,7 @@
     "awning_action": {
       "options": {
         "open": "Ganz ausfahren",
-        "my": "My (Stopp)",
+        "favourite": "Lieblingsposition (Stopp)",
         "position": "Position"
       }
     },
@@ -523,6 +523,25 @@
       "options": {
         "blind": "Store",
         "awning": "Markise"
+      }
+    },
+    "recipe_name": {
+      "options": {
+        "evening_away": "Abend, niemand zuhause",
+        "evening_home": "Abend, jemand zuhause",
+        "morning_workday": "Morgen, Arbeitstag",
+        "morning_weekend": "Morgen, Wochenende oder Feiertag",
+        "hot_morning": "Heisser Morgen",
+        "calendar": "Kalendereintrag läuft",
+        "away_hot": "Abwesend und heiss",
+        "door_lockout": "Aussperrschutz Tür",
+        "glare": "Blendung",
+        "tilt_by_time": "Lamellen nach Uhrzeit"
+      }
+    },
+    "recipe_example": {
+      "options": {
+        "calendar_event": "Beschatten"
       }
     }
   },

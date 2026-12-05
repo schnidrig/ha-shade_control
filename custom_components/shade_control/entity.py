@@ -5,8 +5,8 @@ The controller is one device; each blind is a device linked to it
 area and floor targets reach the blind's mode select.
 
 Entity IDs are set explicitly from the cover's object id
-(cover.zimmer_1 -> select.zimmer_1_mode). Otherwise Home Assistant puts the
-device's area in front of the name (select.zimmer_1_zimmer_1_mode).
+(cover.living_room -> select.living_room_mode). Otherwise Home Assistant puts the
+device's area in front of the name (select.living_room_living_room_mode).
 """
 
 from __future__ import annotations

@@ -7,8 +7,8 @@ You add each blind once, pick the sensor that says "shade now", and
 shade_control does the rest. It applies a heat gate, shade and open delays,
 wind protection, manual-override detection and your own time, presence or
 calendar rules. It sends each command once, paced, and re-sends when you ask.
-It works with any cover: built for one-way Somfy RTS motors driven by
-ESPSomfy, which can't confirm a command.
+It works with any cover, including one-way radio motors whose controller
+can't confirm a command.
 
 ## What you get
 
@@ -29,7 +29,7 @@ For the house: `switch.shade_control_automation` (master switch),
 Actions: `shade_control.set_mode` and `shade_control.resend`, targeting blinds
 by entity, device, area, floor or label. Both always re-send.
 
-`<blind>` is the cover's object id: `cover.zimmer_1` gives `select.zimmer_1_mode`.
+`<blind>` is the cover's object id: `cover.living_room` gives `select.living_room_mode`.
 
 ## One job, done well
 
@@ -77,13 +77,13 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
 
 - [The rule list](docs/rules.md): how decisions are made, the default list,
   timing, recipes (weekdays, Workday, calendars), YAML.
-- [Shade actions and commands](docs/shade-actions.md): My, position, tilt,
-  awnings, tilt that blocks the sun, lift that follows the open limit,
-  pacing and group covers.
+- [Shade actions and commands](docs/shade-actions.md): favourite position,
+  position, tilt, awnings, tilt that blocks the sun, lift that follows the
+  open limit, pacing and group covers.
 - [Manual override](docs/manual-override.md)
 - [Wind, heat gate and master switch](docs/wind-and-heat.md)
 - [With sun_exposure](docs/sun-exposure.md)
-- [Migrating from a blueprint](docs/migrating-from-a-blueprint.md)
+- [Migrating from automations or a blueprint](docs/migrating.md)
 - [Development](docs/development.md)
 
 ## License

@@ -9,7 +9,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 | `docs/shade-actions.md`: actions, commands, pacing, groups, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
 | `docs/manual-override.md` | `override.py`, `blind.py` |
 | `docs/wind-and-heat.md` | `engine.py`, `controller.py` |
-| `docs/sun-exposure.md`, `docs/migrating-from-a-blueprint.md` | `config_flow.py` (suggestions) |
+| `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 
 ## Keep in sync
 
@@ -31,7 +31,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 - Awnings: `open` and `closed` both retract; only `shade` extends.
 - Modes set by hand rank above time, presence and calendar rows.
 - One send queue for the controller with a pause between any two commands
-  (ESPSomfy loses commands that come too quickly); group covers only for
+  (some blind controllers lose commands that come too quickly); group covers only for
   open/close/stop when every member needs exactly that.
 - Decisions start only once HA has started (inputs may not exist before).
 - Entity ids are set explicitly from the cover's object id (avoids the
@@ -42,3 +42,9 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 ## Style
 
 Plain words, short sentences, British spelling, as in sun_exposure.
+
+Nothing specific to one installation: no product or controller names (say
+"some blind controllers"), no entity ids or names from a real house. Example
+entities are generic English (`input_boolean.nobody_home`,
+`cover.living_room`); text a user sees, such as recipe names, comes from
+the translations.

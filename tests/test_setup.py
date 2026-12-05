@@ -11,39 +11,39 @@ from .conftest import add_cover, blind, blind_of, wait_idle
 
 
 async def test_entities_and_ids(hass: HomeAssistant, covers, setup) -> None:
-    add_cover(hass, "cover.zimmer_1")
+    add_cover(hass, "cover.living_room")
     hass.states.async_set("binary_sensor.shade_1", "off")
     entry = await setup(
-        blinds=[blind("cover.zimmer_1", shade_sensor="binary_sensor.shade_1")]
+        blinds=[blind("cover.living_room", shade_sensor="binary_sensor.shade_1")]
     )
     for entity_id in (
-        "select.zimmer_1_mode",
-        "sensor.zimmer_1_target",
-        "binary_sensor.zimmer_1_override",
-        "button.zimmer_1_resend",
-        "button.zimmer_1_override_reset",
+        "select.living_room_mode",
+        "sensor.living_room_target",
+        "binary_sensor.living_room_override",
+        "button.living_room_resend",
+        "button.living_room_override_reset",
         "switch.shade_control_automation",
         "binary_sensor.shade_control_shading_allowed",
         "binary_sensor.shade_control_wind_protection",
         "button.shade_control_resend_all",
     ):
         assert hass.states.get(entity_id) is not None, entity_id
-    assert hass.states.get("select.zimmer_1_mode").state == "auto"
-    assert hass.states.get("sensor.zimmer_1_target").state == "open"
+    assert hass.states.get("select.living_room_mode").state == "auto"
+    assert hass.states.get("sensor.living_room_target").state == "open"
     assert hass.states.get("switch.shade_control_automation").state == "on"
     # Already open after a start: the start sends what's needed, once
-    assert covers.simple() == [("open_cover", "cover.zimmer_1")]
+    assert covers.simple() == [("open_cover", "cover.living_room")]
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_no_area_prefix_and_area_copied(
     hass: HomeAssistant, covers, setup
 ) -> None:
-    area = ar.async_get(hass).async_create("Zimmer 1")
-    ent = er.async_get(hass).async_get_or_create("cover", "demo", "zimmer_1")
+    area = ar.async_get(hass).async_create("Living Room")
+    ent = er.async_get(hass).async_get_or_create("cover", "demo", "living_room")
     er.async_get(hass).async_update_entity(ent.entity_id, area_id=area.id)
     add_cover(hass, ent.entity_id)
-    entry = await setup(blinds=[blind(ent.entity_id, title="Zimmer 1")])
+    entry = await setup(blinds=[blind(ent.entity_id, title="Living Room")])
     b = blind_of(entry, ent.entity_id)
     device = dr.async_get(hass).async_get_device_by_identifier(
         ("shade_control", b.id), entry.entry_id

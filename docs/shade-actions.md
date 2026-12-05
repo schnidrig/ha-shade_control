@@ -7,8 +7,9 @@ and per rule row.
 
 Blinds:
 
-- **My** (`stop_cover`): the Somfy My position stored in the motor. Doesn't
-  drift.
+- **Favourite position** (`stop_cover`): the position stored in the motor,
+  which many one-way radio motors move to when they get stop while standing
+  still. Doesn't drift.
 - **Close** (`close_cover`).
 - **Position** (`set_cover_position`): a lift %.
 - **Lift and tilt**: lift first (`close_cover` for 0 %, else
@@ -16,7 +17,7 @@ Blinds:
   `set_cover_tilt_position`. Offered only for covers that support a tilt
   position.
 
-Awnings: **fully out** (`open_cover`), **My** or **position**. `open` and
+Awnings: **fully out** (`open_cover`), **favourite position** or **position**. `open` and
 `closed` both retract an awning; only `shade` extends it.
 
 The lift can **follow the open limit** and the tilt can **block the sun**;
@@ -41,14 +42,14 @@ see below.
 ### Pacing
 
 All commands of the controller go through **one queue**, one after another,
-with a **pause between commands** (default 2 s, 0–10 s). ESPSomfy loses
-commands that come too quickly. If a cover is unavailable, its command is
+with a **pause between commands** (default 2 s, 0–10 s). Some blind
+controllers lose commands that come too quickly. If a cover is unavailable, its command is
 skipped and logged, and the target is sent when the cover comes back.
 
 ### Group covers
 
-A group cover moves several blinds with **one** command (e.g. an ESPSomfy
-group: one radio frame for all members, paired to the group's address).
+A group cover moves several blinds with **one** command (e.g. a group
+that a radio blind controller provides: one radio command for all members).
 Before sending, the queue looks at everything pending. If **every** member
 of a group has the **same** pending open, close or stop, it sends one command
 to the group and records it for each member. Bigger groups are tried first.
@@ -82,12 +83,14 @@ Per blind (*Tilt that blocks the sun* in the blind's settings):
   *Profile angle* sensor, once it exists, or a template on `sun.sun`).
 - **Slat width and spacing** (mm).
 - **Tilt calibration**: `angle:tilt` points, e.g. `0:100, 75:0` (horizontal
-  at 100 %, closed at 75° and 0 %); more points for a curve. ESPSomfy's tilt %
-  follows motor run time, not angle: measure once with a phone inclinometer.
+  at 100 %, closed at 75° and 0 %); more points for a curve. With many controllers
+  the tilt % follows motor run time, not angle: measure once with a phone
+  inclinometer.
 - **Safety margin** (default 5°) and an optional **minimum slat angle**
   (against glare from the bright sky).
 - **Re-tilt** only from a change of 5 % and at most every 10 min: each
-  re-tilt runs the motor, and ESPSomfy's estimate drifts with each run.
+  re-tilt runs the motor, and a controller that estimates the tilt from run
+  time drifts a little with each run.
 
 The lift goes down once (the tilt sequence); then only the tilt follows the
 sun, never the lift, never through a group. Profile angle unknown: keep the

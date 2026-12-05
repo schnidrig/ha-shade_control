@@ -18,7 +18,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import (
     ACTION_CLOSE,
-    ACTION_MY,
+    ACTION_FAVOURITE,
     ACTION_OPEN,
     ACTION_POSITION,
     ACTION_TILT,
@@ -94,7 +94,7 @@ CONTROLLER_ONLY_DEFAULTS: dict[str, Any] = {
 
 # Controller defaults a blind can override
 SHADE_ACTION_DEFAULTS: dict[str, Any] = {
-    CONF_SHADE_ACTION: ACTION_MY,
+    CONF_SHADE_ACTION: ACTION_FAVOURITE,
     CONF_SHADE_POSITION: 0,  # lift %, 0 = fully down
     CONF_SHADE_TILT: 50,  # tilt %
     CONF_TILT_MODE: TILT_FIXED,
@@ -221,7 +221,8 @@ def only_differences(
 class ShadeAction:
     """How a cover shades.
 
-    action: my / close / position / tilt (blinds), open / my / position
+    action: favourite / close / position / tilt (blinds), open / favourite /
+    position
     (awnings). position: lift %, tilt: tilt % (fixed variants).
     """
 
@@ -252,9 +253,9 @@ def shade_action(
     if values.get(CONF_KIND) == KIND_AWNING:
         action = values.get(CONF_AWNING_ACTION, ACTION_OPEN)
         return ShadeAction(action, position=int(values.get(CONF_AWNING_POSITION, 50)))
-    action = values.get(CONF_SHADE_ACTION, ACTION_MY)
-    if action not in (ACTION_MY, ACTION_CLOSE, ACTION_POSITION, ACTION_TILT):
-        action = ACTION_MY
+    action = values.get(CONF_SHADE_ACTION, ACTION_FAVOURITE)
+    if action not in (ACTION_FAVOURITE, ACTION_CLOSE, ACTION_POSITION, ACTION_TILT):
+        action = ACTION_FAVOURITE
     return ShadeAction(
         action,
         position=int(values.get(CONF_SHADE_POSITION, 0)),

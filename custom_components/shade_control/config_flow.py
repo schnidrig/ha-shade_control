@@ -44,9 +44,11 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
     selector,
+    translation,
 )
 
 from .const import (
+    ACTION_FAVOURITE,
     AWNING_ACTIONS,
     BLIND_ACTIONS,
     CONF_AWNING_ACTION,
@@ -491,7 +493,9 @@ def _shade_action_fields(
 ) -> dict[vol.Marker, Any]:
     actions = BLIND_ACTIONS if tilt else [a for a in BLIND_ACTIONS if a != "tilt"]
     return {
-        _req(CONF_SHADE_ACTION, values, "my"): _select(actions, "shade_action"),
+        _req(CONF_SHADE_ACTION, values, ACTION_FAVOURITE): _select(
+            actions, "shade_action"
+        ),
         _req(CONF_SHADE_POSITION, values, 0): PERCENT,
         _req(CONF_SHADE_TILT, values, 50): PERCENT,
         _req(CONF_TILT_MODE, values, TILT_FIXED): _select(
@@ -792,7 +796,19 @@ class ShadeControlOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Add a row from a recipe, then adapt it."""
         if user_input is not None:
-            self._rule_id, self._draft = None, recipe_row(user_input[CONF_RECIPE])
+            recipe = user_input[CONF_RECIPE]
+            texts = await translation.async_get_translations(
+                self.hass, self.hass.config.language, "selector", [DOMAIN]
+            )
+            prefix = f"component.{DOMAIN}.selector"
+            self._rule_id, self._draft = (
+                None,
+                recipe_row(
+                    recipe,
+                    texts.get(f"{prefix}.recipe_name.options.{recipe}"),
+                    texts.get(f"{prefix}.recipe_example.options.calendar_event"),
+                ),
+            )
             return await self.async_step_rule_form()
         return self.async_show_form(
             step_id="rule_recipe",

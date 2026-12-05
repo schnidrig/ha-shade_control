@@ -3,8 +3,8 @@ an override ends (docs/manual-override.md).
 
 shade_control records each command it sends: the context it used, the
 time, the action and the expected end state. A cover change in one of our
-contexts is ours. So is a change without our context (ESPSomfy updates
-state and position on its own timer while the blind moves) within the
+contexts is ours. So is a change without our context (some controllers
+update state and position on their own timer while the blind moves) within the
 travel time after our command, heading towards its end state. Everything
 else is manual: a dashboard tap or voice (a user context), another
 automation (a parent context), or a remote press that the cover reports.
@@ -41,7 +41,7 @@ class OwnCommand:
     """A command shade_control sent to a cover.
 
     expected: "open" or "closed" (heading), "position" (towards position),
-    "tilt" or "any" (My: no known end state).
+    "tilt" or "any" (favourite position: no known end state).
     """
 
     context_id: str
@@ -104,7 +104,7 @@ class OverrideTracker:
                 return new.state in ("closing", "closed") or _falling(old, new)
             case "position":
                 return _towards(old.position, new.position, last.position)
-            case _:  # tilt, My: any change during the travel time
+            case _:  # tilt, favourite: any change during the travel time
                 return True
 
     def start(

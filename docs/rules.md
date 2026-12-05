@@ -35,7 +35,7 @@ minute (for time, sun and template conditions).
 |---|---|---|
 | `open` | open | retract |
 | `closed` | close | retract |
-| `shade` | the shade action (My, position or tilt) | the shade action (out, My or position) |
+| `shade` | the shade action (favourite, position or tilt) | the shade action (out, favourite or position) |
 | `protected` | open | retract |
 | `hold` | send nothing | send nothing |
 
@@ -103,16 +103,17 @@ Works with zero edits:
 ## Recipes
 
 **Configure > Rule list > Add a row from a recipe** opens the row in the
-editor, prefilled. Adapt the entities to your house.
+editor, prefilled, named in your language. Adapt the entities to your
+house: the ones in the recipes are examples.
 
 | Recipe | When | → |
 |---|---|---|
-| Evening, nobody home | sun below −6° and `input_boolean.niemand_zuhause` on | closed |
-| Evening, someone home | sun below −6° and `niemand_zuhause` off | hold |
+| Evening, nobody home | sun below −6° and `input_boolean.nobody_home` on | closed |
+| Evening, someone home | sun below −6° and `nobody_home` off | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
 | Hot morning | 05:30–09:00 and heat gate allowed | closed |
-| Calendar | `calendar.storen` on and its event is called "beschatten" | shade |
+| Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
 | Away and hot | nobody home and shade sensor on | closed |
 | Door lockout | terrace door open | hold (just below wind protection) |
 | Glare | TV on and shade sensor on | shade |
@@ -151,7 +152,7 @@ Three ways, all standard conditions:
 
 "Not before sunrise": add `condition: sun` with `after: sunrise` (and an
 offset) to the same `and`. One-off exceptions: a row above ("calendar event
-'Ausschlafen' is running → closed"), or days off in the Workday sensor.
+'Sleep in' is running → closed"), or days off in the Workday sensor.
 
 ### Calendars
 
@@ -160,12 +161,12 @@ is the event's title:
 
 ```yaml
 - condition: state
-  entity_id: calendar.storen
+  entity_id: calendar.blinds
   state: "on"
 - condition: state
-  entity_id: calendar.storen
+  entity_id: calendar.blinds
   attribute: message
-  state: beschatten
+  state: Shade
 ```
 
 The calendar entity shows only **one** current event, so overlapping events
@@ -192,7 +193,7 @@ The YAML form takes a list of rows:
       attribute: elevation
       below: -15
     - condition: state
-      entity_id: input_boolean.niemand_zuhause
+      entity_id: input_boolean.nobody_home
       state: "on"
   target: closed
 - id: glare

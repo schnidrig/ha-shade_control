@@ -26,7 +26,7 @@ COVER_ACTION = {
     # (kind, target) -> service
     ("blind", "open"): "open_cover",
     ("blind", "closed"): "close_cover",
-    ("blind", "shade"): "stop_cover",  # default shade action: My
+    ("blind", "shade"): "stop_cover",  # default shade action: favourite position
     ("blind", "protected"): "open_cover",
     ("awning", "open"): "close_cover",
     ("awning", "closed"): "close_cover",

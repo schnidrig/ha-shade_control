@@ -254,11 +254,16 @@ def _sun_below(elevation: float) -> dict[str, Any]:
     }
 
 
-NOBODY_HOME = "input_boolean.niemand_zuhause"
+NOBODY_HOME = "input_boolean.nobody_home"
 WORKDAY = "binary_sensor.workday_sensor"
 
 # Recipes: rows added with one click, then adapted (entity ids are
 # examples). "after": where they go by default (None: above the sun row).
+# The names here are the fallback: the config flow puts in the name in the
+# user's language (selector.recipe_name in translations/), and the calendar
+# event's title (selector.recipe_example).
+CALENDAR = "calendar.blinds"
+CALENDAR_EVENT = "Shade"
 RECIPES: dict[str, dict[str, Any]] = {
     "evening_away": {
         RULE_NAME: "Evening, nobody home",
@@ -295,14 +300,14 @@ RECIPES: dict[str, dict[str, Any]] = {
         RULE_TARGET: TARGET_CLOSED,
     },
     "calendar": {
-        RULE_NAME: "Calendar: beschatten",
+        RULE_NAME: "Calendar event running",
         RULE_CONDITIONS: [
-            _state("calendar.storen", "on"),
+            _state(CALENDAR, "on"),
             {
                 "condition": "state",
-                "entity_id": "calendar.storen",
+                "entity_id": CALENDAR,
                 "attribute": "message",
-                "state": "beschatten",
+                "state": CALENDAR_EVENT,
             },
         ],
         RULE_TARGET: TARGET_SHADE,
@@ -335,9 +340,18 @@ RECIPES: dict[str, dict[str, Any]] = {
 }
 
 
-def recipe_row(recipe_id: str) -> dict[str, Any]:
-    """A new user row from a recipe (with a fresh id)."""
+def recipe_row(
+    recipe_id: str, name: str | None = None, calendar_event: str | None = None
+) -> dict[str, Any]:
+    """A new user row from a recipe (with a fresh id), optionally with its
+    name and the calendar event's title in the user's language."""
     recipe = copy.deepcopy(RECIPES[recipe_id])
+    if name:
+        recipe[RULE_NAME] = name
+    if calendar_event:
+        for condition in recipe.get(RULE_CONDITIONS, []):
+            if condition.get("state") == CALENDAR_EVENT:
+                condition["state"] = calendar_event
     after = recipe.pop(RULE_AFTER, None)
     row = _user_row({RULE_ID: new_rule_id(), **recipe})
     if after is not None:

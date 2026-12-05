@@ -74,7 +74,7 @@ async def test_own_changes_during_travel_dont_count(
     covers.update_state = False
     blind_of(entry, "cover.b").set_mode("closed")
     await wait_idle(hass, entry)
-    # ESPSomfy-style updates on its own timer, heading to the target
+    # A controller that updates on its own timer, heading to the target
     move(hass, "closing", 70)
     move(hass, "closing", 30)
     move(hass, "closed", 0)
@@ -145,7 +145,7 @@ async def test_user_move_right_after_my_counts(
     hass: HomeAssistant, covers, setup
 ) -> None:
     entry = await started(hass, covers, setup)
-    blind_of(entry, "cover.b").set_mode("shade")  # My: no known end state
+    blind_of(entry, "cover.b").set_mode("shade")  # favourite: no known end state
     await wait_idle(hass, entry)
     move(hass, "closed", 0, Context(user_id="abc"))
     await wait_idle(hass, entry)
