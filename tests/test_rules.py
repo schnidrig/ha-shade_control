@@ -22,6 +22,7 @@ def ids(rules):
 
 DEFAULT = [
     "wind",
+    "rain",
     "master_off",
     "override",
     "mode_manual",
@@ -61,20 +62,20 @@ def test_complete_keeps_every_row_as_stored() -> None:
 
 def test_insert_index() -> None:
     rules = default_rules()
-    assert insert_index(rules, None) == 5  # above the heat row
+    assert insert_index(rules, None) == 6  # above the heat row
     assert insert_index(rules, "wind") == 1
     assert insert_index(rules, "") == 0
-    assert insert_index(rules, "missing") == 5
+    assert insert_index(rules, "missing") == 6
     no_heat = [r for r in rules if r["id"] != "heat"]
-    assert insert_index(no_heat, None) == 5  # above the sun row
+    assert insert_index(no_heat, None) == 6  # above the sun row
     no_sun = [r for r in no_heat if r["id"] != "sun"]
-    assert insert_index(no_sun, None) == 5  # above "otherwise open"
+    assert insert_index(no_sun, None) == 6  # above "otherwise open"
 
 
 def test_blind_differences_survive_reordering() -> None:
     controller = default_rules()
     blind = {
-        "rules_removed": ["master_off", "wind"],
+        "rules_removed": ["master_off", "wind", "rain"],
         "rules_added": [
             {"id": "door", "after": "", "target": "hold"},
             {"id": "eve", "target": "closed"},
@@ -131,7 +132,7 @@ def test_move() -> None:
     rules = default_rules()
     assert ids(move(rules, "wind", -1)) == DEFAULT
     assert ids(move(rules, "default", 1)) == DEFAULT
-    assert ids(move(rules, "sun", -1))[5:7] == ["sun", "heat"]
+    assert ids(move(rules, "sun", -1))[6:8] == ["sun", "heat"]
     assert move(rules, "missing", 1) == rules
 
 
@@ -140,7 +141,13 @@ def test_recipes() -> None:
         row = recipe_row(recipe_id)
         assert row["id"] and row["name"]
         assert row["target"] in ("open", "closed", "shade", "hold")
-    assert recipe_row("door_lockout")["after"] == "wind"
+    # The lockout goes below the protection rows that the list has
+    assert recipe_row("door_lockout")["after"] == "rain"
+    no_rain = [r for r in default_rules() if r["id"] != "rain"]
+    assert recipe_row("door_lockout", rules=no_rain)["after"] == "wind"
+    assert "after" not in recipe_row("door_lockout", rules=[])
+    assert recipe_row("door_lockout")["blind_conditions"] == ["window_open"]
+    assert recipe_row("door_lockout")["conditions"] == []
     assert recipe_row("hot_morning")["blind_conditions"] == ["hot"]
     assert recipe_row("hot_morning")["id"] != recipe_row("hot_morning")["id"]
 

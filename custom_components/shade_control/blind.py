@@ -3,9 +3,9 @@
 refresh() is the heart: it evaluates every rule's condition (blind conditions
 and Home Assistant conditions), steps the rule machines (engine.py), picks the
 target, and queues a command when the target changed, or when forced (a
-mode set, a re-send, the master switch turned on, wind cleared). While a
-blind stays in shade, the sun-following variants update only the tilt or
-the lift.
+mode set, a re-send, the master switch turned on, wind or rain cleared).
+While a blind stays in shade, the sun-following variants update only the
+tilt or the lift.
 
 A test (testing.py) sets some inputs by hand: the input readers below
 return the test's value where it sets one. simulate() works out what the
@@ -57,6 +57,7 @@ from .const import (
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_MIN_ANGLE,
+    CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OPEN_DELAY_ENABLE,
     CONF_OPEN_LIMIT_SENSOR,
@@ -67,6 +68,7 @@ from .const import (
     CONF_POSITION_GLASS_BOTTOM,
     CONF_POSITION_GLASS_TOP,
     CONF_PROFILE_SENSOR,
+    CONF_RAIN_PROTECT,
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_SHADE_DELAY,
@@ -77,6 +79,7 @@ from .const import (
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
     CONF_TRAVEL_TIME,
+    CONF_WINDOW_SENSORS,
     KIND_AWNING,
     LIFT_OPEN_LIMIT,
     MODE_AUTO,
@@ -103,9 +106,9 @@ from .const import (
 from .controller import Command, state_float, state_on
 from .engine import (
     Decision,
+    Protection,
     RuleInput,
     RuleMachine,
-    WindProtection,
     decide,
     next_deadline,
 )
@@ -124,12 +127,15 @@ from .testing import (
     IN_HOT,
     IN_MASTER,
     IN_MODE,
+    IN_OCCUPIED,
     IN_OPEN_LIMIT,
     IN_OVERRIDE,
     IN_PROFILE_ANGLE,
+    IN_RAIN,
     IN_SEASON,
     IN_SUN,
     IN_WIND,
+    IN_WINDOW,
     TEST_TIMEOUT,
     TestInputs,
     TestResult,
@@ -205,9 +211,11 @@ class Blind:
         self.override.restore(stored.get("override"))
         extra_wind = list(self.settings.get(CONF_EXTRA_WIND_SENSORS) or [])
         self.wind_sensors = [*controller.wind_sensors, *extra_wind]
-        self.wind: WindProtection | None = (
-            WindProtection(hold_time=controller.wind.hold_time) if extra_wind else None
+        self.wind: Protection | None = (
+            Protection(hold_time=controller.wind.hold_time) if extra_wind else None
         )
+        self.window_sensors = list(self.settings.get(CONF_WINDOW_SENSORS) or [])
+        self.occupancy_sensors = list(self.settings.get(CONF_OCCUPANCY_SENSORS) or [])
         self.decision = Decision(TARGET_HOLD, None, None)
         self.without_override = self.decision
         self.conds: list[bool | None] = [False] * len(self.rules)
@@ -238,7 +246,12 @@ class Blind:
 
     async def async_setup(self) -> None:
         """Compile the rules' conditions and collect the entities to watch."""
-        watched = {self.cover, *self.wind_sensors}
+        watched = {
+            self.cover,
+            *self.wind_sensors,
+            *self.window_sensors,
+            *self.occupancy_sensors,
+        }
         for key in (
             CONF_SUN_SENSOR,
             CONF_SHADE_DELAY_ENABLE,
@@ -381,6 +394,47 @@ class Blind:
             return real or self.test.get(IN_WIND)
         return self.test.get(IN_WIND)
 
+    @property
+    def rain_protect(self) -> bool:
+        """Whether rain protection applies to this blind (by default: to
+        awnings only)."""
+        value = self.settings.get(CONF_RAIN_PROTECT)
+        return self.kind == KIND_AWNING if value is None else bool(value)
+
+    def rain_active(self) -> bool:
+        """Rain protection, as the house has it (whether or not it applies
+        to this blind). As for wind, an executed test can switch it on but
+        not off."""
+        real = self.controller.rain.active
+        if self.test is None or not self.test.has(IN_RAIN):
+            return real
+        if self.test.execute:
+            return real or self.test.get(IN_RAIN)
+        return self.test.get(IN_RAIN)
+
+    def _readings(self, sensors: list[str]) -> list[bool | None]:
+        return [state_on(self.hass.states.get(e)) for e in sensors]
+
+    def window_input(self) -> bool | None:
+        """The window: open while any of its sensors is on, unknown while
+        none is on and one is unknown. Without sensors it counts as closed."""
+        if self.test is not None and self.test.has(IN_WINDOW):
+            return self.test.get(IN_WINDOW)
+        readings = self._readings(self.window_sensors)
+        if any(readings):
+            return True
+        return None if None in readings else False
+
+    def occupied_input(self) -> bool:
+        """Occupied while any sensor is on or unknown (the cautious side):
+        the blind's own (its room's), else the controller's (the house's).
+        Without sensors it counts as occupied."""
+        if self.test is not None and self.test.has(IN_OCCUPIED):
+            return self.test.get(IN_OCCUPIED)
+        if not self.occupancy_sensors:
+            return True
+        return any(r is not False for r in self._readings(self.occupancy_sensors))
+
     def master_on(self) -> bool:
         """The master switch, for this blind."""
         if self.test is not None and self.test.has(IN_MASTER):
@@ -421,6 +475,20 @@ class Blind:
                 return self.wind_active()
             case "not_wind":
                 return not self.wind_active()
+            # Rain protection on: only for blinds it applies to.
+            case "rain":
+                return self.rain_protect and self.rain_active()
+            case "not_rain":
+                return not (self.rain_protect and self.rain_active())
+            case "window_open":
+                return self.window_input()
+            case "window_closed":
+                window = self.window_input()
+                return None if window is None else not window
+            case "occupied":
+                return self.occupied_input()
+            case "not_occupied":
+                return not self.occupied_input()
             case "override":
                 return self.override_active()
             case "master_on":
@@ -1036,6 +1104,9 @@ class Blind:
                 IN_SEASON: self.season_input(),
                 IN_HOT: self.hot_input(),
                 IN_WIND: self.wind_active(),
+                IN_RAIN: self.rain_active(),
+                IN_WINDOW: self.window_input(),
+                IN_OCCUPIED: self.occupied_input(),
                 IN_MASTER: self.master_on(),
                 IN_OVERRIDE: self.override_active(),
                 IN_MODE: self.mode,

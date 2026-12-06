@@ -25,6 +25,7 @@ async def test_entities_and_ids(hass: HomeAssistant, covers, setup) -> None:
         "switch.shade_control_automation",
         "binary_sensor.shade_control_shading_season",
         "binary_sensor.shade_control_wind_protection",
+        "binary_sensor.shade_control_rain_protection",
         "button.shade_control_resend_all",
     ):
         assert hass.states.get(entity_id) is not None, entity_id

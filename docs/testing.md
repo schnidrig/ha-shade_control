@@ -22,27 +22,32 @@ the integration reloads. The blind then goes back to its real inputs and
 re-sends its real target.
 
 While a test is executed, moving the blind by hand doesn't start a
-[manual override](manual-override.md), and real wind protection always
-counts: a test can switch wind protection on, but not off. A simulation can
-switch it off.
+[manual override](manual-override.md), and real wind and rain protection
+always count: a test can switch them on, but not off. A simulation can
+switch them off.
 
 ## Inputs
 
 | Input | Values |
 |---|---|
 | Sun sensor | live, on, off, unknown (unknown holds) |
+| Window open | live, on, off, unknown (unknown holds) |
 | Shading season, hot season | live, on, off |
-| Wind protection, master switch, manual override | live, on, off |
+| Wind protection, rain protection, master switch, manual override | live, on, off |
+| Occupied | live, on, off |
 | Shade delay only while, open delay only while | live, on, off |
 | Mode | live, or a mode (the blind's real mode is kept) |
 | Profile angle, open limit | empty (live), or a value; shown when the blind has the sensor |
 
-The seasons, wind protection and the master switch change only for the
-tested blind. The controller's entities keep their real values.
+The seasons, wind and rain protection and the master switch change only for
+the tested blind. The controller's entities keep their real values. Rain
+protection on only counts for a blind set to *Protect from rain*, as it
+does live. The window and the room can be set for a blind without their
+sensors too, to try rows before the sensors are in.
 
 A blind with *Ignore shading season* still meets *In shading season* rows
 when the test sets the shading season off (see
-[Wind, seasons and master switch](wind-and-season.md)).
+[Wind, rain, seasons and master switch](wind-and-season.md)).
 
 ## Forcing rows
 

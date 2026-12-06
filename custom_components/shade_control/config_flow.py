@@ -71,6 +71,7 @@ from .const import (
     CONF_LIFT_INTERVAL,
     CONF_LIFT_MODE,
     CONF_MIN_ANGLE,
+    CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OPEN_DELAY_ENABLE,
     CONF_OPEN_LIMIT_SENSOR,
@@ -81,6 +82,9 @@ from .const import (
     CONF_POSITION_GLASS_BOTTOM,
     CONF_POSITION_GLASS_TOP,
     CONF_PROFILE_SENSOR,
+    CONF_RAIN_HOLD,
+    CONF_RAIN_PROTECT,
+    CONF_RAIN_SENSORS,
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_RULES,
@@ -104,6 +108,7 @@ from .const import (
     CONF_TRAVEL_TIME,
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
+    CONF_WINDOW_SENSORS,
     DOMAIN,
     END_MINUTES,
     END_TARGET_CHANGE,
@@ -164,9 +169,12 @@ from .testing import (
     F_ROWS_ON,
     F_SKIP_DELAYS,
     IN_MODE,
+    IN_OCCUPIED,
     IN_OPEN_LIMIT,
     IN_PROFILE_ANGLE,
+    IN_RAIN,
     IN_SUN,
+    IN_WINDOW,
     LIVE,
     OFF,
     ON,
@@ -174,6 +182,7 @@ from .testing import (
     SECTION_ROWS,
     SWITCH_INPUTS,
     UNKNOWN,
+    UNKNOWN_INPUTS,
     TestResult,
     from_form,
 )
@@ -362,10 +371,57 @@ def _window_for(
     return None
 
 
+# Binary sensors suggested by their device class: window sensors in the
+# cover's area or on its device, occupancy sensors in its area (motion
+# sensors flicker too much to suggest without the user deciding).
+WINDOW_CLASSES = {"window", "door", "opening"}
+OCCUPANCY_CLASSES = {"occupancy", "presence"}
+# Never a sun sensor
+NOT_SUN_CLASSES = WINDOW_CLASSES | OCCUPANCY_CLASSES | {"motion", "moisture"}
+
+
+def _device_class(hass: HomeAssistant, ent: er.RegistryEntry) -> str | None:
+    if ent.device_class or ent.original_device_class:
+        return ent.device_class or ent.original_device_class
+    state = hass.states.get(ent.entity_id)
+    return state.attributes.get(ATTR_DEVICE_CLASS) if state else None
+
+
+def _room_sensors(hass: HomeAssistant, cover: str) -> dict[str, list[str]]:
+    """Window and occupancy sensors for a cover, by device class."""
+    area = _area_of(hass, cover)
+    cover_ent = er.async_get(hass).async_get(cover)
+    device = cover_ent.device_id if cover_ent else None
+    window: list[str] = []
+    occupancy: list[str] = []
+    for ent in er.async_get(hass).entities.values():
+        if ent.domain != "binary_sensor" or ent.disabled:
+            continue
+        device_class = _device_class(hass, ent)
+        if device_class not in WINDOW_CLASSES | OCCUPANCY_CLASSES:
+            continue
+        in_area = area is not None and _area_of(hass, ent.entity_id) == area
+        if device_class in WINDOW_CLASSES and (
+            in_area or (device and ent.device_id == device)
+        ):
+            window.append(ent.entity_id)
+        elif device_class in OCCUPANCY_CLASSES and in_area:
+            occupancy.append(ent.entity_id)
+    result: dict[str, list[str]] = {}
+    if window:
+        result[CONF_WINDOW_SENSORS] = sorted(window)
+    if occupancy:
+        result[CONF_OCCUPANCY_SENSORS] = sorted(occupancy)
+    return result
+
+
 def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
     """Settings suggested for a cover: kind, sun sensor, open-delay enable,
-    profile-angle and open-limit sensors."""
-    result: dict[str, Any] = {CONF_KIND: _kind_of(hass, cover)}
+    profile-angle and open-limit sensors, window and occupancy sensors."""
+    result: dict[str, Any] = {
+        CONF_KIND: _kind_of(hass, cover),
+        **_room_sensors(hass, cover),
+    }
     names = _cover_names(hass, cover)
     area = _area_of(hass, cover)
     windows = _sun_exposure_windows(hass)
@@ -397,7 +453,11 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
     named: list[str] = []
     in_area: list[str] = []
     for ent in er.async_get(hass).entities.values():
-        if ent.domain != "binary_sensor" or ent.disabled:
+        if (
+            ent.domain != "binary_sensor"
+            or ent.disabled
+            or _device_class(hass, ent) in NOT_SUN_CLASSES
+        ):
             continue
         dev = devices.async_get(ent.device_id) if ent.device_id else None
         if dev is not None and _norm(dev.name_by_user or dev.name) in names:
@@ -464,6 +524,10 @@ def _matches_table(hass: HomeAssistant, covers: list[str]) -> str:
                 CONF_PROFILE_SENSOR,
                 CONF_OPEN_LIMIT_SENSOR,
             )
+        ]
+        cells += [
+            ", ".join(s.get(key, [])) or "–"
+            for key in (CONF_WINDOW_SENSORS, CONF_OCCUPANCY_SENSORS)
         ]
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
@@ -813,6 +877,9 @@ def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
             _req(CONF_HOT_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
             _opt(CONF_WIND_SENSORS, values): BINARIES,
             _req(CONF_WIND_HOLD, values, 10): MINUTES,
+            _opt(CONF_RAIN_SENSORS, values): BINARIES,
+            _req(CONF_RAIN_HOLD, values, 30): MINUTES,
+            _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
             _req(CONF_SHADE_DELAY, values, 0): MINUTES,
             _req(CONF_OPEN_DELAY, values, 15): MINUTES,
             _req(CONF_COMMAND_GAP, values, 2.0): _number(0, 10, 0.1, "s"),
@@ -1178,6 +1245,8 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
                         -30, 50, 0.5, "°C"
                     ),
                     vol.Optional(CONF_WIND_SENSORS): BINARIES,
+                    vol.Optional(CONF_RAIN_SENSORS): BINARIES,
+                    vol.Optional(CONF_OCCUPANCY_SENSORS): BINARIES,
                 }
             ),
         )
@@ -1212,11 +1281,13 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
 # fallback)
 TEST_TEXTS = {
     "live": (
-        "**Live now:** sun sensor {sun}, shading season {season}{ignore}, "
-        "hot season {hot}, wind protection {wind}, master switch {master}, "
-        "override {override}, mode {mode}."
+        "**Live now:** sun sensor {sun}, window open {window}, shading "
+        "season {season}{ignore}, hot season {hot}, wind protection {wind}, "
+        "rain protection {rain}{no_rain}, room occupied {occupied}, master "
+        "switch {master}, override {override}, mode {mode}."
     ),
     "ignore": " (this blind ignores the shading season)",
+    "no_rain": " (not for this blind)",
     "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
     "on": "on",
     "off": "off",
@@ -1248,9 +1319,10 @@ def _test_schema(
     inputs = values.get(SECTION_INPUTS) or {}
     rows = values.get(SECTION_ROWS) or {}
     input_fields: dict[Any, Any] = {
-        vol.Required(IN_SUN, default=inputs.get(IN_SUN, LIVE)): _select(
+        vol.Required(key, default=inputs.get(key, LIVE)): _select(
             [LIVE, ON, OFF, UNKNOWN], "test_value"
-        ),
+        )
+        for key in UNKNOWN_INPUTS
     }
     for key in SWITCH_INPUTS:
         input_fields[vol.Required(key, default=inputs.get(key, LIVE))] = _select(
@@ -1300,10 +1372,14 @@ async def _test_live(hass: HomeAssistant, blind: Any) -> str:
     mode = texts.get(f"{prefix}.mode.options.{real[IN_MODE]}", real[IN_MODE])
     live = text("live").format(
         sun=onoff(real[IN_SUN]),
+        window=onoff(real[IN_WINDOW]),
         season=onoff(real["season"]),
         ignore=text("ignore") if blind.settings.get(CONF_IGNORE_SEASON) else "",
         hot=onoff(real["hot"]),
         wind=onoff(real["wind"]),
+        rain=onoff(real[IN_RAIN]),
+        no_rain="" if blind.rain_protect else text("no_rain"),
+        occupied=onoff(real[IN_OCCUPIED]),
         master=onoff(real["master"]),
         override=onoff(real["override"]),
         mode=mode,
@@ -1487,13 +1563,16 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Shading and hot season, wind, delays, pause between commands."""
+        """Shading and hot season, wind, rain, delays, pause between
+        commands."""
         if user_input is not None:
             # group_covers: an option that was removed
             for key in (
                 CONF_SEASON_SENSOR,
                 CONF_HOT_SENSOR,
                 CONF_WIND_SENSORS,
+                CONF_RAIN_SENSORS,
+                CONF_OCCUPANCY_SENSORS,
                 "group_covers",
             ):
                 self.options.pop(key, None)
@@ -1626,6 +1705,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
                     recipe,
                     texts.get(f"{prefix}.recipe_name.options.{recipe}"),
                     texts.get(f"{prefix}.recipe_example.options.calendar_event"),
+                    self.rules,
                 ),
             )
             return await self.async_step_rule_form()
@@ -1868,6 +1948,9 @@ BLIND_KEYS = (
     CONF_OPEN_DELAY_ENABLE,
     CONF_IGNORE_SEASON,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_RAIN_PROTECT,
+    CONF_WINDOW_SENSORS,
+    CONF_OCCUPANCY_SENSORS,
 )
 # Optional per-blind values without a default: empty removes them
 BLIND_OPTIONAL_KEYS = (
@@ -2059,6 +2142,11 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
                 _req(CONF_IGNORE_SEASON, values, False): BOOL,
                 _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
+                _req(
+                    CONF_RAIN_PROTECT, values, values.get(CONF_KIND) == KIND_AWNING
+                ): BOOL,
+                _opt(CONF_WINDOW_SENSORS, values): BINARIES,
+                _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
             }
         )
         return self.async_show_form(

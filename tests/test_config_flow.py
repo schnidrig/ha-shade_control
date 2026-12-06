@@ -180,7 +180,7 @@ async def test_preview_follows_the_unsaved_list(
     )
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now,")
-    assert "- B: rule 8 (Otherwise open) → Open" in preview
+    assert "- B: rule 9 (Otherwise open) → Open" in preview
 
     # Add a row, not saved yet: the preview already counts it
     await hass.config_entries.options.async_configure(
@@ -204,7 +204,7 @@ async def test_preview_follows_the_unsaved_list(
     )
     preview = r["description_placeholders"]["preview"]
     assert "unsaved changes" in preview
-    assert "- B: rule 6 (Away) → Closed" in preview
+    assert "- B: rule 7 (Away) → Closed" in preview
     # Nothing was sent: it's only a preview
     assert ("close_cover", "cover.b") not in covers.simple()
 
@@ -219,7 +219,7 @@ async def test_preview_numbers_rows_as_the_controller_list(
     entry = await setup(
         {},
         [
-            # Leaves out a row above the winner: still the controller's 8
+            # Leaves out a row above the winner: still the controller's 9
             blind("cover.a", title="A", rules_removed=["master_off"]),
             blind(
                 "cover.b",
@@ -240,8 +240,8 @@ async def test_preview_numbers_rows_as_the_controller_list(
     )
     lines = r["description_placeholders"]["preview"].splitlines()[1:]
     assert lines == [
-        "- A: rule 8 (Otherwise open) → Open",
-        "- B: rule 8 (Open (B), changed for this blind) → Closed",
+        "- A: rule 9 (Otherwise open) → Open",
+        "- B: rule 9 (Open (B), changed for this blind) → Closed",
         "- C: this blind's own row (Mine) → Closed",
     ]
 
@@ -677,7 +677,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
     r = await to_menu()
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now, this")
-    assert "rule 6 (X) → Hold" in preview  # the extra row, above the heat row
+    assert "rule 7 (X) → Hold" in preview  # the extra row, above the heat row
     # Edit the controller's "Otherwise open": the blind's own version
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_pick_edit"}
@@ -691,7 +691,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         {"name": "Closed here", "target": "closed", "shade_action_section": {}},
     )
     assert (
-        "9. Closed here → Closed (own version)"
+        "10. Closed here → Closed (own version)"
         in (r["description_placeholders"]["rules"])
     )
     assert "unsaved" in r["description_placeholders"]["preview"]
@@ -1008,6 +1008,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     # Nothing changed: still the default list
     assert [r["id"] for r in entry.options["rules"]] == [
         "wind",
+        "rain",
         "master_off",
         "override",
         "mode_manual",

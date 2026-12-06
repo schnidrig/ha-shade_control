@@ -36,11 +36,14 @@ from .const import (
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_LIFT_MODE,
+    CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
+    CONF_RAIN_HOLD,
+    CONF_RAIN_SENSORS,
     CONF_RETILT_CHANGE,
     CONF_RETILT_INTERVAL,
     CONF_RULES,
@@ -95,6 +98,7 @@ CONTROLLER_ONLY_DEFAULTS: dict[str, Any] = {
     CONF_HOT_THRESHOLD: 20.0,  # degrees C
     CONF_HOT_HYSTERESIS: 1.0,  # K
     CONF_WIND_HOLD: 10,  # minutes
+    CONF_RAIN_HOLD: 30,  # minutes: fabric takes longer to dry than wind to calm
     CONF_COMMAND_GAP: 2.0,  # seconds
 }
 
@@ -201,6 +205,8 @@ def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:
         CONF_SEASON_SENSOR: None,
         CONF_HOT_SENSOR: None,
         CONF_WIND_SENSORS: [],
+        CONF_RAIN_SENSORS: [],
+        CONF_OCCUPANCY_SENSORS: [],  # the house's: someone home
         CONF_RULES: None,  # never edited: the default list
         **CONTROLLER_ONLY_DEFAULTS,
         **OVERRIDABLE_DEFAULTS,
@@ -218,6 +224,12 @@ def blind_settings(
         merged[key] = blind.get(key, controller.get(key, OVERRIDABLE_DEFAULTS[key]))
     for key, default in BLIND_ONLY_DEFAULTS.items():
         merged.setdefault(key, default)
+    # A blind's own occupancy sensors (its room's) replace the controller's
+    merged[CONF_OCCUPANCY_SENSORS] = list(
+        blind.get(CONF_OCCUPANCY_SENSORS)
+        or controller.get(CONF_OCCUPANCY_SENSORS)
+        or []
+    )
     merged.setdefault(CONF_KIND, KIND_BLIND)
     return merged
 

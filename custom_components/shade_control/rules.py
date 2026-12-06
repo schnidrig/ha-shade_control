@@ -31,10 +31,15 @@ from .const import (
     ACTION_TILT,
     BC_HOT,
     BC_MASTER_OFF,
+    BC_NOT_OCCUPIED,
+    BC_NOT_SUN,
+    BC_OCCUPIED,
     BC_OVERRIDE,
+    BC_RAIN,
     BC_SEASON,
     BC_SUN,
     BC_WIND,
+    BC_WINDOW_OPEN,
     CONF_AWNING_ACTION,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
@@ -63,6 +68,7 @@ from .const import (
     RULE_MODES,
     RULE_NAME,
     RULE_OVERRIDE,
+    RULE_RAIN,
     RULE_SUN,
     RULE_TARGET,
     RULE_WAIT,
@@ -121,6 +127,7 @@ HEAT_ACTION: dict[str, Any] = {
 
 DEFAULT_RULES: list[dict[str, Any]] = [
     _default(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
+    _default(RULE_RAIN, "Rain protection", [BC_RAIN], TARGET_PROTECTED),
     _default(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
     _default(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
     _default(RULE_MODE_MANUAL, "Mode is manual", [], TARGET_HOLD, [MODE_MANUAL]),
@@ -290,11 +297,11 @@ def _sun_below(elevation: float) -> dict[str, Any]:
     }
 
 
-NOBODY_HOME = "input_boolean.nobody_home"
 WORKDAY = "binary_sensor.workday_sensor"
 
 # Recipes: rows added with one click, then adapted (entity ids are
-# examples). "after": where they go by default (None: above the sun row).
+# examples). "after": where they go by default, the first of these rows the
+# list has (none: the default place, above the heat row).
 # The names here are the fallback: the config flow puts in the name in the
 # user's language (selector.recipe_name in translations/), and the calendar
 # event's title (selector.recipe_example).
@@ -303,12 +310,14 @@ CALENDAR_EVENT = "Shade"
 RECIPES: dict[str, dict[str, Any]] = {
     "evening_away": {
         RULE_NAME: "Evening, nobody home",
-        RULE_CONDITIONS: [_sun_below(-6), _state(NOBODY_HOME, "on")],
+        RULE_BLIND_CONDITIONS: [BC_NOT_OCCUPIED],
+        RULE_CONDITIONS: [_sun_below(-6)],
         RULE_TARGET: TARGET_CLOSED,
     },
     "evening_home": {
         RULE_NAME: "Evening, someone home",
-        RULE_CONDITIONS: [_sun_below(-6), _state(NOBODY_HOME, "off")],
+        RULE_BLIND_CONDITIONS: [BC_OCCUPIED],
+        RULE_CONDITIONS: [_sun_below(-6)],
         RULE_TARGET: TARGET_HOLD,
     },
     "morning_workday": {
@@ -350,16 +359,29 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "heat_home": {
         RULE_NAME: "Heat, someone home",
-        RULE_BLIND_CONDITIONS: [BC_SUN, BC_HOT],
-        RULE_CONDITIONS: [_state(NOBODY_HOME, "off")],
+        RULE_BLIND_CONDITIONS: [BC_SUN, BC_HOT, BC_OCCUPIED],
         RULE_TARGET: TARGET_SHADE,
         RULE_BLIND_DELAYS: True,
     },
+    # Below the protection rows: a blind in front of an open door still
+    # retracts in wind or rain.
     "door_lockout": {
         RULE_NAME: "Door lockout",
-        RULE_CONDITIONS: [_state("binary_sensor.terrace_door", "on")],
+        RULE_BLIND_CONDITIONS: [BC_WINDOW_OPEN],
         RULE_TARGET: TARGET_HOLD,
-        RULE_AFTER: RULE_WIND,
+        RULE_AFTER: (RULE_RAIN, RULE_WIND),
+    },
+    "night_cooling": {
+        RULE_NAME: "Night cooling",
+        RULE_BLIND_CONDITIONS: [BC_HOT, BC_NOT_SUN, BC_WINDOW_OPEN],
+        RULE_TARGET: TARGET_OPEN,
+    },
+    "heat_empty": {
+        RULE_NAME: "Heat, nobody home",
+        RULE_BLIND_CONDITIONS: [BC_SUN, BC_HOT, BC_NOT_OCCUPIED],
+        RULE_TARGET: TARGET_SHADE,
+        "shade_action": HEAT_ACTION,
+        RULE_BLIND_DELAYS: True,
     },
     "glare": {
         RULE_NAME: "Glare",
@@ -378,10 +400,15 @@ RECIPES: dict[str, dict[str, Any]] = {
 
 
 def recipe_row(
-    recipe_id: str, name: str | None = None, calendar_event: str | None = None
+    recipe_id: str,
+    name: str | None = None,
+    calendar_event: str | None = None,
+    rules: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """A new user row from a recipe (with a fresh id), optionally with its
-    name and the calendar event's title in the user's language."""
+    name and the calendar event's title in the user's language. rules: the
+    list it goes into, for where it goes by default (None: unknown, the
+    recipe's first choice)."""
     recipe = copy.deepcopy(RECIPES[recipe_id])
     if name:
         recipe[RULE_NAME] = name
@@ -389,8 +416,13 @@ def recipe_row(
         for condition in recipe.get(RULE_CONDITIONS, []):
             if condition.get("state") == CALENDAR_EVENT:
                 condition["state"] = calendar_event
-    after = recipe.pop(RULE_AFTER, None)
+    anchors = recipe.pop(RULE_AFTER, ())
     row = _user_row({RULE_ID: new_rule_id(), **recipe})
+    if rules is None:
+        after = anchors[0] if anchors else None
+    else:
+        ids = {r[RULE_ID] for r in rules}
+        after = next((a for a in anchors if a in ids), None)
     if after is not None:
         row[RULE_AFTER] = after
     return row

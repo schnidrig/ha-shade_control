@@ -5,12 +5,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from custom_components.shade_control.engine import (
+    Protection,
+    ProtectionState,
     RuleInput,
     RuleMachine,
     RuleState,
     ShadingSeason,
-    WindProtection,
-    WindState,
     decide,
     next_deadline,
 )
@@ -174,15 +174,15 @@ def test_shading_season_binary() -> None:
 
 
 def test_wind_protection() -> None:
-    wind = WindProtection(hold_time=10 * MIN)
+    wind = Protection(hold_time=10 * MIN)
     assert not wind.update(T0, {"a": False, "b": None})
     assert wind.update(at(1), {"a": True, "b": False})
-    assert wind.state == WindState.WINDY
+    assert wind.state == ProtectionState.ACTIVE
     assert wind.update(at(2), {"a": None, "b": False})  # unknown keeps "on"
     assert wind.update(at(3), {"a": False, "b": False})
-    assert wind.state == WindState.HOLD
+    assert wind.state == ProtectionState.HOLD
     assert wind.until == at(13)
     assert wind.update(at(5), {"a": True, "b": False})  # back to windy
     assert wind.update(at(6), {"a": False, "b": False})
     assert not wind.update(at(16), {"a": False, "b": False})
-    assert wind.state == WindState.CALM
+    assert wind.state == ProtectionState.CALM

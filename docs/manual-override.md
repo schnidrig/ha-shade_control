@@ -36,7 +36,7 @@ A controller setting, [overridable per blind](shade-actions.md#controller-defaul
 - **When the target changes** (default): shade_control keeps computing the
   target as if the override row weren't there. When that target differs from
   the one at the time of the manual move (the sun comes or goes, a time row
-  starts, wind protection starts), the override ends and the new target is
+  starts, wind or rain protection starts), the override ends and the new target is
   sent.
 - **After N minutes**, or **at a time of day** (e.g. 07:00 the next
   morning). The target is then re-sent.

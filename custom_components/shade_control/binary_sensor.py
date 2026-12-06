@@ -1,5 +1,5 @@
 """Binary sensors: each blind's override, the controller's shading season,
-hot season and wind protection."""
+hot season, and wind and rain protection."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import END_TARGET_CHANGE
-from .controller import ShadeController
+from .controller import RAIN, WIND, ShadeController
+from .engine import Protection, ProtectionState
 from .entity import BlindEntity, ControllerEntity
 
 
@@ -28,7 +29,8 @@ async def async_setup_entry(
         [
             ShadingSeasonSensor(controller),
             HotSeasonSensor(controller),
-            WindProtectionSensor(controller),
+            ProtectionSensor(controller, WIND),
+            ProtectionSensor(controller, RAIN),
         ]
     )
     for blind in controller.blinds.values():
@@ -88,27 +90,39 @@ class HotSeasonSensor(ControllerEntity, BinarySensorEntity):
         return self.controller.hot.active
 
 
-class WindProtectionSensor(ControllerEntity, BinarySensorEntity):
-    """On while wind protection is active, including the hold time.
+# The state attribute while a sensor is on (wind's as before rain existed)
+ACTIVE_STATE = {WIND: "windy", RAIN: "raining"}
+
+
+class ProtectionSensor(ControllerEntity, BinarySensorEntity):
+    """On while wind or rain protection is active, including the hold time.
 
     No device class: it says what the controller does, it isn't an alarm
     (the safety class means "on = unsafe", and Home Assistant lists those
     among the security entities).
     """
 
-    def __init__(self, controller: ShadeController) -> None:
-        """The controller's wind protection."""
-        super().__init__(controller, "binary_sensor", "wind_protection")
+    def __init__(self, controller: ShadeController, key: str) -> None:
+        """The controller's wind or rain protection."""
+        super().__init__(controller, "binary_sensor", f"{key}_protection")
+        self._key = key
+
+    @property
+    def _protection(self) -> Protection:
+        return self.controller.wind if self._key == WIND else self.controller.rain
 
     @property
     def is_on(self) -> bool:
         """Whether covers are protected."""
-        return self.controller.wind.active
+        return self._protection.active
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The state machine's state and the end of the hold time."""
+        state = self._protection.state
         return {
-            "state": str(self.controller.wind.state),
-            "until": self.controller.wind.until,
+            "state": ACTIVE_STATE[self._key]
+            if state == ProtectionState.ACTIVE
+            else str(state),
+            "until": self._protection.until,
         }

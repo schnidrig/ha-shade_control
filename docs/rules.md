@@ -23,6 +23,9 @@ A row's condition is its **blind conditions**, its **modes** and its
   | [Shading season](wind-and-season.md#shading-season) | *In / outside shading season* | `season`, `not_season` |
   | [Hot season](wind-and-season.md#hot-season) | *In / outside hot season* | `hot`, `not_hot` |
   | Wind protection (the blind's) | *Wind protection on / off* | `wind`, `not_wind` |
+  | [Rain protection](wind-and-season.md#rain-protection), if the blind is set to *Protect from rain* | *Rain protection on / off (for this blind)* | `rain`, `not_rain` |
+  | The blind's [window sensors](#window-and-occupancy) | *Window open / closed* | `window_open`, `window_closed` |
+  | [Occupancy sensors](#window-and-occupancy): the blind's, else the controller's | *Occupied / Not occupied* | `occupied`, `not_occupied` |
   | The master switch | *Master switch on / off* | `master_on`, `master_off` |
   | The blind's manual override | *Override active* | `override` |
 
@@ -34,13 +37,18 @@ A row's condition is its **blind conditions**, its **modes** and its
 - Conditions: Home Assistant's own, from the automation editor: state,
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
-An unknown or unavailable entity makes a condition false, with one
-exception: the sun sensor. While it's unknown, *Sun sensor on* and
-*Sun sensor off* are both unknown, not false: a row that needs one of
-them holds its current state, and the rows below it don't apply (the blind
-isn't commanded). If another part of the row is false, the row is simply
-false. Season, hot season and wind are never unknown: their sensors keep
-the last state.
+An unknown or unavailable entity makes a condition false, with two
+exceptions: the sun sensor and the window. While the sun sensor is
+unknown, *Sun sensor on* and *Sun sensor off* are both unknown, not false:
+a row that needs one of them holds its current state, and the rows below it
+don't apply (the blind isn't commanded). If another part of the row is
+false, the row is simply false. The window works the same way: while none
+of its sensors is on and one is unknown, *Window open* and *Window closed*
+are both unknown. That's safe either way: a lockout row that was active
+stays active, and night cooling doesn't open a blind on a guess. An
+unknown occupancy sensor counts as occupied (the cautious side: nobody is
+shut in the dark). Season, hot season, wind and rain are never unknown:
+their sensors keep the last state.
 
 Rows are evaluated again whenever an entity they use changes, and once a
 minute (for time, sun and template conditions).
@@ -96,18 +104,21 @@ changed, and any row can be moved or deleted, wind protection included.
 | # | When | → | Timing |
 |---|---|---|---|
 | 1 | Wind protection on | protected | (the wind hold time) |
-| 2 | Master switch off | hold | |
-| 3 | Override active | hold | |
-| 4 | Mode is one of: manual | hold | |
-| 5 | Mode is one of: open, closed, shade | that mode | |
+| 2 | Rain protection on (for this blind) | protected | (the rain hold time) |
+| 3 | Master switch off | hold | |
+| 4 | Override active | hold | |
+| 5 | Mode is one of: manual | hold | |
+| 6 | Mode is one of: open, closed, shade | that mode | |
 | … | *your rows* | | |
-| 6 | **Heat: close fully**: sun sensor on and in hot season | shade, with its own shade action: lift 0 %, tilt 0 %; awnings fully out | the blind's delays |
-| 7 | **Sun: shade**: sun sensor on and in shading season | shade, with the blind's shade action | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
-| 8 | always | open | |
+| 7 | **Heat: close fully**: sun sensor on and in hot season | shade, with its own shade action: lift 0 %, tilt 0 %; awnings fully out | the blind's delays |
+| 8 | **Sun: shade**: sun sensor on and in shading season | shade, with the blind's shade action | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
+| 9 | always | open | |
 
-- Wind protection is above the master switch, so it acts even with
-  automation off.
-- Modes set by hand (rows 4–5) are above your rows, so a mode chosen on the
+- Wind and rain protection are above the master switch, so they act even
+  with automation off: wind and wet fabric are damage, not comfort. Rain
+  protection only acts on blinds set to *Protect from rain* (awnings by
+  default).
+- Modes set by hand (rows 5–6) are above your rows, so a mode chosen on the
   dashboard isn't overruled by an evening or calendar row.
 - In heat, the heat row wins over the sun row: blinds close fully, slats
   too, wherever the sun shines in. Its own shade action is an ordinary
@@ -115,8 +126,12 @@ changed, and any row can be moved or deleted, wind protection included.
   rule list shows a row's own shade action after its target, e.g.
   *Shade (own action: lift 0 %, tilt 0 %; awnings: Fully out)*.
 - New rows go just above the heat row unless you choose another place.
-- Delete wind protection or move it below the master switch and it no longer
-  protects in every situation: the list does what it says.
+- Delete wind or rain protection or move it below the master switch and it
+  no longer protects in every situation: the list does what it says.
+- The rain row came with this release. A list you have edited never gets
+  rows added: add it yourself (blind condition *Rain protection on*, target
+  *protected*, just below wind protection), or reset the list to the
+  defaults.
 - An empty list stays empty: no blind is commanded. The default list is
   only used until the list is first edited.
 - **The blind's delays** (a row option, on in the heat and sun rows): the
@@ -130,30 +145,76 @@ changed, and any row can be moved or deleted, wind protection included.
   shading season* is still the real season, so winter rows still work for
   it, and the hot season isn't affected.
 - Target *the mode*: the blind's mode when it's open, closed or shade (used
-  by row 5).
+  by row 6).
+
+## Window and occupancy
+
+A blind can have **window sensors** (on its basics form, optional, one or
+more binary sensors): the window or door behind the blind; a blind in front
+of a door and a window gets both. Any on = open. None: the window counts as
+closed. Unknown: see [Conditions](#conditions).
+
+**Occupancy sensors** are set on the controller (**Configure > Settings**,
+e.g. a binary sensor that is on while someone is home), and a blind can
+have its own instead (on its basics form, e.g. its room's occupancy
+sensor). A blind with its own uses only those; the others use the
+controller's. Any on = occupied. None at all: always occupied, so rows
+behave as without them. Unknown counts as occupied. Presence at home and
+in a room are the same fact here: *Evening, nobody home* closes every
+blind when the house is empty, and a blind with a room sensor closes when
+its room is.
+
+With them, one controller row covers every blind, each with its own
+window or room, instead of one row per blind with that window's contact in
+a condition. When a blind is added, binary sensors with device class
+`window`, `door` or `opening` in the cover's area (or on its device) are
+suggested as window sensors, and those with device class `occupancy` or
+`presence` in its area as occupancy sensors. Motion sensors aren't
+suggested: they go off seconds after the last movement, and shade_control
+adds no delay of its own. Use an occupancy or presence sensor with its own
+timeout, or give the row a *keep* (e.g. keep 15 min).
 
 ## Recipes
 
 **Configure > Rule list > Add a row from a recipe** opens the row in the
 editor, prefilled, named in your language. Adapt the entities to your
-house: the ones in the recipes are examples.
+house: the ones in the recipes are examples. The presence recipes use the
+[occupancy sensors](#window-and-occupancy); without any, they count
+everyone as home.
 
 | Recipe | When | → |
 |---|---|---|
-| Evening, nobody home | sun below −6° and `input_boolean.nobody_home` on | closed |
-| Evening, someone home | sun below −6° and `nobody_home` off | hold |
+| Evening, nobody home | sun below −6° and not occupied | closed |
+| Evening, someone home | sun below −6° and occupied | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
 | Hot morning | 05:30–09:00 and in hot season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
-| Heat, someone home | sun sensor on, in hot season and `nobody_home` off | shade (the blind's own shade action, not fully closed) |
-| Door lockout | terrace door open | hold (just below wind protection) |
+| Heat, someone home | sun sensor on, in hot season and occupied | shade (the blind's own shade action, not fully closed) |
+| Heat, nobody home | sun sensor on, in hot season and not occupied | shade, closed fully, slats too (the blind's delays) |
+| Door lockout | window open | hold (just below the protection rows) |
+| Night cooling | in hot season, sun sensor off and window open | open |
 | Glare | TV on and sun sensor on | shade |
 | Tilt by time | after 15:00 and sun sensor on | shade with tilt 40 % |
 
 Use sun below −15° instead of −6° for later evenings. Recipes for only some
-blinds (bedroom mornings, the terrace door) belong in those blinds' extra
-rows.
+blinds (bedroom mornings) belong in those blinds' extra rows.
+
+- **Door lockout** keeps a blind from moving while its door or window is
+  open. *Hold* sends nothing, so a blind already moving when the door
+  opens keeps going; the blind controller's own safety applies. The row
+  is below wind and rain protection, so a blind in front of an open door
+  still retracts in wind or rain; it's above the master switch only if you
+  move it there.
+- **Night cooling** opens blinds in front of open windows on hot nights.
+  For "only while it's cooler outside than inside", add a template
+  condition with your own temperatures: shade_control has no temperature
+  inputs.
+- **Heat, nobody home** closes blinds fully in heat while nobody is there
+  (in the house, or in the room for a blind with its own occupancy
+  sensors). Use it with the default *Heat: close fully* row deleted or
+  changed, so occupied rooms shade as usual.
+- **Glare** uses a TV as the example; *Occupied* works too.
 
 ### Day of the week
 
@@ -228,14 +289,12 @@ The YAML form takes a list of rows:
   target: protected
 - id: eve1
   name: Evening, nobody home
+  blind_conditions: [not_occupied]
   conditions:
     - condition: numeric_state
       entity_id: sun.sun
       attribute: elevation
       below: -15
-    - condition: state
-      entity_id: input_boolean.nobody_home
-      state: "on"
   target: closed
 - id: glare
   name: Glare
@@ -250,7 +309,8 @@ The YAML form takes a list of rows:
 ```
 
 Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
-`not_season`, `hot`, `not_hot`, `wind`, `not_wind`, `override`,
+`not_season`, `hot`, `not_hot`, `wind`, `not_wind`, `rain`, `not_rain`,
+`window_open`, `window_closed`, `occupied`, `not_occupied`, `override`,
 `master_on`, `master_off`), `modes` (`manual`, `open`, `closed`, `shade`,
 `auto`; empty: any), `conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
 `mode`), `wait`, `wait_while`, `keep`, `keep_while` (minutes and
@@ -306,7 +366,7 @@ controller's list no longer has. Saving the blind removes them.
 
 The target sensor's attributes:
 
-- `rule`: the winning row ("7. Sun").
+- `rule`: the winning row ("8. Sun").
 - `trace`: every row's state ("active", "entering until 14:05",
   "leaving until 14:20", "inactive").
 - `reason`: what happened to the command ("sent", "unchanged",

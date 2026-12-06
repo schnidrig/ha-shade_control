@@ -1,10 +1,11 @@
-# Wind, seasons and master switch
+# Wind, rain, seasons and master switch
 
 ## Wind protection
 
-Any binary sensors that should retract everything (wind, rain, …), plus a
-hold time after they clear (default 10 min). A blind can have extra sensors
-of its own (e.g. a terrace awning), added to the controller's.
+Any binary sensors that should retract everything, plus a hold time after
+they clear (default 10 min). A blind can have extra sensors of its own
+(e.g. a terrace awning), added to the controller's. Rain has [its own
+sensors](#rain-protection).
 
 ```mermaid
 stateDiagram-v2
@@ -25,7 +26,40 @@ stateDiagram-v2
   others get their target again, re-sent.
 - `binary_sensor.shade_control_wind_protection` is on during protection,
   hold time included. It's a status, not an alarm: it has no device class,
-  so it doesn't appear among the security entities.
+  so it doesn't appear among the security entities. Its `state` attribute
+  is `calm`, `windy` or `hold`, and `until` is the end of the hold time.
+
+## Rain protection
+
+Awnings and fabric screens must retract in rain; slatted blinds can stay
+down, and opening them would lose shade and privacy for nothing. So rain
+has its own sensors and only acts on some blinds:
+
+- **Rain sensors** (controller settings): any binary sensors, any on = rain.
+- **Rain hold time** (default **30 min**): protection stays on this long
+  after the rain, as fabric takes longer to dry than wind takes to calm
+  down.
+- **Protect from rain** (each blind's basics): on by default for awnings,
+  off for blinds. Turn it on for fabric screens (kind blind, but fabric).
+
+It works as wind protection does: Calm, Rain while any sensor is on, Hold
+for the hold time after all are off, and unknown sensors keep their last
+state. With the default list (row 2, *Rain protection on* → protected) it
+acts in every mode and with the master switch off, and when it clears,
+`manual` blinds stay where the rain put them; all others it protected get
+their target again, re-sent. *Rain protection on* is true only for blinds
+set to *Protect from rain*: for the others it's always false.
+
+`binary_sensor.shade_control_rain_protection` is on during protection,
+hold time included (house-wide, whichever blinds it acts on). Like wind's,
+it has no device class; its `state` attribute is `calm`, `raining` or
+`hold`.
+
+**Rain in the wind sensors:** earlier releases had no rain protection, so
+rain sensors went into the wind sensors. That still works, but every blind
+opens in rain and the rain shares wind's hold time. Move them to the rain
+sensors. An edited rule list doesn't get the rain row by itself: add it, or
+reset the list to the defaults (see [the default list](rules.md#the-default-list)).
 
 ## Shading season
 
@@ -85,6 +119,6 @@ hot season*), e.g. the "Hot morning" and "Heat, someone home" recipes.
 
 `switch.shade_control_automation`, kept across restarts.
 
-- **Off**: no commands except wind protection. Modes can still change.
+- **Off**: no commands except wind and rain protection. Modes can still change.
   Manual moves aren't detected.
 - **On**: every blind's target is re-sent.

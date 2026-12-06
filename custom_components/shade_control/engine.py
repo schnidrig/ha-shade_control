@@ -10,12 +10,13 @@ Each rule moves between four states (docs/rules.md, "State machine"):
     Active -> Leaving (condition false, keep pending) -> Inactive
 
 The blind's target is the first rule, top to bottom, that is Active or
-Leaving. A condition result of None (unknown, only the shade-sensor
-blind conditions produce it) freezes the rule: its state stays, its timer stops,
+Leaving. A condition result of None (unknown, only the sun sensor and
+window blind conditions produce it) freezes the rule: its state stays, its timer stops,
 and while it isn't Active or Leaving it blocks the rules below it (hold).
 
 Also here: the shading season and the hot season (numeric sensor with
-hysteresis, or a binary sensor) and wind protection (any sensor on, then a hold time).
+hysteresis, or a binary sensor) and wind and rain protection (any sensor
+on, then a hold time).
 """
 
 from __future__ import annotations
@@ -204,43 +205,43 @@ class ShadingSeason:
         return self.active
 
 
-class WindState(StrEnum):
-    """State of wind protection."""
+class ProtectionState(StrEnum):
+    """State of wind or rain protection."""
 
     CALM = "calm"
-    WINDY = "windy"
+    ACTIVE = "active"  # a sensor is on
     HOLD = "hold"
 
 
 @dataclass
-class WindProtection:
-    """Calm, Windy while any sensor is on, Hold for hold_time after all are
-    off (protection stays on during Hold). Unknown sensors keep their last
-    state."""
+class Protection:
+    """Wind or rain protection: Calm, Active while any sensor is on, Hold
+    for hold_time after all are off (protection stays on during Hold).
+    Unknown sensors keep their last state."""
 
     hold_time: timedelta = timedelta(minutes=10)
-    state: WindState = WindState.CALM
+    state: ProtectionState = ProtectionState.CALM
     until: datetime | None = None
     readings: dict[str, bool] = field(default_factory=dict)
 
     @property
     def active(self) -> bool:
-        """Whether protection is on (Windy or Hold)."""
-        return self.state != WindState.CALM
+        """Whether protection is on (Active or Hold)."""
+        return self.state != ProtectionState.CALM
 
     def update(self, now: datetime, readings: dict[str, bool | None]) -> bool:
         """The state after new readings (None: unknown, keep the last)."""
         for entity_id, on in readings.items():
             if on is not None:
                 self.readings[entity_id] = on
-        windy = any(self.readings.get(e, False) for e in readings)
-        if windy:
-            self.state, self.until = WindState.WINDY, None
-        elif self.state == WindState.WINDY:
+        on = any(self.readings.get(e, False) for e in readings)
+        if on:
+            self.state, self.until = ProtectionState.ACTIVE, None
+        elif self.state == ProtectionState.ACTIVE:
             if self.hold_time > timedelta(0):
-                self.state, self.until = WindState.HOLD, now + self.hold_time
+                self.state, self.until = ProtectionState.HOLD, now + self.hold_time
             else:
-                self.state, self.until = WindState.CALM, None
-        elif self.state == WindState.HOLD and self.until and now >= self.until:
-            self.state, self.until = WindState.CALM, None
+                self.state, self.until = ProtectionState.CALM, None
+        elif self.state == ProtectionState.HOLD and self.until and now >= self.until:
+            self.state, self.until = ProtectionState.CALM, None
         return self.active

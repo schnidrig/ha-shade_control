@@ -28,7 +28,8 @@
       "override": { "default": "mdi:hand-back-right-off", "state": { "on": "mdi:hand-back-right" } },
       "shading_season": { "default": "mdi:thermometer-off", "state": { "on": "mdi:thermometer-high" } },
       "hot_season": { "default": "mdi:thermometer", "state": { "on": "mdi:sun-thermometer" } },
-      "wind_protection": { "default": "mdi:weather-windy" }
+      "wind_protection": { "default": "mdi:weather-windy" },
+      "rain_protection": { "default": "mdi:weather-pouring" }
     },
     "button": {
       "resend": { "default": "mdi:send" },

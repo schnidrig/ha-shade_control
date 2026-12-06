@@ -1,8 +1,8 @@
 """The controller: house-wide state and the one send queue for all covers.
 
 ShadeController owns the blinds (blind.py), the shading and hot seasons,
-wind protection, the master switch and the store that keeps modes, last
-commands and overrides across restarts. It listens to every input entity and passes
+wind and rain protection, the master switch and the store that keeps modes,
+last commands and overrides across restarts. It listens to every input entity and passes
 changes on.
 
 CommandQueue sends cover commands one after another, with a configurable
@@ -18,6 +18,7 @@ from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -47,6 +48,8 @@ from .const import (
     CONF_HOT_HYSTERESIS,
     CONF_HOT_SENSOR,
     CONF_HOT_THRESHOLD,
+    CONF_RAIN_HOLD,
+    CONF_RAIN_SENSORS,
     CONF_RULES,
     CONF_SEASON_HYSTERESIS,
     CONF_SEASON_SENSOR,
@@ -59,7 +62,7 @@ from .const import (
     TICK_INTERVAL,
     TILT_SEQUENCE_TIMEOUT,
 )
-from .engine import ShadingSeason, WindProtection
+from .engine import Protection, ShadingSeason
 from .rules import complete
 from .schema import controller_options
 
@@ -74,6 +77,8 @@ MOVING = ("opening", "closing")
 STILL_GRACE = 2.0
 STILL_POLL = 1.0
 STORE_VERSION = 1
+WIND = "wind"
+RAIN = "rain"
 
 
 def state_on(state: State | None) -> bool | None:
@@ -251,8 +256,11 @@ class ShadeController:
             float(self.options[CONF_HOT_HYSTERESIS]),
             active=False,
         )
-        self.wind = WindProtection(
+        self.wind = Protection(
             hold_time=timedelta(minutes=float(self.options[CONF_WIND_HOLD]))
+        )
+        self.rain = Protection(
+            hold_time=timedelta(minutes=float(self.options[CONF_RAIN_HOLD]))
         )
         self.master_on = True
         self.started = False  # Home Assistant has started: decisions run
@@ -263,7 +271,7 @@ class ShadeController:
             hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._unsubs: list[CALLBACK_TYPE] = []
-        self._wind_timer: CALLBACK_TYPE | None = None
+        self._timers: dict[str, CALLBACK_TYPE] = {}  # protection hold times
         self._listeners: list[Callable[[], None]] = []
 
     @property
@@ -285,6 +293,16 @@ class ShadeController:
         """The house-wide wind sensors."""
         return list(self.options.get(CONF_WIND_SENSORS) or [])
 
+    @property
+    def rain_sensors(self) -> list[str]:
+        """The house-wide rain sensors."""
+        return list(self.options.get(CONF_RAIN_SENSORS) or [])
+
+    def _protection(self, key: str) -> tuple[Protection, list[str]]:
+        if key == WIND:
+            return self.wind, self.wind_sensors
+        return self.rain, self.rain_sensors
+
     async def async_start(self) -> None:
         """Create the blinds, read the inputs, start listening and sending."""
         from .blind import Blind  # noqa: PLC0415 (blind.py imports this module)
@@ -299,9 +317,17 @@ class ShadeController:
             await blind.async_setup()
             self.blinds[subentry.subentry_id] = blind
         self._update_season()
-        self._update_wind(dt_util.utcnow())
+        self._update_protection(WIND, dt_util.utcnow())
+        self._update_protection(RAIN, dt_util.utcnow())
         watched = {
-            e for e in (self.season_sensor, self.hot_sensor, *self.wind_sensors) if e
+            e
+            for e in (
+                self.season_sensor,
+                self.hot_sensor,
+                *self.wind_sensors,
+                *self.rain_sensors,
+            )
+            if e
         }
         for blind in self.blinds.values():
             watched |= blind.watched
@@ -327,7 +353,8 @@ class ShadeController:
         """Read the inputs again and decide for every blind."""
         self.started = True
         self._update_season()
-        self._update_wind(dt_util.utcnow())
+        self._update_protection(WIND, dt_util.utcnow())
+        self._update_protection(RAIN, dt_util.utcnow())
         self.notify()
         for blind in self.blinds.values():
             blind.refresh(immediate=True)
@@ -337,9 +364,9 @@ class ShadeController:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
-        if self._wind_timer:
-            self._wind_timer()
-            self._wind_timer = None
+        for timer in self._timers.values():
+            timer()
+        self._timers.clear()
         for blind in self.blinds.values():
             blind.stop()
         await self.queue.stop()
@@ -385,34 +412,40 @@ class ShadeController:
         return (self.season.active, self.hot.active) != before
 
     @callback
-    def _update_wind(self, now: datetime) -> tuple[bool, bool]:
-        """Read the wind sensors. Returns (changed, cleared)."""
-        before = self.wind.active
-        self.wind.update(
-            now, {e: state_on(self.hass.states.get(e)) for e in self.wind_sensors}
-        )
-        if self._wind_timer:
-            self._wind_timer()
-            self._wind_timer = None
-        if self.wind.until is not None:
-            self._wind_timer = async_track_point_in_utc_time(
-                self.hass, self._on_wind_timer, self.wind.until
+    def _update_protection(self, key: str, now: datetime) -> tuple[bool, bool]:
+        """Read the wind or rain sensors. Returns (changed, cleared): changed
+        is any change of state, Active to Hold included."""
+        protection, sensors = self._protection(key)
+        before = protection.active
+        state = protection.state
+        protection.update(now, {e: state_on(self.hass.states.get(e)) for e in sensors})
+        if timer := self._timers.pop(key, None):
+            timer()
+        if protection.until is not None:
+            self._timers[key] = async_track_point_in_utc_time(
+                self.hass, partial(self._on_protection_timer, key), protection.until
             )
-        return self.wind.active != before, before and not self.wind.active
+        return protection.state != state, before and not protection.active
 
     @callback
-    def _on_wind_timer(self, now: datetime) -> None:
-        self._wind_timer = None
-        self._wind_changed(now)
+    def _on_protection_timer(self, key: str, now: datetime) -> None:
+        self._timers.pop(key, None)
+        self._protection_changed(key, now)
 
     @callback
-    def _wind_changed(self, now: datetime) -> None:
-        changed, cleared = self._update_wind(now)
+    def _protection_changed(self, key: str, now: datetime) -> None:
+        changed, cleared = self._update_protection(key, now)
         if changed:
             self.notify()
-        # Wind clearing re-sends every blind's target (manual blinds hold).
+        # Clearing re-sends the target of every blind it protected (manual
+        # blinds hold).
         for blind in self.blinds.values():
-            if changed or blind.wind is not None:
+            concerned = (
+                changed or blind.wind is not None
+                if key == WIND
+                else changed and blind.rain_protect
+            )
+            if concerned:
                 blind.refresh(force=cleared, immediate=cleared)
 
     @callback
@@ -424,7 +457,9 @@ class ShadeController:
             for blind in self.blinds.values():
                 blind.refresh()
         if entity_id in self.wind_sensors:
-            self._wind_changed(now)
+            self._protection_changed(WIND, now)
+        if entity_id in self.rain_sensors:
+            self._protection_changed(RAIN, now)
         for blind in self.blinds.values():
             if entity_id in blind.watched:
                 blind.on_state(event)

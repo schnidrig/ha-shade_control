@@ -34,7 +34,7 @@ other two.
   counts as new).
 - A command is **always re-sent** when you select a mode (even the same
   one), call `set_mode` or `resend`, press a re-send button, turn the master
-  switch on, or when wind protection clears. One-way covers can't confirm a
+  switch on, or when wind or rain protection clears. One-way covers can't confirm a
   command, so the re-send is the safety net.
 - After a restart, a command is sent only if the target differs from the
   last command before it. shade_control decides only once Home Assistant has

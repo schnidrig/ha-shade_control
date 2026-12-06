@@ -48,6 +48,8 @@ CONF_HOT_THRESHOLD: Final = "hot_threshold"
 CONF_HOT_HYSTERESIS: Final = "hot_hysteresis"
 CONF_WIND_SENSORS: Final = "wind_sensors"
 CONF_WIND_HOLD: Final = "wind_hold"
+CONF_RAIN_SENSORS: Final = "rain_sensors"
+CONF_RAIN_HOLD: Final = "rain_hold"
 CONF_SHADE_DELAY: Final = "shade_delay"
 CONF_OPEN_DELAY: Final = "open_delay"
 CONF_COMMAND_GAP: Final = "command_gap"
@@ -93,6 +95,9 @@ CONF_SHADE_DELAY_ENABLE: Final = "shade_delay_enable"
 CONF_OPEN_DELAY_ENABLE: Final = "open_delay_enable"
 CONF_IGNORE_SEASON: Final = "ignore_season"
 CONF_EXTRA_WIND_SENSORS: Final = "extra_wind_sensors"
+CONF_RAIN_PROTECT: Final = "rain_protect"  # absent: on for awnings only
+CONF_WINDOW_SENSORS: Final = "window_sensors"
+CONF_OCCUPANCY_SENSORS: Final = "occupancy_sensors"
 CONF_RULES_ADDED: Final = "rules_added"
 CONF_RULES_REMOVED: Final = "rules_removed"
 CONF_RULES_CHANGED: Final = "rules_changed"
@@ -139,6 +144,12 @@ BC_HOT: Final = "hot"
 BC_NOT_HOT: Final = "not_hot"
 BC_WIND: Final = "wind"
 BC_NOT_WIND: Final = "not_wind"
+BC_RAIN: Final = "rain"
+BC_NOT_RAIN: Final = "not_rain"
+BC_WINDOW_OPEN: Final = "window_open"
+BC_WINDOW_CLOSED: Final = "window_closed"
+BC_OCCUPIED: Final = "occupied"
+BC_NOT_OCCUPIED: Final = "not_occupied"
 BC_OVERRIDE: Final = "override"
 BC_MASTER_ON: Final = "master_on"
 BC_MASTER_OFF: Final = "master_off"
@@ -151,6 +162,12 @@ BLIND_CONDITIONS: Final = [
     BC_NOT_HOT,
     BC_WIND,
     BC_NOT_WIND,
+    BC_RAIN,
+    BC_NOT_RAIN,
+    BC_WINDOW_OPEN,
+    BC_WINDOW_CLOSED,
+    BC_OCCUPIED,
+    BC_NOT_OCCUPIED,
     BC_OVERRIDE,
     BC_MASTER_ON,
     BC_MASTER_OFF,
@@ -161,6 +178,9 @@ BLIND_CONDITION_PAIRS: Final = [
     (BC_SEASON, BC_NOT_SEASON),
     (BC_HOT, BC_NOT_HOT),
     (BC_WIND, BC_NOT_WIND),
+    (BC_RAIN, BC_NOT_RAIN),
+    (BC_WINDOW_OPEN, BC_WINDOW_CLOSED),
+    (BC_OCCUPIED, BC_NOT_OCCUPIED),
     (BC_MASTER_ON, BC_MASTER_OFF),
 ]
 # Older blind conditions, now the row's modes (converted when read)
@@ -171,6 +191,7 @@ LEGACY_MODE_CONDITIONS: Final = {
 
 # The default list's rows (their ids)
 RULE_WIND: Final = "wind"
+RULE_RAIN: Final = "rain"
 RULE_MASTER: Final = "master_off"
 RULE_OVERRIDE: Final = "override"
 RULE_MODE_MANUAL: Final = "mode_manual"

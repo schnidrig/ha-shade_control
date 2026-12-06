@@ -35,6 +35,9 @@ IN_SUN = "sun"
 IN_SEASON = "season"
 IN_HOT = "hot"
 IN_WIND = "wind"
+IN_RAIN = "rain"
+IN_WINDOW = "window"
+IN_OCCUPIED = "occupied"
 IN_MASTER = "master"
 IN_OVERRIDE = "override"
 IN_MODE = "mode"
@@ -43,11 +46,15 @@ IN_OPEN_DELAY_ENABLE = CONF_OPEN_DELAY_ENABLE
 IN_PROFILE_ANGLE = "profile_angle"
 IN_OPEN_LIMIT = "open_limit"
 
-# On/off inputs (live, on, off); the sun sensor can also be unknown.
+# Inputs that can also be unknown (live, on, off, unknown)
+UNKNOWN_INPUTS = [IN_SUN, IN_WINDOW]
+# On/off inputs (live, on, off)
 SWITCH_INPUTS = [
     IN_SEASON,
     IN_HOT,
     IN_WIND,
+    IN_RAIN,
+    IN_OCCUPIED,
     IN_MASTER,
     IN_OVERRIDE,
     IN_SHADE_DELAY_ENABLE,
@@ -69,8 +76,8 @@ SECTION_ROWS = "rows"
 class TestInputs:
     """What a test sets. An input missing from values is live.
 
-    values: input -> value (bool, None for an unknown sun sensor, a mode,
-    or a number). rows: rule id -> the row's forced result.
+    values: input -> value (bool, None for an unknown sun sensor or window,
+    a mode, or a number). rows: rule id -> the row's forced result.
     """
 
     __test__ = False  # not a pytest test class
@@ -103,9 +110,10 @@ def from_form(user_input: Mapping[str, Any]) -> TestInputs:
     is forced both true and false)."""
     inputs = user_input.get(SECTION_INPUTS) or {}
     values: dict[str, Any] = {}
-    sun = inputs.get(IN_SUN, LIVE)
-    if sun != LIVE:
-        values[IN_SUN] = None if sun == UNKNOWN else sun == ON
+    for key in UNKNOWN_INPUTS:
+        value = inputs.get(key, LIVE)
+        if value != LIVE:
+            values[key] = None if value == UNKNOWN else value == ON
     for key in SWITCH_INPUTS:
         value = inputs.get(key, LIVE)
         if value != LIVE:

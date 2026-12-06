@@ -7,7 +7,11 @@ shade_control. Adapt the names to yours.
 
 1. **Install** shade_control and add your covers (**Add integration > Shade
    Control** adds several at once; awnings are recognised by their device
-   class). Pick the shading season sensor and the wind sensors, if you have them.
+   class). Pick the shading season sensor and the wind and rain sensors, if
+   you have them.
+   - Rain sensors you had among the wind sensors belong in the rain
+     sensors: then only awnings and blinds set to *Protect from rain*
+     retract in rain ([rain protection](wind-and-season.md#rain-protection)).
    - If your blind controller loses commands sent too quickly, raise the
      **pause between commands** (default 2 s).
    - If it reports presses on the physical remotes, those count as
@@ -20,7 +24,11 @@ shade_control. Adapt the names to yours.
    label.
 3. **Time-based automations** (close in the evening, keep closed in the
    morning, close early on hot days) become rows in the
-   [rule list](rules.md). The recipes cover the usual ones: **Configure >
+   [rule list](rules.md). Automations per blind that check a door or
+   window contact, or presence in the room, become one row for every blind:
+   give each blind its [window or occupancy sensors](rules.md#window-and-occupancy)
+   and use the *Door lockout*, *Night cooling* or *Heat, nobody home* recipe.
+   Presence at home goes in the controller's occupancy sensors. The recipes cover the usual ones: **Configure >
    Rule list > Add a row from a recipe**, then put in your entities and
    times.
 4. **Calendars**, one of:

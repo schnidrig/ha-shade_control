@@ -26,18 +26,21 @@ def with_rows(*rows):
 async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
     add_cover(hass, "cover.b")
     hass.states.async_set("sun.sun", "above_horizon", {"elevation": 20})
-    hass.states.async_set("input_boolean.nobody_home", "off")
+    hass.states.async_set("binary_sensor.someone_home", "on")
     rules = with_rows(recipe_row("evening_away"), recipe_row("evening_home"))
-    entry = await setup({"rules": rules}, [blind("cover.b")])
+    entry = await setup(
+        {"rules": rules, "occupancy_sensors": ["binary_sensor.someone_home"]},
+        [blind("cover.b")],
+    )
     covers.clear()
     hass.states.async_set("sun.sun", "below_horizon", {"elevation": -7})
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.b_target").state == "hold"
     assert (
         hass.states.get("sensor.b_target").attributes["rule"]
-        == "7. Evening, someone home"
+        == "8. Evening, someone home"
     )
-    hass.states.async_set("input_boolean.nobody_home", "on")
+    hass.states.async_set("binary_sensor.someone_home", "off")
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
     # A mode chosen by hand wins over the evening rows

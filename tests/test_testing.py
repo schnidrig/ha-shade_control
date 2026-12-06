@@ -104,7 +104,7 @@ async def test_simulate_delays_and_forced_rows(
     # Forcing a row
     result = b.simulate(TestInputs(rows={"mode_manual": True}))
     assert result.target == "hold"
-    assert "(test: true)" in result.trace[3]
+    assert "(test: true)" in result.trace[4]
     # Unchanged: the command is shown but not sent
     result = b.simulate(TestInputs())
     assert result.command == "set_cover_position (position 30)"
