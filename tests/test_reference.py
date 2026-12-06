@@ -310,3 +310,39 @@ async def test_shade_unknown_holds(hass: HomeAssistant, covers, setup) -> None:
     blind_of(entry, "cover.b").resend()
     await wait_idle(hass, entry)
     assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_any_row_can_use_the_blind_delays_and_ignore_season(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    """Blind delays and "ignore shading season" aren't tied to the sun row."""
+    add_cover(hass, "cover.b", state="open", current_position=100)
+    hass.states.async_set("binary_sensor.season", "off")
+    hass.states.async_set("input_boolean.warm", "off")
+    rules = [
+        {
+            "id": "warm",
+            "name": "In season: closed",
+            "blind_conditions": ["season"],
+            "conditions": [
+                {"condition": "state", "entity_id": "input_boolean.warm", "state": "on"}
+            ],
+            "target": "closed",
+            "blind_delays": True,
+        },
+        {"id": "rest", "name": "Otherwise hold", "target": "hold"},
+    ]
+    entry = await setup(
+        {"season_sensor": "binary_sensor.season", "shade_delay": 5, "rules": rules},
+        [blind("cover.b", ignore_season=True)],
+    )
+    covers.clear()
+    hass.states.async_set("input_boolean.warm", "on")
+    await wait_idle(hass, entry)
+    # Out of season, but this blind ignores it: the row waits the shade delay
+    assert covers.simple() == []
+    assert blind_of(entry, "cover.b").pending_until() is not None
+    freezer.tick(timedelta(minutes=5, seconds=1))
+    async_fire_time_changed(hass)
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]

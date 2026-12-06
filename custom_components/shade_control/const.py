@@ -23,7 +23,7 @@ TARGET_CLOSED: Final = "closed"
 TARGET_SHADE: Final = "shade"
 TARGET_PROTECTED: Final = "protected"
 TARGET_HOLD: Final = "hold"
-# Only for the built-in row "mode is open / closed / shade": the mode's target
+# The blind's mode as the target (when it's open, closed or shade)
 TARGET_MODE: Final = "mode"
 TARGETS: Final = [
     TARGET_OPEN,
@@ -32,6 +32,8 @@ TARGETS: Final = [
     TARGET_PROTECTED,
     TARGET_HOLD,
 ]
+# What a rule row can ask for
+RULE_TARGETS: Final = [*TARGETS, TARGET_MODE]
 
 # Kinds of cover
 KIND_BLIND: Final = "blind"
@@ -112,7 +114,7 @@ CONF_LIFT_INTERVAL: Final = "lift_interval"
 # Rule fields
 RULE_ID: Final = "id"
 RULE_NAME: Final = "name"
-RULE_BUILTIN: Final = "builtin"
+RULE_BLIND_DELAYS: Final = "blind_delays"  # wait/keep = the blind's delays
 RULE_CONDITIONS: Final = "conditions"
 RULE_BLIND_CONDITIONS: Final = "blind_conditions"
 RULE_TARGET: Final = "target"
@@ -145,7 +147,7 @@ BLIND_CONDITIONS: Final = [
     BC_MASTER_OFF,
 ]
 
-# Built-in rows (their ids)
+# The default list's rows (their ids)
 RULE_WIND: Final = "wind"
 RULE_MASTER: Final = "master_off"
 RULE_OVERRIDE: Final = "override"

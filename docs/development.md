@@ -16,7 +16,7 @@ uv venv && uv pip install -r requirements_dev.txt
 | File | What |
 |---|---|
 | `engine.py` | Rule state machine, highest wins, shading season, wind protection (pure) |
-| `rules.py` | Built-in rows, recipes, merging the controller's list with a blind's differences (pure) |
+| `rules.py` | The default list, recipes, merging the controller's list with a blind's differences (pure) |
 | `shading.py` | Cut-off tilt, calibration, open-limit conversion, lift follower (pure) |
 | `override.py` | Own-command log, override end conditions (pure) |
 | `schema.py` | Defaults, the rule schema, settings merging |

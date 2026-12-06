@@ -75,7 +75,8 @@ stateDiagram-v2
 
 ## The default list
 
-Works with zero edits:
+Works with zero edits. Its rows are ordinary rows: every field can be
+changed, and any row can be moved or deleted, wind protection included.
 
 | # | When | → | Timing |
 |---|---|---|---|
@@ -85,7 +86,7 @@ Works with zero edits:
 | 4 | Mode is manual | hold | |
 | 5 | Mode is open / closed / shade | that mode | |
 | … | *your rows* | | |
-| 6 | Shade sensor on and in shading season | shade | wait: shade delay (only while the blind's shade-delay enable); keep: open delay (only while its open-delay enable) |
+| 6 | Shade sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
 | 7 | always | open | |
 
 - Wind protection is above the master switch, so it acts even with
@@ -93,13 +94,20 @@ Works with zero edits:
 - Modes set by hand (rows 4–5) are above your rows, so a mode chosen on the
   dashboard isn't overruled by an evening or calendar row.
 - New rows go just above the sun row unless you choose another place.
-- Built-in rows can be moved and (except wind protection) deleted, but their
-  conditions are fixed. Their names can be changed.
-- *Ignore shading season* on a blind is its sun row without the season condition.
-- The sun row's delays come from the controller (default: shade 0 min, open
-  15 min), [overridable per blind](shade-actions.md#controller-defaults). Its "only while" sensors are the blind's
-  *Shade delay only while …* and *Open delay only while …* (unknown counts
-  as on; none: always).
+- Delete wind protection or move it below the master switch and it no longer
+  protects in every situation: the list does what it says.
+- An empty list stays empty: no blind is commanded. The default list is
+  only used until the list is first edited.
+- **The blind's delays** (a row option, on in the sun row): the row waits
+  the blind's shade delay and keeps for its open delay, instead of its own
+  wait and keep. The delays come from the controller (default: shade 0 min,
+  open 15 min), [overridable per blind](shade-actions.md#controller-defaults).
+  Their "only while" sensors are the blind's *Shade delay only while …* and
+  *Open delay only while …* (unknown counts as on; none: always).
+- *Ignore shading season* on a blind: for that blind, *In shading season*
+  is always true and *Outside shading season* never, in every row.
+- Target *the mode*: the blind's mode when it's open, closed or shade (used
+  by row 5).
 
 ## Recipes
 
@@ -178,16 +186,22 @@ calendar per group.
 
 **Configure > Rule list**: add a row (empty or from a recipe), edit, move up
 or down, delete, or edit the whole list as YAML. The forms show the list and,
-with the current states, which row wins for each blind. That already counts
-changes you haven't saved yet (then without the waits: it shows where each
-blind is heading). Changes are kept until **Save and close** in the main
-menu.
+with the sensors and entities as they are now, which row wins and which
+target each blind gets. That already counts changes you haven't saved yet
+(then without the waits: it shows where each blind is heading). Changes are
+kept until **Save and close** in the main menu.
+
+Home Assistant's dialogs have no back button. Instead, every dialog that
+picks a row has a **← Back** choice, and the row and YAML forms have **Go
+back without changes**: tick it and submit to return to the menu.
 
 The YAML form takes a list of rows:
 
 ```yaml
 - id: wind
-  builtin: wind
+  name: Wind protection
+  blind_conditions: [wind]
+  target: protected
 - id: eve1
   name: Evening, nobody home
   conditions:
@@ -211,25 +225,55 @@ The YAML form takes a list of rows:
   shade_action: {shade_action: tilt, shade_position: 0, shade_tilt: 40}
 ```
 
-Fields: `id`, `name`, `builtin` (built-in rows only), `blind_conditions` (`shade`,
-`not_shade`, `season`, `not_season`, `wind`, `override`, `mode_manual`,
-`mode_set`, `master_off`), `conditions`, `target`, `wait`, `wait_while`,
-`keep`, `keep_while` (minutes and conditions), `shade_action`. Rows without
-an id get one. Wind protection is always kept.
+Fields: `id`, `name`, `blind_conditions` (`shade`, `not_shade`, `season`,
+`not_season`, `wind`, `override`, `mode_manual`, `mode_set`, `master_off`),
+`conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
+`mode`), `wait`, `wait_while`, `keep`, `keep_while` (minutes and
+conditions), `blind_delays` (true: wait and keep are the blind's delays),
+`shade_action`. Rows without an id get one. The list is stored as written.
 
 ## Per-blind differences
 
-In a blind's settings, under *Rule differences*:
+A blind uses the controller's list with its own differences. They're the
+last step of a blind's settings, **Rules of this blind**: the blind's list,
+which row wins for it right now, and a menu:
 
-- **Rows to leave out**: rows of the controller's list this blind doesn't use.
-- **Extra rows** (YAML, same format): rows only for this blind. `after:
-  <rule id>` sets where each goes (`after: ""` = at the top); without it, just
-  above the sun row.
-- **Changed rows** (YAML): `<rule id>: {fields}` for rows that differ on
-  this blind (e.g. a later wake-up time). Built-in rows: only the name.
+- **Edit a row**: a row of the controller's list becomes this blind's **own
+  version** (marked so in the list). Later changes to that row on the
+  controller don't apply to this blind.
+- **Use the controller's row again**: removes the own version; the
+  controller's row applies again, with its later changes.
+- **Add a row for this blind only** (marked *this blind only*), placed where
+  you choose; **Edit a row** can place it elsewhere, **Delete a row of this
+  blind** removes it.
+- **Leave out rows / use them again**: rows of the controller's list this
+  blind doesn't use.
+- **Back to the shade action** and **Back to the basics**: change earlier
+  steps; what you entered, rule differences included, is kept.
+- **Edit the differences as YAML**:
+  - *Rows to leave out*.
+  - *Extra rows*: rows in the list format above. `after: <rule id>` sets
+    where each goes (`after: ""` = at the top); without it, just above the
+    sun row.
+  - *Changed rows*: `<rule id>: {fields}`. Only the fields given are the
+    blind's own; the others follow the controller's row. (An own version
+    from the dialog has every field.)
 
-Differences refer to rule ids, so they survive reordering the controller's
-list.
+Differences refer to a row's **id** (`wind`, `sun`, `default`, … for the
+default rows, a random id like `b7885a57` for added ones), not its number.
+The numbers in the forms are only labels. When the controller's list
+changes:
+
+| On the controller | The blind's differences |
+|---|---|
+| Rows moved | Stay with their rows. |
+| A field of a row changed | The blind gets the new value, unless it has its own version of the row (or, in YAML, its own value for that field). |
+| A row deleted | Leaving it out and changes to it no longer apply. |
+| The row an extra row goes after deleted | The extra row goes to the default place (above the sun row, else above *Otherwise open*, else at the end). |
+| A row deleted and added again | It's a new row with a new id: the old differences don't apply. In the YAML form, keep the old `id` and they do. |
+
+**Rules of this blind** lists differences that refer to rows the
+controller's list no longer has. Saving the blind removes them.
 
 ## Why did my blind do that?
 

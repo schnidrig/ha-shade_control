@@ -132,10 +132,12 @@
       "rule_form": {
         "title": "Row",
         "data": {
+          "go_back": "Go back without changes",
           "name": "Name",
           "blind_conditions": "Blind conditions",
           "conditions": "Conditions",
           "target": "Target",
+          "blind_delays": "Wait and keep: the blind's shade and open delay",
           "wait": "Wait before (minutes)",
           "wait_while": "Wait only while",
           "keep": "Keep after (minutes)",
@@ -143,9 +145,11 @@
           "after": "Insert"
         },
         "data_description": {
-          "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below."
+          "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
+          "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+          "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
         },
-        "description": "When (blind conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\n{preview}\n\n{error}",
+        "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Own shade action",
@@ -180,14 +184,18 @@
         "data": {
           "rule": "Row"
         },
-        "description": "Wind protection can't be deleted.\n\n{rules}"
+        "description": "{rules}"
       },
       "rule_yaml": {
         "title": "Rule list as YAML",
         "data": {
+          "go_back": "Go back without changes",
           "rules_yaml": "Rule list"
         },
-        "description": "Each row: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while. Built-in rows keep their condition.\n\n{error}"
+        "description": "Each row: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while, blind_delays, shade_action. An empty list stays empty.\n\n{error}",
+        "data_description": {
+          "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept."
+        }
       },
       "add_blinds": {
         "title": "Add blinds",
@@ -231,7 +239,7 @@
             "shade_delay_enable": "Shade delay only while …",
             "open_delay": "Open delay",
             "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season (on: shading always enabled)",
+            "ignore_season": "Ignore shading season",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
@@ -240,22 +248,9 @@
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
             "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
+            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
           },
-          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override.\n\n{error}",
-          "sections": {
-            "rules": {
-              "name": "Rule differences",
-              "data": {
-                "rules_removed": "Rows to leave out",
-                "rules_added": "Extra rows (YAML)",
-                "rules_changed": "Changed rows (YAML: rule id → fields)"
-              },
-              "data_description": {
-                "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
-              }
-            }
-          }
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
         },
         "reconfigure": {
           "title": "Edit blind",
@@ -267,7 +262,7 @@
             "shade_delay_enable": "Shade delay only while …",
             "open_delay": "Open delay",
             "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season (on: shading always enabled)",
+            "ignore_season": "Ignore shading season",
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
@@ -276,22 +271,32 @@
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
             "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "This blind shades whenever its shade sensor is on, in any season."
+            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
           },
-          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override.\n\n{error}",
-          "sections": {
-            "rules": {
-              "name": "Rule differences",
-              "data": {
-                "rules_removed": "Rows to leave out",
-                "rules_added": "Extra rows (YAML)",
-                "rules_changed": "Changed rows (YAML: rule id → fields)"
-              },
-              "data_description": {
-                "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
-              }
-            }
-          }
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
+        },
+        "basics": {
+          "title": "Blind",
+          "data": {
+            "cover": "Cover",
+            "kind": "Kind",
+            "shade_sensor": "Shade sensor",
+            "shade_delay": "Shade delay",
+            "shade_delay_enable": "Shade delay only while …",
+            "open_delay": "Open delay",
+            "open_delay_enable": "Open delay only while …",
+            "ignore_season": "Ignore shading season",
+            "extra_wind_sensors": "Extra wind sensors"
+          },
+          "data_description": {
+            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
+            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
+          },
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
         },
         "shade": {
           "title": "Shade action and manual override",
@@ -374,11 +379,115 @@
               }
             }
           }
+        },
+        "rules": {
+          "title": "Rules of this blind",
+          "description": "The controller's rule list with this blind's differences, read top to bottom.\n\n{stale}\n\n{rules}\n\n{preview}",
+          "menu_options": {
+            "save": "Save",
+            "rule_pick_edit": "Edit a row",
+            "rule_add": "Add a row for this blind only",
+            "rule_leave_out": "Leave out rows / use them again",
+            "rule_reset": "Use the controller's row again",
+            "rule_delete": "Delete a row of this blind",
+            "rule_yaml": "Edit the differences as YAML",
+            "shade": "Back to the shade action",
+            "basics": "Back to the basics"
+          }
+        },
+        "rule_pick_edit": {
+          "title": "Edit a row",
+          "description": "Editing one of the controller's rows makes it this blind's own version: later changes to that row on the controller don't apply to this blind (until you use the controller's row again).\n\n{rules}",
+          "data": {
+            "rule": "Row"
+          }
+        },
+        "rule_form": {
+          "title": "Row",
+          "data": {
+            "go_back": "Go back without changes",
+            "name": "Name",
+            "blind_conditions": "Blind conditions",
+            "conditions": "Conditions",
+            "target": "Target",
+            "blind_delays": "Wait and keep: the blind's shade and open delay",
+            "wait": "Wait before (minutes)",
+            "wait_while": "Wait only while",
+            "keep": "Keep after (minutes)",
+            "keep_while": "Keep only while",
+            "after": "Insert"
+          },
+          "data_description": {
+            "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
+            "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+            "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+          },
+          "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
+          "sections": {
+            "shade_action_section": {
+              "name": "Own shade action",
+              "data": {
+                "own_shade_action": "Use its own shade action",
+                "shade_action": "Shade action (blinds)",
+                "shade_position": "Lift position",
+                "shade_tilt": "Tilt position",
+                "tilt_mode": "Tilt",
+                "lift_mode": "Lift",
+                "awning_action": "Shade action (awnings)",
+                "awning_position": "Awning position"
+              },
+              "data_description": {
+                "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
+                "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
+                "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+              }
+            }
+          }
+        },
+        "rule_leave_out": {
+          "title": "Leave out rows",
+          "description": "{rules}",
+          "data": {
+            "go_back": "Go back without changes",
+            "rules_removed": "Rows this blind leaves out"
+          },
+          "data_description": {
+            "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept."
+          }
+        },
+        "rule_reset": {
+          "title": "Use the controller's row again",
+          "description": "This blind's own version of the row is removed: the controller's row applies again, with its later changes.\n\n{rules}",
+          "data": {
+            "rule": "Row"
+          }
+        },
+        "rule_delete": {
+          "title": "Delete a row of this blind",
+          "description": "{rules}",
+          "data": {
+            "rule": "Row"
+          }
+        },
+        "rule_yaml": {
+          "title": "Rule differences as YAML",
+          "description": "{error}",
+          "data": {
+            "go_back": "Go back without changes",
+            "rules_removed": "Rows to leave out",
+            "rules_added": "Extra rows (YAML)",
+            "rules_changed": "Changed rows (YAML: rule id → fields)"
+          },
+          "data_description": {
+            "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
+            "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
+          }
         }
       },
       "error": {
         "already_configured": "This cover is already a blind.",
-        "invalid_blind": "The settings aren't valid: {error}"
+        "invalid_blind": "The settings aren't valid: {error}",
+        "invalid_rule": "The rule isn't valid: {error}"
       },
       "abort": {
         "reconfigure_successful": "The blind was updated."
@@ -517,7 +626,8 @@
         "closed": "Closed",
         "shade": "Shade",
         "protected": "Protected",
-        "hold": "Hold (send nothing)"
+        "hold": "Hold (send nothing)",
+        "mode": "The mode (open, closed or shade)"
       }
     },
     "recipe": {
@@ -531,7 +641,8 @@
         "away_hot": "Away and hot → closed",
         "door_lockout": "Door lockout → hold",
         "glare": "Glare → shade",
-        "tilt_by_time": "Tilt by time → shade with tilt 40 %"
+        "tilt_by_time": "Tilt by time → shade with tilt 40 %",
+        "__back__": "← Back"
       }
     },
     "direction": {
@@ -567,11 +678,35 @@
     },
     "preview": {
       "options": {
-        "saved": "With the current states:",
-        "unsaved": "With the current states and your unsaved changes (waits not counted):",
+        "saved": "With the sensors and entities as they are now, your blinds get these targets:",
+        "unsaved": "With the sensors and entities as they are now and your unsaved changes, your blinds would get these targets (waits not counted):",
+        "blind_saved": "With the sensors and entities as they are now, this blind gets:",
+        "blind_unsaved": "With the sensors and entities as they are now and your unsaved changes, this blind would get (waits not counted):",
         "rule": "rule {number} ({name})",
+        "rule_changed": "rule {number} ({name}, changed for this blind)",
+        "own_rule": "this blind's own row ({name})",
         "no_rule": "no rule",
         "no_blinds": "(no blinds running)"
+      }
+    },
+    "stale_rules": {
+      "options": {
+        "intro": "**Differences for rows the controller's list no longer has.** They don't apply and are removed when you save:",
+        "removed": "Leave out row {id}",
+        "changed": "Changes to row {id}",
+        "after": "Extra row {name}: placed after row {id}, now in the default place"
+      }
+    },
+    "blind_rules": {
+      "options": {
+        "own": " (own version)",
+        "extra": " (this blind only)",
+        "left_out": "Left out: {names}"
+      }
+    },
+    "navigation": {
+      "options": {
+        "back": "← Back"
       }
     }
   },

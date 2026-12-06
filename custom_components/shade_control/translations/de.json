@@ -132,10 +132,12 @@
       "rule_form": {
         "title": "Zeile",
         "data": {
+          "go_back": "Ohne Änderungen zurück",
           "name": "Name",
           "blind_conditions": "Store-Bedingungen",
           "conditions": "Bedingungen",
           "target": "Ziel",
+          "blind_delays": "Warten und Halten: Verzögerungen des Stores",
           "wait": "Warten vorher (Minuten)",
           "wait_while": "Warten nur während",
           "keep": "Halten danach (Minuten)",
@@ -143,9 +145,11 @@
           "after": "Einfügen"
         },
         "data_description": {
-          "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten."
+          "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
+          "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+          "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
         },
-        "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\n{preview}\n\n{error}",
+        "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Eigene Beschattungsaktion",
@@ -180,14 +184,18 @@
         "data": {
           "rule": "Zeile"
         },
-        "description": "Der Windschutz lässt sich nicht löschen.\n\n{rules}"
+        "description": "{rules}"
       },
       "rule_yaml": {
         "title": "Regelliste als YAML",
         "data": {
+          "go_back": "Ohne Änderungen zurück",
           "rules_yaml": "Regelliste"
         },
-        "description": "Jede Zeile: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while. Eingebaute Zeilen behalten ihre Bedingung.\n\n{error}"
+        "description": "Jede Zeile: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while, blind_delays, shade_action. Eine leere Liste bleibt leer.\n\n{error}",
+        "data_description": {
+          "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen."
+        }
       },
       "add_blinds": {
         "title": "Storen hinzufügen",
@@ -231,7 +239,7 @@
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay": "Verzögerung beim Öffnen",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren (ein: Beschattung immer aktiv)",
+            "ignore_season": "Beschattungssaison ignorieren",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
@@ -240,22 +248,9 @@
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
             "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
+            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung.\n\n{error}",
-          "sections": {
-            "rules": {
-              "name": "Abweichungen der Regeln",
-              "data": {
-                "rules_removed": "Weggelassene Zeilen",
-                "rules_added": "Zusätzliche Zeilen (YAML)",
-                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
-              },
-              "data_description": {
-                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
-              }
-            }
-          }
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
         },
         "reconfigure": {
           "title": "Store bearbeiten",
@@ -267,7 +262,7 @@
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay": "Verzögerung beim Öffnen",
             "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren (ein: Beschattung immer aktiv)",
+            "ignore_season": "Beschattungssaison ignorieren",
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
@@ -276,22 +271,32 @@
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
             "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Der Store beschattet, sobald sein Beschattungssensor ein ist, in jeder Jahreszeit."
+            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung.\n\n{error}",
-          "sections": {
-            "rules": {
-              "name": "Abweichungen der Regeln",
-              "data": {
-                "rules_removed": "Weggelassene Zeilen",
-                "rules_added": "Zusätzliche Zeilen (YAML)",
-                "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
-              },
-              "data_description": {
-                "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
-              }
-            }
-          }
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
+        },
+        "basics": {
+          "title": "Store",
+          "data": {
+            "cover": "Store",
+            "kind": "Art",
+            "shade_sensor": "Beschattungssensor",
+            "shade_delay": "Verzögerung beim Beschatten",
+            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+            "open_delay": "Verzögerung beim Öffnen",
+            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
+            "ignore_season": "Beschattungssaison ignorieren",
+            "extra_wind_sensors": "Zusätzliche Windsensoren"
+          },
+          "data_description": {
+            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
+            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
+          },
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
         },
         "shade": {
           "title": "Beschattungsaktion und manuelle Bedienung",
@@ -374,11 +379,115 @@
               }
             }
           }
+        },
+        "rules": {
+          "title": "Regeln dieses Stores",
+          "description": "Die Regelliste der Steuerung mit den Abweichungen dieses Stores, von oben nach unten gelesen.\n\n{stale}\n\n{rules}\n\n{preview}",
+          "menu_options": {
+            "save": "Speichern",
+            "rule_pick_edit": "Zeile bearbeiten",
+            "rule_add": "Zeile nur für diesen Store hinzufügen",
+            "rule_leave_out": "Zeilen weglassen / wieder verwenden",
+            "rule_reset": "Wieder die Zeile der Steuerung verwenden",
+            "rule_delete": "Zeile dieses Stores löschen",
+            "rule_yaml": "Abweichungen als YAML bearbeiten",
+            "shade": "Zurück zur Beschattungsaktion",
+            "basics": "Zurück zu den Grundeinstellungen"
+          }
+        },
+        "rule_pick_edit": {
+          "title": "Zeile bearbeiten",
+          "description": "Wird eine Zeile der Steuerung bearbeitet, wird sie zur eigenen Fassung dieses Stores: spätere Änderungen an dieser Zeile der Steuerung gelten für diesen Store nicht (bis wieder die Zeile der Steuerung verwendet wird).\n\n{rules}",
+          "data": {
+            "rule": "Zeile"
+          }
+        },
+        "rule_form": {
+          "title": "Zeile",
+          "data": {
+            "go_back": "Ohne Änderungen zurück",
+            "name": "Name",
+            "blind_conditions": "Store-Bedingungen",
+            "conditions": "Bedingungen",
+            "target": "Ziel",
+            "blind_delays": "Warten und Halten: Verzögerungen des Stores",
+            "wait": "Warten vorher (Minuten)",
+            "wait_while": "Warten nur während",
+            "keep": "Halten danach (Minuten)",
+            "keep_while": "Halten nur während",
+            "after": "Einfügen"
+          },
+          "data_description": {
+            "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
+            "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+            "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+          },
+          "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
+          "sections": {
+            "shade_action_section": {
+              "name": "Eigene Beschattungsaktion",
+              "data": {
+                "own_shade_action": "Eigene Beschattungsaktion",
+                "shade_action": "Beschattungsaktion (Storen)",
+                "shade_position": "Position",
+                "shade_tilt": "Lamellenwinkel",
+                "tilt_mode": "Lamellen",
+                "lift_mode": "Höhe",
+                "awning_action": "Beschattungsaktion (Markisen)",
+                "awning_position": "Position der Markise"
+              },
+              "data_description": {
+                "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
+                "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
+                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+              }
+            }
+          }
+        },
+        "rule_leave_out": {
+          "title": "Zeilen weglassen",
+          "description": "{rules}",
+          "data": {
+            "go_back": "Ohne Änderungen zurück",
+            "rules_removed": "Zeilen, die dieser Store weglässt"
+          },
+          "data_description": {
+            "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen."
+          }
+        },
+        "rule_reset": {
+          "title": "Wieder die Zeile der Steuerung verwenden",
+          "description": "Die eigene Fassung dieses Stores wird entfernt: die Zeile der Steuerung gilt wieder, mit ihren späteren Änderungen.\n\n{rules}",
+          "data": {
+            "rule": "Zeile"
+          }
+        },
+        "rule_delete": {
+          "title": "Zeile dieses Stores löschen",
+          "description": "{rules}",
+          "data": {
+            "rule": "Zeile"
+          }
+        },
+        "rule_yaml": {
+          "title": "Abweichungen der Regeln als YAML",
+          "description": "{error}",
+          "data": {
+            "go_back": "Ohne Änderungen zurück",
+            "rules_removed": "Weggelassene Zeilen",
+            "rules_added": "Zusätzliche Zeilen (YAML)",
+            "rules_changed": "Geänderte Zeilen (YAML: Regel-ID → Felder)"
+          },
+          "data_description": {
+            "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
+            "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+          }
         }
       },
       "error": {
         "already_configured": "Dieser Store ist schon eingerichtet.",
-        "invalid_blind": "Die Einstellungen sind ungültig: {error}"
+        "invalid_blind": "Die Einstellungen sind ungültig: {error}",
+        "invalid_rule": "Die Regel ist ungültig: {error}"
       },
       "abort": {
         "reconfigure_successful": "Der Store wurde aktualisiert."
@@ -517,7 +626,8 @@
         "closed": "Geschlossen",
         "shade": "Beschatten",
         "protected": "Geschützt",
-        "hold": "Halten (nichts senden)"
+        "hold": "Halten (nichts senden)",
+        "mode": "Der Modus (öffnen, schliessen oder beschatten)"
       }
     },
     "recipe": {
@@ -531,7 +641,8 @@
         "away_hot": "Abwesend und heiss → geschlossen",
         "door_lockout": "Türsperre → halten",
         "glare": "Blendung → beschatten",
-        "tilt_by_time": "Lamellen nach Uhrzeit → beschatten mit 40 %"
+        "tilt_by_time": "Lamellen nach Uhrzeit → beschatten mit 40 %",
+        "__back__": "← Zurück"
       }
     },
     "direction": {
@@ -567,11 +678,35 @@
     },
     "preview": {
       "options": {
-        "saved": "Mit den aktuellen Zuständen:",
-        "unsaved": "Mit den aktuellen Zuständen und den ungespeicherten Änderungen (ohne Wartezeiten):",
+        "saved": "Mit den Sensoren und Entitäten, wie sie gerade sind, erhalten die Storen diese Ziele:",
+        "unsaved": "Mit den Sensoren und Entitäten, wie sie gerade sind, und den ungespeicherten Änderungen erhielten die Storen diese Ziele (ohne Wartezeiten):",
+        "blind_saved": "Mit den Sensoren und Entitäten, wie sie gerade sind, erhält dieser Store:",
+        "blind_unsaved": "Mit den Sensoren und Entitäten, wie sie gerade sind, und den ungespeicherten Änderungen erhielte dieser Store (ohne Wartezeiten):",
         "rule": "Regel {number} ({name})",
+        "rule_changed": "Regel {number} ({name}, für diesen Store geändert)",
+        "own_rule": "eigene Zeile dieses Stores ({name})",
         "no_rule": "keine Regel",
         "no_blinds": "(keine Storen in Betrieb)"
+      }
+    },
+    "stale_rules": {
+      "options": {
+        "intro": "**Unterschiede für Zeilen, die die Liste der Steuerung nicht mehr hat.** Sie gelten nicht und werden beim Speichern entfernt:",
+        "removed": "Zeile {id} weglassen",
+        "changed": "Änderungen an Zeile {id}",
+        "after": "Zusätzliche Zeile {name}: nach Zeile {id} eingefügt, jetzt am Standardplatz"
+      }
+    },
+    "blind_rules": {
+      "options": {
+        "own": " (eigene Fassung)",
+        "extra": " (nur dieser Store)",
+        "left_out": "Weggelassen: {names}"
+      }
+    },
+    "navigation": {
+      "options": {
+        "back": "← Zurück"
       }
     }
   },

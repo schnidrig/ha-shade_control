@@ -45,6 +45,7 @@ from .const import (
     BC_OVERRIDE,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_IGNORE_SEASON,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -75,12 +76,12 @@ from .const import (
     MODE_MANUAL,
     MODES,
     RULE_BLIND_CONDITIONS,
+    RULE_BLIND_DELAYS,
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
     RULE_NAME,
-    RULE_SUN,
     RULE_WAIT,
     RULE_WAIT_WHILE,
     TARGET_CLOSED,
@@ -101,7 +102,7 @@ from .engine import (
     next_deadline,
 )
 from .override import CoverSnapshot, OverrideTracker, OwnCommand, cause_of, changed
-from .rules import blind_rules, builtin
+from .rules import blind_rules
 from .schema import ShadeAction, blind_settings, shade_action
 from .shading import (
     LiftFollower,
@@ -331,10 +332,13 @@ class Blind:
             case "not_shade":
                 shade = self.shade_input()
                 return None if shade is None else not shade
+            # A blind that ignores the shading season is always in it
             case "season":
-                return self.season_input()
+                return self.settings.get(CONF_IGNORE_SEASON) or self.season_input()
             case "not_season":
-                return not self.season_input()
+                return not (
+                    self.settings.get(CONF_IGNORE_SEASON) or self.season_input()
+                )
         return False  # pragma: no cover
 
     def _check(self, checker: Checker | None) -> bool:
@@ -365,7 +369,7 @@ class Blind:
 
     def _input(self, i: int, cond: bool | None) -> RuleInput:
         rule = self.rules[i]
-        if builtin(rule) == RULE_SUN:
+        if rule.get(RULE_BLIND_DELAYS):
             return RuleInput(
                 cond,
                 wait=_minutes(self.settings[CONF_SHADE_DELAY]),
@@ -435,12 +439,18 @@ class Blind:
         self._notify()
 
     async def async_preview(
-        self, controller_rules: Sequence[Mapping[str, Any]]
+        self,
+        controller_rules: Sequence[Mapping[str, Any]],
+        differences: Mapping[str, Any] | None = None,
     ) -> tuple[Decision, str]:
         """Which rule would win with the current states if the controller's
-        list were `controller_rules` (the options flow's unsaved list), and
-        the target. Waits and keeps aren't counted; nothing is sent."""
-        rules = blind_rules(controller_rules, self.settings)
+        list were `controller_rules` (the options flow's unsaved list) and the
+        blind's rule differences `differences` (the blind form's unsaved ones),
+        and the target. Waits and keeps aren't counted; nothing is sent."""
+        rules = blind_rules(
+            controller_rules,
+            self.settings if differences is None else differences,
+        )
         checkers = [
             await self._compile(rule.get(RULE_CONDITIONS), "", set(), log=False)
             for rule in rules
@@ -454,7 +464,7 @@ class Blind:
         return decision, self._resolve(decision.target)
 
     def _resolve(self, target: str) -> str:
-        """The built-in "mode is open, closed or shade" row asks for the mode."""
+        """A row with target "mode" asks for the mode."""
         return self.mode if target == TARGET_MODE else target
 
     def _act(

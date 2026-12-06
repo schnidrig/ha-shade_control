@@ -1,21 +1,21 @@
-"""The rule list: built-in rows, blind conditions, recipes, and merging the
+"""The rule list: the default list, blind conditions, recipes, and merging the
 controller's list with a blind's differences.
 
 A rule is a plain dict (stored in the config entry):
 
     id          stable id; per-blind differences refer to it
     name        shown in the trace and the options flow
-    builtin     the id of a built-in row (its condition is fixed)
     blind_conditions  checked on each blind's own sensors and state
                 (const.BLIND_CONDITIONS), ANDed
     conditions  Home Assistant conditions (the automation editor's), ANDed
-    target      open / closed / shade / protected / hold (mode: built-in)
+    target      open / closed / shade / protected / hold / mode
     shade_action optional: the row's own shade action (see schema.py)
     wait, wait_while  minutes before it applies, only while these conditions
     keep, keep_while  minutes it keeps applying after its condition ends
+    blind_delays  wait and keep are the blind's shade and open delay (with
+                their enable sensors) instead of wait/keep
 
-The built-in sun row takes its timing from the blind (shade delay, open
-delay and their enable sensors) instead of wait/keep.
+Every row, the default ones included, can be changed, moved and deleted.
 """
 
 from __future__ import annotations
@@ -33,13 +33,12 @@ from .const import (
     BC_SEASON,
     BC_SHADE,
     BC_WIND,
-    CONF_IGNORE_SEASON,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
-    RULE_BUILTIN,
+    RULE_BLIND_DELAYS,
     RULE_CONDITIONS,
     RULE_DEFAULT,
     RULE_ID,
@@ -74,70 +73,54 @@ CHANGEABLE = (
     RULE_WAIT_WHILE,
     RULE_KEEP,
     RULE_KEEP_WHILE,
+    RULE_BLIND_DELAYS,
 )
 
 
-def _builtin(
+def _default(
     rule_id: str, name: str, blind_conditions: list[str], target: str
 ) -> dict[str, Any]:
     return {
         RULE_ID: rule_id,
         RULE_NAME: name,
-        RULE_BUILTIN: rule_id,
         RULE_BLIND_CONDITIONS: blind_conditions,
         RULE_CONDITIONS: [],
         RULE_TARGET: target,
     }
 
 
-BUILTIN_RULES: dict[str, dict[str, Any]] = {
-    r[RULE_ID]: r
-    for r in (
-        _builtin(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
-        _builtin(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
-        _builtin(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
-        _builtin(RULE_MODE_MANUAL, "Mode is manual", [BC_MODE_MANUAL], TARGET_HOLD),
-        _builtin(
-            RULE_MODE_SET, "Mode is open, closed or shade", [BC_MODE_SET], TARGET_MODE
-        ),
-        _builtin(RULE_SUN, "Sun", [BC_SHADE, BC_SEASON], TARGET_SHADE),
-        _builtin(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
-    )
-}
-DEFAULT_ORDER = [
-    RULE_WIND,
-    RULE_MASTER,
-    RULE_OVERRIDE,
-    RULE_MODE_MANUAL,
-    RULE_MODE_SET,
-    RULE_SUN,
-    RULE_DEFAULT,
+DEFAULT_RULES: list[dict[str, Any]] = [
+    _default(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
+    _default(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
+    _default(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
+    _default(RULE_MODE_MANUAL, "Mode is manual", [BC_MODE_MANUAL], TARGET_HOLD),
+    _default(
+        RULE_MODE_SET, "Mode is open, closed or shade", [BC_MODE_SET], TARGET_MODE
+    ),
+    {
+        **_default(RULE_SUN, "Sun", [BC_SHADE, BC_SEASON], TARGET_SHADE),
+        RULE_BLIND_DELAYS: True,
+    },
+    _default(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
 ]
-# Built-in rows that can't be removed
-REQUIRED = {RULE_WIND}
-# Where user rows go by default: just above the sun row
+# Where new rows go by default: just above the sun row
 USER_ROWS_BEFORE = RULE_SUN
 
 
 def default_rules() -> list[dict[str, Any]]:
     """The default list: works with zero edits."""
-    return [copy.deepcopy(BUILTIN_RULES[i]) for i in DEFAULT_ORDER]
+    return copy.deepcopy(DEFAULT_RULES)
 
 
 def new_rule_id() -> str:
-    """A stable id for a user row."""
+    """A stable id for a new row."""
     return uuid.uuid4().hex[:8]
 
 
-def builtin(rule: Mapping[str, Any]) -> str | None:
-    """The built-in id of a row, or None for a user row."""
-    return rule.get(RULE_BUILTIN)
-
-
 def complete(rules: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
-    """A stored controller list, with built-in rows refreshed from the code
-    (their fixed parts) and wind protection always present."""
-    if not rules:
+    """A stored controller list, normalised; None (never edited) is the
+    default list. An empty list stays empty."""
+    if rules is None:
         return default_rules()
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -146,15 +129,7 @@ def complete(rules: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
         if not rule_id or rule_id in seen:
             continue
         seen.add(rule_id)
-        if (b := builtin(rule)) in BUILTIN_RULES:
-            fixed = copy.deepcopy(BUILTIN_RULES[b])
-            # A built-in row keeps its fixed condition; its name may change.
-            fixed[RULE_NAME] = rule.get(RULE_NAME) or fixed[RULE_NAME]
-            result.append(fixed)
-        else:
-            result.append(_user_row(rule))
-    if RULE_WIND not in seen:
-        result.insert(0, copy.deepcopy(BUILTIN_RULES[RULE_WIND]))
+        result.append(_user_row(rule))
     return result
 
 
@@ -174,6 +149,8 @@ def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
             row[key] = list(rule[key])
     if rule.get("shade_action"):
         row["shade_action"] = dict(rule["shade_action"])
+    if rule.get(RULE_BLIND_DELAYS):
+        row[RULE_BLIND_DELAYS] = True
     return row
 
 
@@ -181,7 +158,7 @@ def insert_index(rules: Sequence[Mapping[str, Any]], after: str | None) -> int:
     """Where a row inserted "after" a rule id goes.
 
     No anchor (or a missing one): just above the sun row, else above the
-    final "otherwise open", else at the end.
+    "otherwise open" row, else at the end.
     """
     ids = [r[RULE_ID] for r in rules]
     if after == "":  # explicitly at the top
@@ -201,9 +178,9 @@ def blind_rules(
 
     Differences refer to rule ids, so they survive reordering on the
     controller: removed rows, changed fields, extra rows inserted after a
-    rule id, and "ignore shading season" (the sun row without the season).
+    rule id.
     """
-    removed = set(blind.get(CONF_RULES_REMOVED) or []) - REQUIRED
+    removed = set(blind.get(CONF_RULES_REMOVED) or [])
     changed: Mapping[str, Mapping[str, Any]] = blind.get(CONF_RULES_CHANGED) or {}
     rules = [
         copy.deepcopy(dict(r))
@@ -213,18 +190,9 @@ def blind_rules(
     for rule in rules:
         if (change := changed.get(rule[RULE_ID])) is None:
             continue
-        fields = (RULE_NAME,) if builtin(rule) else CHANGEABLE
-        if builtin(rule) == RULE_SUN:
-            fields = (RULE_NAME, RULE_CONDITIONS, "shade_action")
-        for key in fields:
+        for key in CHANGEABLE:
             if key in change:
                 rule[key] = copy.deepcopy(change[key])
-    if blind.get(CONF_IGNORE_SEASON):
-        for rule in rules:
-            if builtin(rule) == RULE_SUN:
-                rule[RULE_BLIND_CONDITIONS] = [
-                    s for s in rule[RULE_BLIND_CONDITIONS] if s != BC_SEASON
-                ]
     for extra in blind.get(CONF_RULES_ADDED) or []:
         if not extra.get(RULE_ID) or extra[RULE_ID] in {r[RULE_ID] for r in rules}:
             continue

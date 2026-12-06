@@ -26,7 +26,14 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
   re-send (HA skips unchanged selects).
 - Shade sensor unknown → hold. Season or wind sensor unknown → keep the last
   state. Delay enables unknown → on.
-- Wind protection acts in every mode and with the master switch off; when it
+- Every rule row is an ordinary row: the default rows (wind protection
+  included) can be changed in every field, moved and deleted, on the
+  controller and per blind. No row is re-added, no field restored; an empty
+  list stays empty (only a never-edited list is the default list). Row
+  options instead of special rows: `blind_delays`, target `mode`. Don't add
+  restrictions "for the user's own good".
+- With the default list, wind protection acts in every mode and with the
+  master switch off (the master switch blocks every target but `protected`); when it
   clears, `manual` blinds stay, all others are re-sent.
 - Awnings: `open` and `closed` both retract; only `shade` extends.
 - Modes set by hand rank above time, presence and calendar rows.

@@ -110,24 +110,24 @@ from .const import (
     LIFT_OPEN_LIMIT,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
+    RULE_BLIND_DELAYS,
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
     RULE_NAME,
     RULE_TARGET,
+    RULE_TARGETS,
     RULE_WAIT,
     RULE_WAIT_WHILE,
-    RULE_WIND,
     SUBENTRY_BLIND,
-    TARGETS,
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
 from .rules import (
+    CHANGEABLE,
     RECIPES,
-    REQUIRED,
-    builtin,
+    blind_rules,
     complete,
     insert_index,
     move,
@@ -493,14 +493,28 @@ def _rule_label(index: int, rule: Mapping[str, Any]) -> str:
 
 
 def _rules_text(rules: list[dict[str, Any]]) -> str:
-    return "\n".join(f"- {_rule_label(i, r)}" for i, r in enumerate(rules))
+    """The rules as one Markdown numbered list ("- 3. …" would be a bullet
+    holding a list of its own, which the frontend numbers 1)."""
+    return "\n".join(_rule_label(i, r) for i, r in enumerate(rules))
 
 
 # The preview's texts (selector.preview in translations/; English fallback)
 PREVIEW_TEXTS = {
-    "saved": "With the current states:",
-    "unsaved": "With the current states and your unsaved changes (waits not counted):",
+    "saved": (
+        "With the sensors and entities as they are now, your blinds get these targets:"
+    ),
+    "unsaved": (
+        "With the sensors and entities as they are now and your unsaved "
+        "changes, your blinds would get these targets (waits not counted):"
+    ),
+    "blind_saved": "With the sensors and entities as they are now, this blind gets:",
+    "blind_unsaved": (
+        "With the sensors and entities as they are now and your unsaved "
+        "changes, this blind would get (waits not counted):"
+    ),
     "rule": "rule {number} ({name})",
+    "rule_changed": "rule {number} ({name}, changed for this blind)",
+    "own_rule": "this blind's own row ({name})",
     "no_rule": "no rule",
     "no_blinds": "(no blinds running)",
 }
@@ -511,7 +525,9 @@ async def _preview(
 ) -> str:
     """Which rule wins for each blind with the current states. For the
     saved list that's what the blinds decided; for an unsaved one (the
-    options flow's draft) it's worked out without waits."""
+    options flow's draft) it's worked out without waits. Rows are numbered
+    as in the controller's list shown above; a blind's own rows and rows it
+    changed are marked."""
     texts = await translation.async_get_translations(
         hass, hass.config.language, "selector", [DOMAIN]
     )
@@ -530,18 +546,133 @@ async def _preview(
     saved = complete(controller_options(entry.options).get(CONF_RULES))
     unsaved = complete(rules) != saved
     lines = [text("unsaved" if unsaved else "saved")]
+    numbers = {r[RULE_ID]: i + 1 for i, r in enumerate(complete(rules))}
     for blind in blinds.values():
         if unsaved:
             decision, target = await blind.async_preview(rules)
         else:
             decision, target = blind.decision, blind.target
-        if decision.rule is not None and decision.index is not None:
-            name = decision.rule.get(RULE_NAME) or decision.rule[RULE_ID]
-            rule = text("rule").format(number=decision.index + 1, name=name)
+        if decision.rule is not None:
+            rule_id = decision.rule[RULE_ID]
+            name = decision.rule.get(RULE_NAME) or rule_id
+            changed = blind.settings.get(CONF_RULES_CHANGED) or {}
+            if rule_id not in numbers:
+                rule = text("own_rule").format(name=name)
+            else:
+                key = "rule_changed" if rule_id in changed else "rule"
+                rule = text(key).format(number=numbers[rule_id], name=name)
         else:
             rule = text("no_rule")
         lines.append(f"- {blind.name}: {rule} → {target_name(target)}")
     return "\n".join(lines)
+
+
+# The texts about stale rule differences (selector.stale_rules in
+# translations/; English fallback)
+STALE_TEXTS = {
+    "intro": (
+        "**Differences for rows the controller's list no longer has.** "
+        "They don't apply and are removed when you save:"
+    ),
+    "removed": "Leave out row {id}",
+    "changed": "Changes to row {id}",
+    "after": "Extra row {name}: placed after row {id}, now in the default place",
+}
+
+
+def _without_stale(
+    data: Mapping[str, Any], controller_ids: set[str]
+) -> tuple[dict[str, Any], list[tuple[str, dict[str, str]]]]:
+    """A blind's rule differences without those for rows the controller's
+    list no longer has, and what was dropped: (kind, text values)."""
+    result = dict(data)
+    stale: list[tuple[str, dict[str, str]]] = []
+    # Typed input may not be valid yet: only well-formed parts are looked at
+    if isinstance(data.get(CONF_RULES_REMOVED), list):
+        removed = list(data[CONF_RULES_REMOVED])
+        stale += [("removed", {"id": r}) for r in removed if r not in controller_ids]
+        result[CONF_RULES_REMOVED] = [r for r in removed if r in controller_ids]
+    if isinstance(data.get(CONF_RULES_CHANGED), dict):
+        changed = dict(data[CONF_RULES_CHANGED])
+        stale += [("changed", {"id": r}) for r in changed if r not in controller_ids]
+        result[CONF_RULES_CHANGED] = {
+            r: f for r, f in changed.items() if r in controller_ids
+        }
+    if isinstance(data.get(CONF_RULES_ADDED), list) and all(
+        isinstance(row, dict) for row in data[CONF_RULES_ADDED]
+    ):
+        added = [dict(row) for row in data[CONF_RULES_ADDED]]
+        anchors = controller_ids | {row.get(RULE_ID) for row in added}
+        for row in added:
+            after = row.get(RULE_AFTER)
+            if after and after not in anchors:
+                name = row.get(RULE_NAME) or row.get(RULE_ID) or ""
+                stale.append(("after", {"id": after, "name": name}))
+                del row[RULE_AFTER]
+        result[CONF_RULES_ADDED] = added
+    return {k: v for k, v in result.items() if v}, stale
+
+
+async def _stale_text(
+    hass: HomeAssistant, stale: list[tuple[str, dict[str, str]]]
+) -> str:
+    """The stale differences as a Markdown list ("" if there are none)."""
+    if not stale:
+        return ""
+    texts = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+
+    def text(key: str) -> str:
+        return texts.get(
+            f"component.{DOMAIN}.selector.stale_rules.options.{key}", STALE_TEXTS[key]
+        )
+
+    lines = [text("intro")]
+    lines += [f"- {text(kind).format(**values)}" for kind, values in stale]
+    return "\n".join(lines)
+
+
+# The marks in a blind's rule list (selector.blind_rules in translations/;
+# English fallback)
+BLIND_RULE_TEXTS = {
+    "own": " (own version)",
+    "extra": " (this blind only)",
+    "left_out": "Left out: {names}",
+}
+
+
+def _own_version(rule: Mapping[str, Any]) -> dict[str, Any]:
+    """A blind's own version of a controller row: every field, so later
+    changes to the controller's row don't apply."""
+    version: dict[str, Any] = {key: rule.get(key) for key in CHANGEABLE}
+    for key in (
+        RULE_BLIND_CONDITIONS,
+        RULE_CONDITIONS,
+        RULE_WAIT_WHILE,
+        RULE_KEEP_WHILE,
+    ):
+        version[key] = list(version[key] or [])
+    version[RULE_BLIND_DELAYS] = bool(version[RULE_BLIND_DELAYS])
+    return version
+
+
+# Going back: a choice in pick dialogs, a checkbox in forms (HA's dialogs
+# have no back button)
+BACK = "__back__"
+CONF_GO_BACK = "go_back"
+GO_BACK_FIELD = {vol.Required(CONF_GO_BACK, default=False): BOOL}
+
+
+async def _with_back(
+    hass: HomeAssistant, options: list[tuple[str, str]]
+) -> selector.SelectSelector:
+    """A pick list with "← Back" as its last choice."""
+    texts = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    label = texts.get(f"component.{DOMAIN}.selector.navigation.options.back", "← Back")
+    return _labelled([*options, (BACK, label)])
 
 
 # --- forms -----------------------------------------------------------------
@@ -800,17 +931,18 @@ def _rule_schema(
     rules: list[dict[str, Any]],
     *,
     new: bool,
-    is_builtin: bool,
+    place: bool | None = None,
 ) -> vol.Schema:
-    if is_builtin:
-        return vol.Schema({_req(RULE_NAME, values, ""): TEXT})
+    """The row form; place: ask where it goes (default: for a new row)."""
     fields: dict[vol.Marker, Any] = {
+        **GO_BACK_FIELD,
         _req(RULE_NAME, values, ""): TEXT,
         _opt(RULE_BLIND_CONDITIONS, values): _select(
             BLIND_CONDITIONS, "blind_condition", multiple=True
         ),
         _opt(RULE_CONDITIONS, values): CONDITIONS,
-        _req(RULE_TARGET, values, "hold"): _select(TARGETS, "target"),
+        _req(RULE_TARGET, values, "hold"): _select(RULE_TARGETS, "target"),
+        _req(RULE_BLIND_DELAYS, values, False): BOOL,
         _opt(RULE_WAIT, values): MINUTES,
         _opt(RULE_WAIT_WHILE, values): CONDITIONS,
         _opt(RULE_KEEP, values): MINUTES,
@@ -826,7 +958,7 @@ def _rule_schema(
         ),
         {"collapsed": not action},
     )
-    if new:
+    if new if place is None else place:
         options = [("", "At the top")] + [
             (r[RULE_ID], f"After {_rule_label(i, r)}") for i, r in enumerate(rules)
         ]
@@ -855,6 +987,8 @@ async def _rule_from_input(
     for key in (RULE_WAIT_WHILE, RULE_KEEP_WHILE):
         if user_input.get(key):
             rule[key] = await _validate_conditions(hass, user_input[key])
+    if user_input.get(RULE_BLIND_DELAYS):
+        rule[RULE_BLIND_DELAYS] = True
     action = dict(user_input.get("shade_action_section") or {})
     if action.pop(CONF_OWN_SHADE_ACTION, False):
         rule["shade_action"] = SHADE_ACTION_SCHEMA(action)
@@ -1085,12 +1219,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
             ],
         )
 
-    def _rule_options(self, removable: bool = False) -> list[tuple[str, str]]:
-        return [
-            (r[RULE_ID], _rule_label(i, r))
-            for i, r in enumerate(self.rules)
-            if not removable or r[RULE_ID] not in REQUIRED
-        ]
+    def _rule_options(self) -> list[tuple[str, str]]:
+        return [(r[RULE_ID], _rule_label(i, r)) for i, r in enumerate(self.rules)]
 
     async def _placeholders(self) -> dict[str, str]:
         return {
@@ -1111,6 +1241,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
         """Add a row from a recipe, then adapt it."""
         if user_input is not None:
             recipe = user_input[CONF_RECIPE]
+            if recipe == BACK:
+                return await self.async_step_rules()
             texts = await translation.async_get_translations(
                 self.hass, self.hass.config.language, "selector", [DOMAIN]
             )
@@ -1127,7 +1259,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="rule_recipe",
             data_schema=vol.Schema(
-                {vol.Required(CONF_RECIPE): _select(list(RECIPES), "recipe")}
+                {vol.Required(CONF_RECIPE): _select([*RECIPES, BACK], "recipe")}
             ),
         )
 
@@ -1136,13 +1268,19 @@ class ShadeControlOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Choose a row to edit."""
         if user_input is not None:
+            if user_input[CONF_RULE] == BACK:
+                return await self.async_step_rules()
             self._rule_id = user_input[CONF_RULE]
             self._draft = next(r for r in self.rules if r[RULE_ID] == self._rule_id)
             return await self.async_step_rule_form()
         return self.async_show_form(
             step_id="rule_pick_edit",
             data_schema=vol.Schema(
-                {vol.Required(CONF_RULE): _labelled(self._rule_options())}
+                {
+                    vol.Required(CONF_RULE): await _with_back(
+                        self.hass, self._rule_options()
+                    )
+                }
             ),
             description_placeholders=await self._placeholders(),
         )
@@ -1153,14 +1291,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
         """Edit one row: when (blind conditions and conditions) → target, timing."""
         errors: dict[str, str] = {}
         error = ""
-        is_builtin = builtin(self._draft) is not None
         new = self._rule_id is None
+        if user_input is not None and user_input.get(CONF_GO_BACK):
+            return await self.async_step_rules()
         if user_input is not None:
-            if is_builtin:
-                for rule in self.rules:
-                    if rule[RULE_ID] == self._rule_id:
-                        rule[RULE_NAME] = user_input.get(RULE_NAME) or rule[RULE_NAME]
-                return await self.async_step_rules()
             try:
                 rule = await _rule_from_input(self.hass, user_input, self._draft)
             except vol.Invalid as err:
@@ -1181,9 +1315,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 return await self.async_step_rules()
         return self.async_show_form(
             step_id="rule_form",
-            data_schema=_rule_schema(
-                self._draft, self.rules, new=new, is_builtin=is_builtin
-            ),
+            data_schema=_rule_schema(self._draft, self.rules, new=new),
             errors=errors,
             description_placeholders={**await self._placeholders(), "error": error},
         )
@@ -1192,6 +1324,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Move a row up or down."""
+        if user_input is not None and user_input[CONF_RULE] == BACK:
+            return await self.async_step_rules()
         if user_input is not None:
             step = -1 if user_input[CONF_DIRECTION] == "up" else 1
             self.options[CONF_RULES] = move(self.rules, user_input[CONF_RULE], step)
@@ -1200,7 +1334,9 @@ class ShadeControlOptionsFlow(OptionsFlow):
             step_id="rule_move",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_RULE): _labelled(self._rule_options()),
+                    vol.Required(CONF_RULE): await _with_back(
+                        self.hass, self._rule_options()
+                    ),
                     vol.Required(CONF_DIRECTION, default="up"): _select(
                         ["up", "down"], "direction"
                     ),
@@ -1212,18 +1348,22 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_rule_delete(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Delete a row (wind protection can't be deleted)."""
+        """Delete a row."""
+        if user_input is not None and user_input[CONF_RULE] == BACK:
+            return await self.async_step_rules()
         if user_input is not None:
             self.options[CONF_RULES] = [
-                r
-                for r in self.rules
-                if r[RULE_ID] != user_input[CONF_RULE] or r[RULE_ID] in REQUIRED
+                r for r in self.rules if r[RULE_ID] != user_input[CONF_RULE]
             ]
             return await self.async_step_rules()
         return self.async_show_form(
             step_id="rule_delete",
             data_schema=vol.Schema(
-                {vol.Required(CONF_RULE): _labelled(self._rule_options(removable=True))}
+                {
+                    vol.Required(CONF_RULE): await _with_back(
+                        self.hass, self._rule_options()
+                    )
+                }
             ),
             description_placeholders=await self._placeholders(),
         )
@@ -1234,6 +1374,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
         """Edit the whole list as YAML."""
         errors: dict[str, str] = {}
         error = ""
+        if user_input is not None and user_input.get(CONF_GO_BACK):
+            return await self.async_step_rules()
         if user_input is not None:
             try:
                 rules = await validate_rules(self.hass, user_input.get(CONF_YAML) or [])
@@ -1246,7 +1388,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="rule_yaml",
             data_schema=vol.Schema(
-                {vol.Required(CONF_YAML, default=copy.deepcopy(self.rules)): YAML}
+                {
+                    **GO_BACK_FIELD,
+                    vol.Required(CONF_YAML, default=copy.deepcopy(self.rules)): YAML,
+                }
             ),
             errors=errors,
             description_placeholders={"error": error},
@@ -1313,7 +1458,6 @@ def _covers_taken(entry: ConfigEntry) -> set[str]:
 SECTION_BLOCK_SUN = "block_sun"
 SECTION_OPEN_LIMIT = "open_limit"
 SECTION_OVERRIDE = "override"
-SECTION_RULES = "rules"
 BLIND_KEYS = (
     CONF_COVER,
     CONF_KIND,
@@ -1393,6 +1537,10 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         self._subentry: ConfigSubentry | None = None
         self._basics: dict[str, Any] = {}  # BLIND_KEYS and rule differences
         self._own: dict[str, Any] = {}  # overridable settings set for this blind
+        self._diffs: dict[str, Any] = {}  # rule differences (RULE_KEYS)
+        self._stale: list[tuple[str, dict[str, str]]] = []  # dropped differences
+        self._rule_id: str | None = None  # the row being edited (None: new)
+        self._draft: dict[str, Any] = {}
         self._values: dict[str, Any] = {}  # per-blind settings
 
     @property
@@ -1459,53 +1607,43 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             taken = _covers_taken(entry)
             if subentry is not None:
                 taken -= {subentry.data.get(CONF_COVER)}
-            try:
-                rules = await self._rules_from_input(user_input.get(SECTION_RULES))
-            except vol.Invalid as err:
-                errors["base"] = "invalid_blind"
-                error = str(err)
+            if user_input[CONF_COVER] in taken:
+                errors[CONF_COVER] = "already_configured"
             else:
-                if user_input[CONF_COVER] in taken:
-                    errors[CONF_COVER] = "already_configured"
-                else:
-                    self._subentry = subentry
-                    self._basics = {
-                        k: user_input[k]
-                        for k in BLIND_KEYS
-                        if user_input.get(k) not in (None, "", [])
-                    }
-                    self._basics.setdefault(CONF_IGNORE_SEASON, False)
-                    self._basics.update(rules)
-                    for key in (CONF_SHADE_DELAY, CONF_OPEN_DELAY):
-                        if user_input.get(key) is None:
-                            own.pop(key, None)
-                        else:
-                            own[key] = user_input[key]
-                    self._own = own
-                    self._values = {
-                        **BLIND_ONLY_DEFAULTS,
-                        **{
-                            k: v
-                            for k, v in values.items()
-                            if v is not None and k not in OVERRIDABLE_DEFAULTS
-                        },
-                    }
-                    return await self.async_step_shade()
+                self._subentry = subentry
+                self._basics = {
+                    k: user_input[k]
+                    for k in BLIND_KEYS
+                    if user_input.get(k) not in (None, "", [])
+                }
+                self._basics.setdefault(CONF_IGNORE_SEASON, False)
+                ids = {r[RULE_ID] for r in complete(controller.get(CONF_RULES))}
+                stored = {k: values[k] for k in RULE_KEYS if values.get(k)}
+                self._diffs, stale = _without_stale(stored, ids)
+                self._stale += stale
+                for key in (CONF_SHADE_DELAY, CONF_OPEN_DELAY):
+                    if user_input.get(key) is None:
+                        own.pop(key, None)
+                    else:
+                        own[key] = user_input[key]
+                self._own = own
+                self._values = {
+                    **BLIND_ONLY_DEFAULTS,
+                    **{
+                        k: v
+                        for k, v in values.items()
+                        if v is not None and k not in OVERRIDABLE_DEFAULTS
+                    },
+                }
+                return await self.async_step_shade()
             # A delay left empty is missing from the input
             delays = (CONF_SHADE_DELAY, CONF_OPEN_DELAY)
             values = {
                 **{k: v for k, v in values.items() if k not in delays},
                 **user_input,
-                **(user_input.get(SECTION_RULES) or {}),
             }
             own = {k: v for k, v in own.items() if k not in delays}
             own.update({k: user_input[k] for k in delays if k in user_input})
-        rules_values = {k: values.get(k) for k in RULE_KEYS}
-        removable = [
-            (r[RULE_ID], _rule_label(i, r))
-            for i, r in enumerate(complete(controller.get(CONF_RULES)))
-            if r[RULE_ID] != RULE_WIND
-        ]
         schema = vol.Schema(
             {
                 vol.Required(CONF_COVER, default=values.get(CONF_COVER)): COVER,
@@ -1519,18 +1657,6 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
                 _req(CONF_IGNORE_SEASON, values, False): BOOL,
                 _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
-                vol.Required(SECTION_RULES): section(
-                    vol.Schema(
-                        {
-                            _opt(CONF_RULES_REMOVED, rules_values): _labelled(
-                                removable, multiple=True
-                            ),
-                            _opt(CONF_RULES_ADDED, rules_values): YAML,
-                            _opt(CONF_RULES_CHANGED, rules_values): YAML,
-                        }
-                    ),
-                    {"collapsed": True},
-                ),
             }
         )
         return self.async_show_form(
@@ -1598,7 +1724,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 errors["base"] = "invalid_blind"
                 error = str(err)
             else:
-                return self._finish()
+                return await self.async_step_rules()
         return self.async_show_form(
             step_id="values",
             data_schema=schema,
@@ -1670,10 +1796,318 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 self._own[key] = value
         self._values.update(flat)
 
+    # rules: the blind's differences from the controller's list
+
+    @property
+    def _controller_rules(self) -> list[dict[str, Any]]:
+        return complete(self._controller.get(CONF_RULES))
+
+    @property
+    def _rules(self) -> list[dict[str, Any]]:
+        """The blind's list: the controller's with the draft differences."""
+        return blind_rules(self._controller_rules, self._diffs)
+
+    @property
+    def _extra_ids(self) -> set[str]:
+        return {r.get(RULE_ID) for r in self._diffs.get(CONF_RULES_ADDED) or []}
+
+    async def _rule_texts(self) -> dict[str, str]:
+        texts = await translation.async_get_translations(
+            self.hass, self.hass.config.language, "selector", [DOMAIN]
+        )
+        prefix = f"component.{DOMAIN}.selector.blind_rules.options."
+        return {
+            key: texts.get(prefix + key, default)
+            for key, default in BLIND_RULE_TEXTS.items()
+        }
+
+    async def _blind_rule_options(self) -> list[tuple[str, str]]:
+        """The blind's rows, numbered as in its list, own ones marked."""
+        texts = await self._rule_texts()
+        changed = self._diffs.get(CONF_RULES_CHANGED) or {}
+        options = []
+        for i, rule in enumerate(self._rules):
+            label = _rule_label(i, rule)
+            if rule[RULE_ID] in self._extra_ids:
+                label += texts["extra"]
+            elif rule[RULE_ID] in changed:
+                label += texts["own"]
+            options.append((rule[RULE_ID], label))
+        return options
+
+    async def _rule_placeholders(self) -> dict[str, str]:
+        texts = await self._rule_texts()
+        lines = "\n".join(label for _, label in await self._blind_rule_options())
+        removed = set(self._diffs.get(CONF_RULES_REMOVED) or [])
+        if names := [
+            r.get(RULE_NAME) or r[RULE_ID]
+            for r in self._controller_rules
+            if r[RULE_ID] in removed
+        ]:
+            lines += "\n\n" + texts["left_out"].format(names=", ".join(names))
+        return {
+            "stale": await _stale_text(self.hass, self._stale),
+            "rules": lines,
+            "preview": await self._preview(),
+        }
+
+    async def _preview(self) -> str:
+        """Which row wins for this blind and its target, with the draft."""
+        controller = getattr(self._get_entry(), "runtime_data", None)
+        cover = self._basics.get(CONF_COVER)
+        blind = next(
+            (b for b in getattr(controller, "blinds", {}).values() if b.cover == cover),
+            None,
+        )
+        if blind is None:
+            return ""
+        texts = await translation.async_get_translations(
+            self.hass, self.hass.config.language, "selector", [DOMAIN]
+        )
+        prefix = f"component.{DOMAIN}.selector"
+
+        def text(key: str) -> str:
+            return texts.get(f"{prefix}.preview.options.{key}", PREVIEW_TEXTS[key])
+
+        decision, target = await blind.async_preview(
+            self._controller_rules, self._diffs
+        )
+        if decision.rule is not None and decision.index is not None:
+            name = decision.rule.get(RULE_NAME) or decision.rule[RULE_ID]
+            rule = text("rule").format(number=decision.index + 1, name=name)
+        else:
+            rule = text("no_rule")
+        target_name = texts.get(f"{prefix}.target.options.{target}", target)
+        stored = {k: v for k, v in blind.settings.items() if k in RULE_KEYS and v}
+        unsaved = {k: v for k, v in self._diffs.items() if v} != stored
+        heading = text("blind_unsaved" if unsaved else "blind_saved")
+        return f"{heading} {rule} → {target_name}"
+
+    async def async_step_rules(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """The blind's rules: save, or change its differences."""
+        options = ["save", "rule_pick_edit", "rule_add", "rule_leave_out"]
+        if self._diffs.get(CONF_RULES_CHANGED):
+            options.append("rule_reset")
+        if self._diffs.get(CONF_RULES_ADDED):
+            options.append("rule_delete")
+        options += ["rule_yaml", "shade", "basics"]
+        return self.async_show_menu(
+            step_id="rules",
+            menu_options=options,
+            description_placeholders=await self._rule_placeholders(),
+        )
+
+    async def async_step_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Store the blind."""
+        return self._finish()
+
+    async def async_step_basics(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Back to the basics, with everything entered so far."""
+        values = {**self._values, **self._own, **self._diffs, **self._basics}
+        return await self._basics_form("basics", self._subentry, values, user_input)
+
+    async def async_step_rule_pick_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Pick a row to edit."""
+        if user_input is not None and user_input[CONF_RULE] == BACK:
+            return await self.async_step_rules()
+        if user_input is not None:
+            self._rule_id = user_input[CONF_RULE]
+            self._draft = copy.deepcopy(
+                next(r for r in self._rules if r[RULE_ID] == self._rule_id)
+            )
+            return await self.async_step_rule_form()
+        return self.async_show_form(
+            step_id="rule_pick_edit",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_RULE): await _with_back(
+                        self.hass, await self._blind_rule_options()
+                    )
+                }
+            ),
+            description_placeholders=await self._rule_placeholders(),
+        )
+
+    async def async_step_rule_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """A new row for this blind only."""
+        self._rule_id = None
+        self._draft = {}
+        return await self.async_step_rule_form()
+
+    async def async_step_rule_form(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Edit one row. A controller row becomes this blind's own version."""
+        if user_input is not None and user_input.get(CONF_GO_BACK):
+            return await self.async_step_rules()
+        errors: dict[str, str] = {}
+        error = ""
+        new = self._rule_id is None
+        extra = new or self._rule_id in self._extra_ids
+        others = [r for r in self._rules if r[RULE_ID] != self._rule_id]
+        if user_input is not None:
+            try:
+                rule = await _rule_from_input(self.hass, user_input, self._draft)
+            except vol.Invalid as err:
+                errors["base"] = "invalid_rule"
+                error = str(err)
+                self._draft = {**self._draft, **user_input}
+            else:
+                if extra:
+                    rule[RULE_AFTER] = user_input.get(RULE_AFTER, "")
+                    added = [
+                        r
+                        for r in self._diffs.get(CONF_RULES_ADDED) or []
+                        if r.get(RULE_ID) != rule[RULE_ID]
+                    ]
+                    self._diffs[CONF_RULES_ADDED] = [*added, rule]
+                else:
+                    changed = dict(self._diffs.get(CONF_RULES_CHANGED) or {})
+                    changed[rule[RULE_ID]] = _own_version(rule)
+                    self._diffs[CONF_RULES_CHANGED] = changed
+                return await self.async_step_rules()
+        if extra and not new:
+            # Where it goes now: after the row above it in the blind's list
+            ids = [r[RULE_ID] for r in self._rules]
+            index = ids.index(self._rule_id)
+            self._draft[RULE_AFTER] = ids[index - 1] if index > 0 else ""
+        return self.async_show_form(
+            step_id="rule_form",
+            data_schema=_rule_schema(self._draft, others, new=new, place=extra),
+            errors=errors,
+            description_placeholders={
+                **await self._rule_placeholders(),
+                "error": error,
+            },
+        )
+
+    async def async_step_rule_leave_out(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Which of the controller's rows this blind leaves out."""
+        if user_input is not None and user_input.get(CONF_GO_BACK):
+            return await self.async_step_rules()
+        if user_input is not None:
+            self._diffs[CONF_RULES_REMOVED] = list(
+                user_input.get(CONF_RULES_REMOVED) or []
+            )
+            return await self.async_step_rules()
+        rows = [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(self._controller_rules)
+        ]
+        return self.async_show_form(
+            step_id="rule_leave_out",
+            data_schema=vol.Schema(
+                {
+                    **GO_BACK_FIELD,
+                    _opt(CONF_RULES_REMOVED, self._diffs): _labelled(
+                        rows, multiple=True
+                    ),
+                }
+            ),
+            description_placeholders=await self._rule_placeholders(),
+        )
+
+    async def async_step_rule_reset(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Use the controller's row again instead of the blind's own version."""
+        changed = dict(self._diffs.get(CONF_RULES_CHANGED) or {})
+        if user_input is not None and user_input[CONF_RULE] == BACK:
+            return await self.async_step_rules()
+        if user_input is not None:
+            changed.pop(user_input[CONF_RULE], None)
+            self._diffs[CONF_RULES_CHANGED] = changed
+            return await self.async_step_rules()
+        rows = [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(self._controller_rules)
+            if r[RULE_ID] in changed
+        ]
+        return self.async_show_form(
+            step_id="rule_reset",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_RULE): await _with_back(self.hass, rows)}
+            ),
+            description_placeholders=await self._rule_placeholders(),
+        )
+
+    async def async_step_rule_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Delete a row of this blind's own."""
+        added = list(self._diffs.get(CONF_RULES_ADDED) or [])
+        if user_input is not None and user_input[CONF_RULE] == BACK:
+            return await self.async_step_rules()
+        if user_input is not None:
+            self._diffs[CONF_RULES_ADDED] = [
+                r for r in added if r.get(RULE_ID) != user_input[CONF_RULE]
+            ]
+            return await self.async_step_rules()
+        rows = [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(self._rules)
+            if r[RULE_ID] in self._extra_ids
+        ]
+        return self.async_show_form(
+            step_id="rule_delete",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_RULE): await _with_back(self.hass, rows)}
+            ),
+            description_placeholders=await self._rule_placeholders(),
+        )
+
+    async def async_step_rule_yaml(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """The differences as YAML."""
+        errors: dict[str, str] = {}
+        error = ""
+        if user_input is not None and user_input.get(CONF_GO_BACK):
+            return await self.async_step_rules()
+        if user_input is not None:
+            try:
+                self._diffs = await self._rules_from_input(user_input)
+            except vol.Invalid as err:
+                errors["base"] = "invalid_blind"
+                error = str(err)
+            else:
+                return await self.async_step_rules()
+        values = {**self._diffs, **(user_input or {})}
+        rows = [
+            (r[RULE_ID], _rule_label(i, r))
+            for i, r in enumerate(self._controller_rules)
+        ]
+        return self.async_show_form(
+            step_id="rule_yaml",
+            data_schema=vol.Schema(
+                {
+                    **GO_BACK_FIELD,
+                    _opt(CONF_RULES_REMOVED, values): _labelled(rows, multiple=True),
+                    _opt(CONF_RULES_ADDED, values): YAML,
+                    _opt(CONF_RULES_CHANGED, values): YAML,
+                }
+            ),
+            errors=errors,
+            description_placeholders={"error": error},
+        )
+
     def _finish(self) -> SubentryFlowResult:
         """Store the basics, the blind's own settings (everything else follows
         the controller) and the per-blind values."""
         data = dict(self._basics)
+        data.update({k: v for k, v in self._diffs.items() if v})
         data.update(self._own)
         data.update(blind_only_differences(self._values))
         for key in BLIND_OPTIONAL_KEYS:
@@ -1693,7 +2127,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         rules = dict(rules or {})
         data: dict[str, Any] = {}
         if removed := rules.get(CONF_RULES_REMOVED):
-            data[CONF_RULES_REMOVED] = [r for r in removed if r not in REQUIRED]
+            data[CONF_RULES_REMOVED] = list(removed)
         if added := rules.get(CONF_RULES_ADDED):
             data[CONF_RULES_ADDED] = await validate_rules(self.hass, added)
         if changed := rules.get(CONF_RULES_CHANGED):
@@ -1711,4 +2145,5 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                                 f"rule '{rule_id}', {key}: {err}"
                             ) from err
             data[CONF_RULES_CHANGED] = changed
-        return data
+        ids = {r[RULE_ID] for r in complete(self._controller.get(CONF_RULES))}
+        return _without_stale(data, ids)[0]

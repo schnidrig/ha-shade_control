@@ -31,24 +31,26 @@ def test_default_list() -> None:
     assert ids(complete(None)) == DEFAULT
 
 
-def test_complete_refreshes_builtins_and_keeps_wind() -> None:
+def test_complete_keeps_every_row_as_stored() -> None:
+    """Default rows are ordinary rows: changed, wind protection gone, an
+    empty list stays empty."""
     stored = [
         {
             "id": "sun",
-            "builtin": "sun",
             "name": "Sonne",
             "blind_conditions": [],
             "target": "open",
         },
-        {"id": "x", "name": "Mine", "conditions": [], "target": "closed"},
+        {"id": "x", "name": "Mine", "conditions": [], "target": "mode"},
         {"id": "x", "name": "Duplicate"},
     ]
     rules = complete(stored)
-    assert ids(rules) == ["wind", "sun", "x"]
-    # fixed condition restored
-    assert rules[1]["blind_conditions"] == ["shade", "season"]
-    assert rules[1]["target"] == "shade"
-    assert rules[1]["name"] == "Sonne"
+    assert ids(rules) == ["sun", "x"]
+    assert rules[0]["blind_conditions"] == []
+    assert rules[0]["target"] == "open"
+    assert "blind_delays" not in rules[0]
+    assert rules[1]["target"] == "mode"
+    assert complete([]) == []
 
 
 def test_insert_index() -> None:
@@ -64,20 +66,18 @@ def test_insert_index() -> None:
 def test_blind_differences_survive_reordering() -> None:
     controller = default_rules()
     blind = {
-        "rules_removed": ["master_off", "wind"],  # wind can't be removed
+        "rules_removed": ["master_off", "wind"],
         "rules_added": [
-            {"id": "door", "after": "wind", "target": "hold"},
+            {"id": "door", "after": "", "target": "hold"},
             {"id": "eve", "target": "closed"},
         ],
         "rules_changed": {
-            "sun": {"name": "Sonne", "target": "open"},
+            "sun": {"name": "Sonne", "target": "open", "blind_delays": False},
             "default": {"name": "Offen"},
         },
-        "ignore_season": True,
     }
     rules = blind_rules(controller, blind)
     assert ids(rules) == [
-        "wind",
         "door",
         "override",
         "mode_manual",
@@ -87,14 +87,14 @@ def test_blind_differences_survive_reordering() -> None:
         "default",
     ]
     sun = rules[ids(rules).index("sun")]
-    assert sun["blind_conditions"] == ["shade"]
+    assert sun["blind_conditions"] == ["shade", "season"]
     assert sun["name"] == "Sonne"
-    assert sun["target"] == "shade"  # a built-in's target can't change
+    assert sun["target"] == "open"  # every field of every row can change
+    assert sun["blind_delays"] is False
     reordered = move(move(controller, "sun", -1), "sun", -1)
     rules = blind_rules(reordered, blind)
     # An unanchored extra row stays just above the sun row
     assert ids(rules) == [
-        "wind",
         "door",
         "override",
         "eve",
