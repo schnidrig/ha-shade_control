@@ -40,7 +40,7 @@ switch them off.
 | Wind protection, rain protection, master switch, manual override | live, on, off |
 | Occupied | live, on, off |
 | Shade delay only while, open delay only while | live, on, off |
-| Lowest position only while | live, on, off (on: the lowest position applies; only matters for a blind with one) |
+| Lowest position only while, highest position only while | live, on, off (on: the limit applies; only matters for a blind with one) |
 | Mode | live, or a mode (the blind's real mode is kept) |
 | Profile angle, open limit | empty (live), or a value; for blinds, not awnings, with or without the sensors |
 

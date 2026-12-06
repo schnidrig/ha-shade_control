@@ -371,7 +371,8 @@
               "mode": "Modus",
               "profile_angle": "Profilwinkel",
               "open_limit": "Öffnungsgrenze",
-              "lowest_position_while": "Tiefste Position nur solange"
+              "lowest_position_while": "Tiefste Position nur solange",
+              "highest_position_while": "Höchste Position nur solange"
             },
             "data_description": {
               "profile_angle": "Leer: live. Für Lamellen, die die Sonne abblocken. Geht auch bei einem Store ohne Profilwinkel-Sensor.",
@@ -460,18 +461,31 @@
               }
             },
             "room_section": {
-              "name": "Fenster, Anwesenheit und tiefste Position",
+              "name": "Fenster und Anwesenheit",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren",
-                "lowest_position": "Tiefste Position",
-                "lowest_position_while": "Tiefste Position nur solange …"
+                "occupancy_sensors": "Anwesenheitssensoren"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            },
+            "limits_section": {
+              "name": "Positionsgrenzen",
+              "data": {
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …",
+                "highest_position": "Höchste Position",
+                "highest_position_while": "Höchste Position nur solange …",
+                "highest_position_protect": "Höchste Position auch beim Wind- und Regenschutz"
+              },
+              "data_description": {
                 "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
-                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer.",
+                "highest_position": "Der Store fährt nie höher als diese Position (Position des Behangs, 100 = offen), z. B. als Sichtschutz oder weil ganz oben etwas im Weg ist. Öffnen und Beschatten halten hier an, und eine Fahrt darüber per Fernbedienung oder von Hand wird sofort wieder heruntergeschickt, in jedem Modus. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
+                "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
               }
             }
           }
@@ -521,18 +535,31 @@
               }
             },
             "room_section": {
-              "name": "Fenster, Anwesenheit und tiefste Position",
+              "name": "Fenster und Anwesenheit",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren",
-                "lowest_position": "Tiefste Position",
-                "lowest_position_while": "Tiefste Position nur solange …"
+                "occupancy_sensors": "Anwesenheitssensoren"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            },
+            "limits_section": {
+              "name": "Positionsgrenzen",
+              "data": {
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …",
+                "highest_position": "Höchste Position",
+                "highest_position_while": "Höchste Position nur solange …",
+                "highest_position_protect": "Höchste Position auch beim Wind- und Regenschutz"
+              },
+              "data_description": {
                 "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
-                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer.",
+                "highest_position": "Der Store fährt nie höher als diese Position (Position des Behangs, 100 = offen), z. B. als Sichtschutz oder weil ganz oben etwas im Weg ist. Öffnen und Beschatten halten hier an, und eine Fahrt darüber per Fernbedienung oder von Hand wird sofort wieder heruntergeschickt, in jedem Modus. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
+                "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
               }
             }
           }
@@ -582,18 +609,31 @@
               }
             },
             "room_section": {
-              "name": "Fenster, Anwesenheit und tiefste Position",
+              "name": "Fenster und Anwesenheit",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren",
-                "lowest_position": "Tiefste Position",
-                "lowest_position_while": "Tiefste Position nur solange …"
+                "occupancy_sensors": "Anwesenheitssensoren"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            },
+            "limits_section": {
+              "name": "Positionsgrenzen",
+              "data": {
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …",
+                "highest_position": "Höchste Position",
+                "highest_position_while": "Höchste Position nur solange …",
+                "highest_position_protect": "Höchste Position auch beim Wind- und Regenschutz"
+              },
+              "data_description": {
                 "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
-                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer.",
+                "highest_position": "Der Store fährt nie höher als diese Position (Position des Behangs, 100 = offen), z. B. als Sichtschutz oder weil ganz oben etwas im Weg ist. Öffnen und Beschatten halten hier an, und eine Fahrt darüber per Fernbedienung oder von Hand wird sofort wieder heruntergeschickt, in jedem Modus. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
+                "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
               }
             }
           }
@@ -814,7 +854,8 @@
         "already_configured": "Dieser Store ist schon eingerichtet.",
         "invalid_blind": "Die Einstellungen sind ungültig: {error}",
         "invalid_rule": "Die Regel ist ungültig: {error}",
-        "no_position": "Die tiefste Position braucht einen Behang, der eine Position anfahren kann."
+        "no_position": "Die tiefste Position braucht einen Behang, der eine Position anfahren kann.",
+        "limits_order": "Die tiefste Position muss unter der höchsten Position liegen."
       },
       "abort": {
         "reconfigure_successful": "Der Store wurde aktualisiert."
@@ -1101,7 +1142,8 @@
         "command": "Befehl: {command}",
         "command_held": "Befehl: {command}, jetzt nicht gesendet ({reason})",
         "no_command": "Kein Befehl ({reason})",
-        "lowest": "Tiefste Position {position} %: {state}."
+        "lowest": "Tiefste Position {position} %: {state}.",
+        "highest": "Höchste Position {position} %: {state}."
       }
     }
   },

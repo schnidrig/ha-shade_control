@@ -62,6 +62,9 @@ from .const import (
     CONF_COMMAND_GAP,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_HIGHEST_POSITION,
+    CONF_HIGHEST_PROTECT,
+    CONF_HIGHEST_WHILE,
     CONF_HOT_HYSTERESIS,
     CONF_HOT_SENSOR,
     CONF_HOT_THRESHOLD,
@@ -170,6 +173,7 @@ from .testing import (
     F_ROWS_OFF,
     F_ROWS_ON,
     F_SKIP_DELAYS,
+    IN_HIGHEST_WHILE,
     IN_LOWEST_WHILE,
     IN_MODE,
     IN_OCCUPIED,
@@ -1383,6 +1387,7 @@ TEST_TEXTS = {
     "no_rain": " (not for this blind)",
     "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
     "lowest": "Lowest position {position} %: {state}.",
+    "highest": "Highest position {position} %: {state}.",
     "on": "on",
     "off": "off",
     "unknown": "unknown",
@@ -1479,12 +1484,16 @@ async def _test_live(hass: HomeAssistant, blind: Any) -> str:
         override=onoff(real["override"]),
         mode=mode,
     )
-    lowest = blind.settings.get(CONF_LOWEST_POSITION)
-    if lowest not in (None, "") and blind.kind != KIND_AWNING:
-        live += " " + text("lowest").format(
-            position=f"{float(lowest):g}",
-            state=onoff(real[IN_LOWEST_WHILE] is not False),
-        )
+    for name, key, input_key in (
+        ("lowest", CONF_LOWEST_POSITION, IN_LOWEST_WHILE),
+        ("highest", CONF_HIGHEST_POSITION, IN_HIGHEST_WHILE),
+    ):
+        value = blind.settings.get(key)
+        if value not in (None, "") and blind.kind != KIND_AWNING:
+            live += " " + text(name).format(
+                position=f"{float(value):g}",
+                state=onoff(real[input_key] is not False),
+            )
     profile = blind.settings.get(CONF_PROFILE_SENSOR)
     limit = blind.settings.get(CONF_OPEN_LIMIT_SENSOR)
     if profile or limit:
@@ -2064,7 +2073,11 @@ BLIND_KEYS = (
     CONF_OCCUPANCY_SENSORS,
     CONF_LOWEST_POSITION,
     CONF_LOWEST_WHILE,
+    CONF_HIGHEST_POSITION,
+    CONF_HIGHEST_WHILE,
+    CONF_HIGHEST_PROTECT,
 )
+LIMIT_KEYS = BLIND_KEYS[-5:]
 # Optional per-blind values without a default: empty removes them
 BLIND_OPTIONAL_KEYS = (
     CONF_PROFILE_SENSOR,
@@ -2207,15 +2220,21 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             if subentry is not None:
                 taken -= {subentry.data.get(CONF_COVER)}
             if user_input.get(CONF_KIND) == KIND_AWNING:
-                # Awnings extend above the window: no lowest position
-                user_input.pop(CONF_LOWEST_POSITION, None)
-                user_input.pop(CONF_LOWEST_WHILE, None)
+                # Awnings: no position limits
+                for key in LIMIT_KEYS:
+                    user_input.pop(key, None)
+            lowest = user_input.get(CONF_LOWEST_POSITION)
+            highest = user_input.get(CONF_HIGHEST_POSITION)
+            if highest is None or not user_input.get(CONF_HIGHEST_PROTECT):
+                user_input.pop(CONF_HIGHEST_PROTECT, None)
             if user_input[CONF_COVER] in taken:
                 errors[CONF_COVER] = "already_configured"
-            elif user_input.get(CONF_LOWEST_POSITION) is not None and not _supports(
+            elif (lowest is not None or highest is not None) and not _supports(
                 self.hass, user_input[CONF_COVER], CoverEntityFeature.SET_POSITION
             ):
                 errors["base"] = "no_position"
+            elif lowest is not None and highest is not None and lowest >= highest:
+                errors["base"] = "limits_order"
             else:
                 self._subentry = subentry
                 self._basics = {
@@ -2292,10 +2311,24 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                         {
                             _opt(CONF_WINDOW_SENSORS, values): BINARIES,
                             _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
-                            _opt(CONF_LOWEST_POSITION, values): _number(1, 99, 1, "%"),
-                            _opt(CONF_LOWEST_WHILE, values): BINARY,
                         }
                     )
+                ),
+                vol.Required("limits_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_LOWEST_POSITION, values): _number(1, 99, 1, "%"),
+                            _opt(CONF_LOWEST_WHILE, values): BINARY,
+                            _opt(CONF_HIGHEST_POSITION, values): _number(1, 99, 1, "%"),
+                            _opt(CONF_HIGHEST_WHILE, values): BINARY,
+                            _req(CONF_HIGHEST_PROTECT, values, False): BOOL,
+                        }
+                    ),
+                    {
+                        "collapsed": not any(
+                            values.get(k) not in (None, "", False) for k in LIMIT_KEYS
+                        )
+                    },
                 ),
             }
         )

@@ -16,7 +16,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from .const import CONF_LOWEST_WHILE, CONF_OPEN_DELAY_ENABLE, CONF_SHADE_DELAY_ENABLE
+from .const import (
+    CONF_HIGHEST_WHILE,
+    CONF_LOWEST_WHILE,
+    CONF_OPEN_DELAY_ENABLE,
+    CONF_SHADE_DELAY_ENABLE,
+)
 
 if TYPE_CHECKING:
     from .controller import Command
@@ -44,6 +49,7 @@ IN_MODE = "mode"
 IN_SHADE_DELAY_ENABLE = CONF_SHADE_DELAY_ENABLE
 IN_OPEN_DELAY_ENABLE = CONF_OPEN_DELAY_ENABLE
 IN_LOWEST_WHILE = CONF_LOWEST_WHILE
+IN_HIGHEST_WHILE = CONF_HIGHEST_WHILE
 IN_PROFILE_ANGLE = "profile_angle"
 IN_OPEN_LIMIT = "open_limit"
 
@@ -61,6 +67,7 @@ SWITCH_INPUTS = [
     IN_SHADE_DELAY_ENABLE,
     IN_OPEN_DELAY_ENABLE,
     IN_LOWEST_WHILE,
+    IN_HIGHEST_WHILE,
 ]
 NUMBER_INPUTS = [IN_PROFILE_ANGLE, IN_OPEN_LIMIT]
 

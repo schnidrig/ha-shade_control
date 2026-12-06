@@ -46,10 +46,12 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
   works the same way (row 2), but only for blinds with *Protect from rain*
   (default: awnings only); for the others *Rain protection on* is false.
 - Awnings: `open` and `closed` both retract; only `shade` extends.
-- Lowest position (blinds only): a hard limit applied after the rules, in
-  the command itself; never `close_cover` for such a blind (closed, Close
-  and a favourite become the limit). Moves below it by anyone else are sent
-  back up at once, in every mode. "Only while" entity unknown → on.
+- Position limits (blinds only): hard limits applied after the rules, in
+  the command itself. Lowest: never `close_cover` (closed, Close and a
+  favourite become the limit). Highest: never `open_cover`; protection
+  ignores it unless *also during protection* is on (a limit that protects
+  the blind). Moves outside them by anyone else are sent back at once, in
+  every mode. "Only while" entities unknown → on. They cross: lowest wins.
 - Modes set by hand rank above time, presence and calendar rows.
 - One send queue for the controller with a pause between any two commands
   (some blind controllers lose commands that come too quickly).

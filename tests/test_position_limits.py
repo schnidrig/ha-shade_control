@@ -1,5 +1,5 @@
-"""A blind's lowest position (e.g. a cat flap under it), optionally only
-while an entity is on."""
+"""A blind's lowest and highest position (e.g. a cat flap under it, or
+something in the way above), each optionally only while an entity is on."""
 
 from custom_components.shade_control.testing import TestInputs, from_form
 from homeassistant.core import Context, HomeAssistant
@@ -17,6 +17,8 @@ from .conftest import (
 
 SUN = "binary_sensor.sun"
 FLAP = "input_boolean.cat_flap"
+PRIVACY = "input_boolean.privacy"
+WIND = "binary_sensor.wind"
 
 
 def calls(covers):
@@ -256,6 +258,11 @@ async def test_flow(hass: HomeAssistant, covers, setup) -> None:
         nest(r, {**basics, "cover": "cover.nopos", "lowest_position": 30}),
     )
     assert r["errors"] == {"base": "no_position"}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(r, {**basics, "cover": "cover.nopos", "highest_position": 70}),
+    )
+    assert r["errors"] == {"base": "no_position"}
     # As an awning the limit is dropped, so no error
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
@@ -265,3 +272,170 @@ async def test_flow(hass: HomeAssistant, covers, setup) -> None:
         ),
     )
     assert r["step_id"] == "shade"
+
+
+# --- highest position ------------------------------------------------------
+
+
+async def test_open_and_shade_stop_at_highest(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """open becomes the highest position; a shade lift above it is lowered,
+    the open limit's 100 % too, and Lift and tilt then sends its tilt."""
+    add_cover(hass, "cover.b", state="closed", current_position=0)
+    hass.states.async_set(SUN, "off")
+    hass.states.async_set("sensor.limit", "100")
+    entry = await setup(
+        {"open_delay": 0},
+        [blind("cover.b", sun_sensor=SUN, highest_position=70)],
+    )
+    b = blind_of(entry, "cover.b")
+    assert calls(covers) == [("set_cover_position", {"position": 70})]
+    assert "highest position, 70 %" in b.reason
+    b.settings.update(shade_action="position", shade_position=90)
+    covers.clear()
+    b.set_mode("shade")
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("set_cover_position", {"position": 70})]
+    b.settings.update(
+        shade_action="tilt",
+        shade_tilt=40,
+        lift_mode="open_limit",
+        open_limit_sensor="sensor.limit",
+    )
+    covers.clear()
+    b.resend()
+    await wait_idle(hass, entry)
+    assert calls(covers) == [
+        ("set_cover_position", {"position": 70}),
+        ("set_cover_tilt_position", {"tilt_position": 40}),
+    ]
+    # closed isn't limited by the highest position
+    covers.clear()
+    b.set_mode("closed")
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("close_cover", {})]
+
+
+async def test_protection_opens_fully_unless_set(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Off (default): protection opens fully and the limit doesn't pull the
+    blind down while protected. On: protection stops at the limit too."""
+    add_cover(hass, "cover.b", state="closed", current_position=0)
+    add_cover(hass, "cover.c", state="closed", current_position=0)
+    hass.states.async_set(WIND, "off")
+    entry = await setup(
+        {"wind_sensors": [WIND], "wind_hold": 0},
+        [
+            blind("cover.b", highest_position=70),
+            blind("cover.c", highest_position=70, highest_position_protect=True),
+        ],
+    )
+    for cover in ("cover.b", "cover.c"):
+        blind_of(entry, cover).set_mode("closed")
+    await wait_idle(hass, entry)
+    covers.clear()
+    hass.states.async_set(WIND, "on")
+    await wait_idle(hass, entry)
+    assert sorted((c.service, c.entity_id, c.data) for c in covers.calls) == [
+        ("open_cover", "cover.b", {}),
+        ("set_cover_position", "cover.c", {"position": 70}),
+    ]
+    # Still protected: the fully open blind isn't sent down
+    covers.clear()
+    blind_of(entry, "cover.b").refresh()
+    await wait_idle(hass, entry)
+    assert covers.calls == []
+    # Protection clears: back to the target (closed)
+    hass.states.async_set(WIND, "off")
+    await wait_idle(hass, entry)
+    assert sorted(c.service for c in covers.calls) == ["close_cover", "close_cover"]
+
+
+async def test_moves_above_are_sent_back(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b", state="closed", current_position=0)
+    hass.states.async_set(SUN, "on")
+    entry = await setup(
+        {"shade_action": "close"},
+        [blind("cover.b", sun_sensor=SUN, highest_position=70)],
+    )
+    covers.clear()
+    move(hass, "opening", 50)  # a remote press, still below
+    await wait_idle(hass, entry)
+    assert covers.calls == []
+    move(hass, "opening", 85)  # now above
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("set_cover_position", {"position": 70})]
+
+
+async def test_highest_only_while(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    hass.states.async_set(PRIVACY, "off")
+    entry = await setup(
+        {}, [blind("cover.b", highest_position=40, highest_position_while=PRIVACY)]
+    )
+    assert calls(covers) == [("open_cover", {})]  # limit off: fully open
+    covers.clear()
+    hass.states.async_set(PRIVACY, "on")
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("set_cover_position", {"position": 40})]
+    covers.clear()
+    hass.states.async_set(PRIVACY, "off")
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("open_cover", {})]
+    b = blind_of(entry, "cover.b")
+    sim = b.simulate(TestInputs({"highest_position_while": True}))
+    assert sim.command == "set_cover_position (position 40)"
+    assert b.live_inputs()["highest_position_while"] is False
+
+
+async def test_both_limits(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b", lowest_position=20, highest_position=80)])
+    b = blind_of(entry, "cover.b")
+    assert calls(covers) == [("set_cover_position", {"position": 80})]
+    covers.clear()
+    b.set_mode("closed")
+    await wait_idle(hass, entry)
+    assert calls(covers) == [("set_cover_position", {"position": 20})]
+    assert b.last_command == ["closed", "lowest 20"]
+
+
+async def test_flow_highest(hass: HomeAssistant, covers, setup) -> None:
+    """Lowest must be below highest; "also during protection" is stored
+    only with a highest position."""
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b")])
+    (sub,) = entry.subentries.values()
+    basics = {"cover": "cover.b", "kind": "blind", "ignore_season": False}
+    r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    assert {
+        "highest_position",
+        "highest_position_while",
+        "highest_position_protect",
+    } <= set(form_fields(r))
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(r, {**basics, "lowest_position": 60, "highest_position": 50}),
+    )
+    assert r["errors"] == {"base": "limits_order"}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(r, {**basics, "highest_position_protect": True}),
+    )
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(r, {"shade_choice": "default", "manual_override": "default"}),
+    )
+    if r["type"] is FlowResultType.FORM:  # values step
+        r = await hass.config_entries.subentries.async_configure(
+            r["flow_id"], nest(r, {})
+        )
+    await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"next_step_id": "save"}
+    )
+    await hass.async_block_till_done()
+    data = entry.subentries[sub.subentry_id].data
+    assert "highest_position_protect" not in data
+    assert "highest_position" not in data
