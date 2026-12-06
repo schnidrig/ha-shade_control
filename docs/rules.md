@@ -192,7 +192,7 @@ everyone as home.
 | Evening, someone home | sun below −6° and occupied | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
-| Dark early morning | 05:30–09:00 and in hot season | closed |
+| Early morning, hot season | 05:30–09:00 and in hot season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
 | Heat, someone home | sun sensor on, in hot season and occupied | shade (the blind's own shade action, not fully closed) |
 | Door lockout | window open | hold (just below the protection rows) |
@@ -212,7 +212,7 @@ the other blinds.
   From midnight, the morning rows also close blinds that are still open.
   Sun below −15° instead of −6° closes later in the evening, but also
   ends earlier in the morning.
-- **Dark early morning** keeps rooms dark in summer, when the sun rises
+- **Early morning, hot season** keeps rooms dark in summer, when the sun rises
   long before people get up. The hot season stands for summer here; use a
   date or a sun condition instead if you like.
 

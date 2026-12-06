@@ -340,8 +340,8 @@ RECIPES: dict[str, dict[str, Any]] = {
         RULE_TARGET: TARGET_CLOSED,
     },
     # Summer sunrise is early: keep the rooms dark until people get up
-    "dark_morning": {
-        RULE_NAME: "Dark early morning",
+    "early_morning": {
+        RULE_NAME: "Early morning, hot season",
         RULE_BLIND_CONDITIONS: [BC_HOT],
         RULE_CONDITIONS: [
             {"condition": "time", "after": "05:30:00", "before": "09:00:00"}

@@ -153,8 +153,8 @@ def test_recipes() -> None:
     assert "after" not in recipe_row("door_lockout", rules=[])
     assert recipe_row("door_lockout")["blind_conditions"] == ["window_open"]
     assert recipe_row("door_lockout")["conditions"] == []
-    assert recipe_row("dark_morning")["blind_conditions"] == ["hot"]
-    assert recipe_row("dark_morning")["id"] != recipe_row("dark_morning")["id"]
+    assert recipe_row("early_morning")["blind_conditions"] == ["hot"]
+    assert recipe_row("early_morning")["id"] != recipe_row("early_morning")["id"]
     # Glare goes just below the heat row and waits the blind's delays
     assert recipe_row("glare")["after"] == "heat"
     assert recipe_row("glare")["blind_delays"] is True
