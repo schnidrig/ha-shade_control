@@ -370,7 +370,8 @@
               "open_delay_enable": "Öffnungsverzögerung nur solange",
               "mode": "Modus",
               "profile_angle": "Profilwinkel",
-              "open_limit": "Öffnungsgrenze"
+              "open_limit": "Öffnungsgrenze",
+              "lowest_position_while": "Tiefste Position nur solange"
             },
             "data_description": {
               "profile_angle": "Leer: live. Für Lamellen, die die Sonne abblocken. Geht auch bei einem Store ohne Profilwinkel-Sensor.",
@@ -459,14 +460,18 @@
               }
             },
             "room_section": {
-              "name": "Fenster und Anwesenheit",
+              "name": "Fenster, Anwesenheit und tiefste Position",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren"
+                "occupancy_sensors": "Anwesenheitssensoren",
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
               }
             }
           }
@@ -516,14 +521,18 @@
               }
             },
             "room_section": {
-              "name": "Fenster und Anwesenheit",
+              "name": "Fenster, Anwesenheit und tiefste Position",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren"
+                "occupancy_sensors": "Anwesenheitssensoren",
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
               }
             }
           }
@@ -573,14 +582,18 @@
               }
             },
             "room_section": {
-              "name": "Fenster und Anwesenheit",
+              "name": "Fenster, Anwesenheit und tiefste Position",
               "data": {
                 "window_sensors": "Fenstersensoren",
-                "occupancy_sensors": "Anwesenheitssensoren"
+                "occupancy_sensors": "Anwesenheitssensoren",
+                "lowest_position": "Tiefste Position",
+                "lowest_position_while": "Tiefste Position nur solange …"
               },
               "data_description": {
                 "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung.",
+                "lowest_position": "Der Store fährt nie tiefer als diese Position (Position des Behangs, 0 = zu), z. B. damit eine Katzenklappe frei bleibt. Schliessen und Beschatten halten hier an, eine Lieblingsposition wird zu dieser Position, und eine Fahrt darunter per Fernbedienung oder von Hand wird sofort wieder hochgeschickt, in jedem Modus. Den Store einmal dorthin fahren und prüfen. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
+                "lowest_position_while": "Die tiefste Position gilt nur, solange dies ein ist (z. B. die Katzenklappe offen ist). Unbekannt gilt als ein. Leer: immer."
               }
             }
           }
@@ -800,7 +813,8 @@
       "error": {
         "already_configured": "Dieser Store ist schon eingerichtet.",
         "invalid_blind": "Die Einstellungen sind ungültig: {error}",
-        "invalid_rule": "Die Regel ist ungültig: {error}"
+        "invalid_rule": "Die Regel ist ungültig: {error}",
+        "no_position": "Die tiefste Position braucht einen Behang, der eine Position anfahren kann."
       },
       "abort": {
         "reconfigure_successful": "Der Store wurde aktualisiert."
@@ -1086,7 +1100,8 @@
         "executed": "**Am Store ausgeführt** (der Test endet spätestens um {until}): {target} durch {rule}.",
         "command": "Befehl: {command}",
         "command_held": "Befehl: {command}, jetzt nicht gesendet ({reason})",
-        "no_command": "Kein Befehl ({reason})"
+        "no_command": "Kein Befehl ({reason})",
+        "lowest": "Tiefste Position {position} %: {state}."
       }
     }
   },

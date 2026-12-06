@@ -70,6 +70,8 @@ from .const import (
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_LIFT_MODE,
+    CONF_LOWEST_POSITION,
+    CONF_LOWEST_WHILE,
     CONF_MIN_ANGLE,
     CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
@@ -168,6 +170,7 @@ from .testing import (
     F_ROWS_OFF,
     F_ROWS_ON,
     F_SKIP_DELAYS,
+    IN_LOWEST_WHILE,
     IN_MODE,
     IN_OCCUPIED,
     IN_OPEN_LIMIT,
@@ -482,14 +485,17 @@ def _kind_of(hass: HomeAssistant, cover: str) -> str:
     return KIND_BLIND
 
 
-def _supports_tilt(hass: HomeAssistant, cover: str | None) -> bool:
+def _supports(
+    hass: HomeAssistant, cover: str | None, feature: CoverEntityFeature
+) -> bool:
     state = hass.states.get(cover or "")
     if state is None:
         return False
-    return bool(
-        int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0))
-        & CoverEntityFeature.SET_TILT_POSITION
-    )
+    return bool(int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0)) & feature)
+
+
+def _supports_tilt(hass: HomeAssistant, cover: str | None) -> bool:
+    return _supports(hass, cover, CoverEntityFeature.SET_TILT_POSITION)
 
 
 def _cover_title(hass: HomeAssistant, cover: str) -> str:
@@ -1376,6 +1382,7 @@ TEST_TEXTS = {
     "ignore": " (this blind ignores the shading season)",
     "no_rain": " (not for this blind)",
     "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
+    "lowest": "Lowest position {position} %: {state}.",
     "on": "on",
     "off": "off",
     "unknown": "unknown",
@@ -1472,6 +1479,12 @@ async def _test_live(hass: HomeAssistant, blind: Any) -> str:
         override=onoff(real["override"]),
         mode=mode,
     )
+    lowest = blind.settings.get(CONF_LOWEST_POSITION)
+    if lowest not in (None, "") and blind.kind != KIND_AWNING:
+        live += " " + text("lowest").format(
+            position=f"{float(lowest):g}",
+            state=onoff(real[IN_LOWEST_WHILE] is not False),
+        )
     profile = blind.settings.get(CONF_PROFILE_SENSOR)
     limit = blind.settings.get(CONF_OPEN_LIMIT_SENSOR)
     if profile or limit:
@@ -2049,6 +2062,8 @@ BLIND_KEYS = (
     CONF_RAIN_PROTECT,
     CONF_WINDOW_SENSORS,
     CONF_OCCUPANCY_SENSORS,
+    CONF_LOWEST_POSITION,
+    CONF_LOWEST_WHILE,
 )
 # Optional per-blind values without a default: empty removes them
 BLIND_OPTIONAL_KEYS = (
@@ -2191,8 +2206,16 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             taken = _covers_taken(entry)
             if subentry is not None:
                 taken -= {subentry.data.get(CONF_COVER)}
+            if user_input.get(CONF_KIND) == KIND_AWNING:
+                # Awnings extend above the window: no lowest position
+                user_input.pop(CONF_LOWEST_POSITION, None)
+                user_input.pop(CONF_LOWEST_WHILE, None)
             if user_input[CONF_COVER] in taken:
                 errors[CONF_COVER] = "already_configured"
+            elif user_input.get(CONF_LOWEST_POSITION) is not None and not _supports(
+                self.hass, user_input[CONF_COVER], CoverEntityFeature.SET_POSITION
+            ):
+                errors["base"] = "no_position"
             else:
                 self._subentry = subentry
                 self._basics = {
@@ -2269,6 +2292,8 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                         {
                             _opt(CONF_WINDOW_SENSORS, values): BINARIES,
                             _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
+                            _opt(CONF_LOWEST_POSITION, values): _number(1, 99, 1, "%"),
+                            _opt(CONF_LOWEST_WHILE, values): BINARY,
                         }
                     )
                 ),

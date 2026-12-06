@@ -139,7 +139,8 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   YAML.
 - [Shade actions and commands](docs/shade-actions.md): favourite position,
   position, tilt, awnings, tilt that blocks the sun, lift that follows the
-  open limit, pacing, and how blinds follow the controller's defaults.
+  open limit, a blind's lowest position (e.g. a cat flap), pacing, and how
+  blinds follow the controller's defaults.
 - [Manual override](docs/manual-override.md)
 - [Test mode](docs/testing.md): set a blind's inputs by hand, simulated or
   executed on the blind.

@@ -370,7 +370,8 @@
               "open_delay_enable": "Open delay only while",
               "mode": "Mode",
               "profile_angle": "Profile angle",
-              "open_limit": "Open limit"
+              "open_limit": "Open limit",
+              "lowest_position_while": "Lowest position only while"
             },
             "data_description": {
               "profile_angle": "Empty: live. For tilt that blocks the sun. Also works for a blind without a profile-angle sensor.",
@@ -459,14 +460,18 @@
               }
             },
             "room_section": {
-              "name": "Window and presence",
+              "name": "Window, presence and lowest position",
               "data": {
                 "window_sensors": "Window sensors",
-                "occupancy_sensors": "Occupancy sensors"
+                "occupancy_sensors": "Occupancy sensors",
+                "lowest_position": "Lowest position",
+                "lowest_position_while": "Lowest position only while …"
               },
               "data_description": {
                 "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's.",
+                "lowest_position": "The blind never goes lower than this (cover position, 0 = closed), e.g. to keep a cat flap clear. Closing and shading stop here, a favourite position becomes this position, and a move below it by remote or by hand is sent back up straight away, in every mode. Move the blind there once and check. Empty: no limit. Blinds that take a position only; not for awnings.",
+                "lowest_position_while": "The lowest position applies only while this is on (e.g. the cat flap is unlocked). Unknown counts as on. Empty: always."
               }
             }
           }
@@ -516,14 +521,18 @@
               }
             },
             "room_section": {
-              "name": "Window and presence",
+              "name": "Window, presence and lowest position",
               "data": {
                 "window_sensors": "Window sensors",
-                "occupancy_sensors": "Occupancy sensors"
+                "occupancy_sensors": "Occupancy sensors",
+                "lowest_position": "Lowest position",
+                "lowest_position_while": "Lowest position only while …"
               },
               "data_description": {
                 "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's.",
+                "lowest_position": "The blind never goes lower than this (cover position, 0 = closed), e.g. to keep a cat flap clear. Closing and shading stop here, a favourite position becomes this position, and a move below it by remote or by hand is sent back up straight away, in every mode. Move the blind there once and check. Empty: no limit. Blinds that take a position only; not for awnings.",
+                "lowest_position_while": "The lowest position applies only while this is on (e.g. the cat flap is unlocked). Unknown counts as on. Empty: always."
               }
             }
           }
@@ -573,14 +582,18 @@
               }
             },
             "room_section": {
-              "name": "Window and presence",
+              "name": "Window, presence and lowest position",
               "data": {
                 "window_sensors": "Window sensors",
-                "occupancy_sensors": "Occupancy sensors"
+                "occupancy_sensors": "Occupancy sensors",
+                "lowest_position": "Lowest position",
+                "lowest_position_while": "Lowest position only while …"
               },
               "data_description": {
                 "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's.",
+                "lowest_position": "The blind never goes lower than this (cover position, 0 = closed), e.g. to keep a cat flap clear. Closing and shading stop here, a favourite position becomes this position, and a move below it by remote or by hand is sent back up straight away, in every mode. Move the blind there once and check. Empty: no limit. Blinds that take a position only; not for awnings.",
+                "lowest_position_while": "The lowest position applies only while this is on (e.g. the cat flap is unlocked). Unknown counts as on. Empty: always."
               }
             }
           }
@@ -800,7 +813,8 @@
       "error": {
         "already_configured": "This cover is already a blind.",
         "invalid_blind": "The settings aren't valid: {error}",
-        "invalid_rule": "The rule isn't valid: {error}"
+        "invalid_rule": "The rule isn't valid: {error}",
+        "no_position": "The lowest position needs a cover that can move to a position."
       },
       "abort": {
         "reconfigure_successful": "The blind was updated."
@@ -1086,7 +1100,8 @@
         "executed": "**Executed on the blind** (the test ends at {until} at the latest): {target} by {rule}.",
         "command": "Command: {command}",
         "command_held": "Command: {command}, not sent now ({reason})",
-        "no_command": "No command ({reason})"
+        "no_command": "No command ({reason})",
+        "lowest": "Lowest position {position} %: {state}."
       }
     }
   },

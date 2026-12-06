@@ -20,6 +20,9 @@ Blinds:
 Awnings: **fully out** (`open_cover`), **favourite position** or **position**. `open` and
 `closed` both retract an awning; only `shade` extends it.
 
+A blind can have a [lowest position](#lowest-position): then nothing
+shade_control sends takes it lower.
+
 The lift can **follow the open limit** and the tilt can **block the sun**;
 see below. In the settings these are part of the shade action, e.g.
 *Lift following the open limit, then a tilt that blocks the sun*. The next
@@ -129,3 +132,35 @@ the room.
 - Sensor unknown: keep the position.
 - With *Lift and tilt*, every lift move is followed by the tilt again
   (moving the lift resets the slats). Combines with "block the sun".
+
+## Lowest position
+
+A per-blind limit: the blind never goes lower than this cover position
+(0 = closed), e.g. so that a cat flap under it stays clear. Set it on the
+blind's first form, under *Window, presence and lowest position*.
+
+- **Only for blinds that can take a position** (`set_cover_position`), not
+  for awnings. A blind whose cover can't is refused in the form; if its
+  cover changes later, shade_control opens it instead of closing it.
+- `closed` and the shade actions *Close* and *Favourite position* send the
+  lowest position instead (the favourite position is stored in the motor,
+  so nobody can check it is high enough). A lift position below it, fixed
+  or following the open limit, is raised to it; with *Lift and tilt* the
+  tilt follows as usual. `open` and protection aren't affected.
+- **Moves below it by anyone else**, a remote, a dashboard or another
+  automation, are sent back up to the lowest position straight away, in
+  every mode, with the master switch off, during a manual override and
+  during a test. Many remotes have no way to stop at a given position, so
+  this is how "close" from a remote ends above the cat flap. It only works
+  if the cover reports the move (with one-way radio, the blind controller
+  has to see the remote). The move still starts a manual override as usual.
+- **Only while …** (optional): an on/off entity, e.g. an `input_boolean`
+  for "the cat flap is in use". The limit applies while it is on or
+  unknown; empty means always. When it changes, a blind that is closed or
+  shading gets its command again, and a blind that is below the limit when
+  it turns on is sent up.
+- The limit is the cover's position, not a share of the glass. Move the
+  blind there once and check that the flap is clear.
+
+The trace shows *not below the lowest position* when the limit changed a
+command.

@@ -56,6 +56,8 @@ from .const import (
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
+    CONF_LOWEST_POSITION,
+    CONF_LOWEST_WHILE,
     CONF_MIN_ANGLE,
     CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
@@ -125,6 +127,7 @@ from .shading import (
 )
 from .testing import (
     IN_HOT,
+    IN_LOWEST_WHILE,
     IN_MASTER,
     IN_MODE,
     IN_OCCUPIED,
@@ -241,6 +244,7 @@ class Blind:
         self.test_until: datetime | None = None
         self._test_timer: CALLBACK_TYPE | None = None
         self.submitted: Command | None = None  # the last command queued
+        self._lowest_seen: int | None = None  # the limit at the last refresh
 
     # --- setup -----------------------------------------------------------
 
@@ -258,6 +262,7 @@ class Blind:
             CONF_OPEN_DELAY_ENABLE,
             CONF_PROFILE_SENSOR,
             CONF_OPEN_LIMIT_SENSOR,
+            CONF_LOWEST_WHILE,
         ):
             if entity_id := self.settings.get(key):
                 watched.add(entity_id)
@@ -435,6 +440,36 @@ class Blind:
             return True
         return any(r is not False for r in self._readings(self.occupancy_sensors))
 
+    def lowest_position(self) -> int | None:
+        """The lowest position the blind may go to now, or None (no limit).
+
+        Blinds only. With an "only while" entity the limit applies while it
+        is on or unknown (the cautious side)."""
+        value = self.settings.get(CONF_LOWEST_POSITION)
+        if self.kind == KIND_AWNING or value in (None, ""):
+            return None
+        has_while = self.settings.get(CONF_LOWEST_WHILE) or (
+            self.test is not None and self.test.has(IN_LOWEST_WHILE)
+        )
+        if has_while and self._on(CONF_LOWEST_WHILE, True) is False:
+            return None
+        return int(value)
+
+    def _limited(self, target: str, action: ShadeAction | None) -> int | None:
+        """The lowest position, if it can change the command for a target."""
+        lowest = self.lowest_position()
+        if lowest is None:
+            return None
+        if target == TARGET_CLOSED:
+            return lowest
+        if target != TARGET_SHADE or action is None:
+            return None
+        if action.action in (ACTION_POSITION, ACTION_TILT):
+            if action.lift_mode == LIFT_OPEN_LIMIT or action.position < lowest:
+                return lowest
+            return None
+        return lowest  # close, favourite (its position is unknown)
+
     def master_on(self) -> bool:
         """The master switch, for this blind."""
         if self.test is not None and self.test.has(IN_MASTER):
@@ -600,6 +635,10 @@ class Blind:
         target = self._resolve(self.decision.target)
         self.target = target
         self._act(target, self.decision.rule, force, now)
+        lowest = self.lowest_position()
+        if lowest is not None and lowest != self._lowest_seen:
+            self._keep_above_lowest(lowest)
+        self._lowest_seen = lowest
         self._schedule(now)
         self.controller.save()
         self._notify()
@@ -649,12 +688,16 @@ class Blind:
             else None
         )
         key: list[Any] = [target, *action.key] if action else [target]
+        limit = ""
+        if (lowest := self._limited(target, action)) is not None:
+            key.append(f"lowest {lowest}")
+            limit = f" (not below the lowest position, {lowest} %)"
         if not self.cover_available():
             return "unavailable", "cover unavailable: sent when it's back", action, key
         known = self.pending_key if self.pending_key is not None else self.last_command
         if not force and key == known:
-            return "unchanged", "unchanged", action, key
-        return "send", "sent" if force is False else "re-sent", action, key
+            return "unchanged", "unchanged" + limit, action, key
+        return "send", ("sent" if force is False else "re-sent") + limit, action, key
 
     def _act(
         self, target: str, rule: dict[str, Any] | None, force: bool, now: datetime
@@ -713,10 +756,13 @@ class Blind:
         self, target: str, action: ShadeAction | None, key: list[Any], now: datetime
     ) -> Command:
         awning = self.kind == KIND_AWNING
+        lowest = self.lowest_position()
         if target in (TARGET_OPEN, TARGET_PROTECTED, TARGET_CLOSED) or action is None:
             if awning:
                 return self._cmd("close_cover", key, "closed")
             if target == TARGET_CLOSED:
+                if lowest is not None:
+                    return self._position(lowest, key)
                 return self._cmd("close_cover", key, "closed")
             return self._cmd("open_cover", key, "open")
         if awning:
@@ -726,6 +772,9 @@ class Blind:
                 case "position":
                     return self._position(action.position, key)
             return self._cmd("stop_cover", key, "any")
+        if lowest is not None and action.action not in ("position", "tilt"):
+            # Close, and a favourite position nobody can check: the limit
+            return self._position(lowest, key)
         match action.action:
             case "close":
                 return self._cmd("close_cover", key, "closed")
@@ -750,6 +799,13 @@ class Blind:
 
     def _position(self, position: int, key: list[Any] | None) -> Command:
         if not self._supports(CoverEntityFeature.SET_POSITION):
+            if self.lowest_position() is not None:
+                # Never close a blind that has a lowest position
+                _LOGGER.warning(
+                    "%s can't take a position; opening instead (lowest position)",
+                    self.cover,
+                )
+                return self._cmd("open_cover", key, "open")
             _LOGGER.warning("%s can't take a position; closing instead", self.cover)
             return self._cmd("close_cover", key, "closed")
         return Command(
@@ -780,11 +836,17 @@ class Blind:
             )
         if value is None:
             return None
-        return open_limit_to_position(
-            value,
-            self.settings.get(CONF_POSITION_GLASS_TOP),
-            self.settings.get(CONF_POSITION_GLASS_BOTTOM),
+        return self._above_lowest(
+            open_limit_to_position(
+                value,
+                self.settings.get(CONF_POSITION_GLASS_TOP),
+                self.settings.get(CONF_POSITION_GLASS_BOTTOM),
+            )
         )
+
+    def _above_lowest(self, position: int) -> int:
+        lowest = self.lowest_position()
+        return position if lowest is None else max(position, lowest)
 
     def _lift(self, action: ShadeAction, now: datetime) -> int:
         """The lift for a new shade command (fixed, or from the open limit)."""
@@ -794,8 +856,9 @@ class Blind:
                 self.follower.position, self.follower.moved_at = wanted, now
                 self.follower.pending = False
                 return wanted
-        self.follower.position, self.follower.moved_at = action.position, now
-        return action.position
+        position = self._above_lowest(action.position)
+        self.follower.position, self.follower.moved_at = position, now
+        return position
 
     def _block_sun(self) -> TiltResult | None:
         if self.test is not None and self.test.has(IN_PROFILE_ANGLE):
@@ -863,6 +926,28 @@ class Blind:
         ):
             self.seq += 1
             self._submit(self._tilt_cmd(result.tilt, now))
+
+    def _keep_above_lowest(self, lowest: int) -> None:
+        """Send the blind back up to its lowest position if it's below it.
+
+        Not while one of our commands is still queued for it (ours never go
+        below the limit). The target and the last command stay as they were."""
+        state = self.cover_state()
+        if (
+            state is None
+            or self.id in self.controller.queue.pending
+            or (position := state.attributes.get("current_position")) is None
+            or int(position) >= lowest
+        ):
+            return
+        _LOGGER.info(
+            "%s is at %s %%, below its lowest position: back to %s %%",
+            self.cover,
+            position,
+            lowest,
+        )
+        self.seq += 1
+        self._submit(self._position(lowest, None))
 
     # --- queue callbacks -------------------------------------------------
 
@@ -933,20 +1018,30 @@ class Blind:
                 self.refresh(force=True)
             return
         before, after = _snapshot(old), _snapshot(new)
-        # During an executed test, moves by hand don't start an override.
-        if self.test is not None or not changed(before, after):
+        if not changed(before, after):
             return
         now = dt_util.utcnow()
         context = new.context
+        if self.override.is_own(
+            context.id, context.parent_id, now, before, after, context.user_id
+        ):
+            return
+        self._manual_move(now, context)
+        # Moved below the lowest position by someone else (a remote can't
+        # stop there): back up, in every mode, also during a test.
+        if (lowest := self.lowest_position()) is not None:
+            self._keep_above_lowest(lowest)
+
+    def _manual_move(self, now: datetime, context: Context) -> None:
+        """A cover change that wasn't ours: start an override, if one can."""
+        # During an executed test, moves by hand don't start an override.
         if (
-            not self.settings[CONF_OVERRIDE_ENABLED]
+            self.test is not None
+            or not self.settings[CONF_OVERRIDE_ENABLED]
             or self.override.active
             or self.mode == MODE_MANUAL
             or self.target == TARGET_PROTECTED
             or not self.master_on()
-            or self.override.is_own(
-                context.id, context.parent_id, now, before, after, context.user_id
-            )
         ):
             return
         cause = cause_of(context.user_id, context.parent_id)
@@ -1109,6 +1204,7 @@ class Blind:
                 IN_OCCUPIED: self.occupied_input(),
                 IN_MASTER: self.master_on(),
                 IN_OVERRIDE: self.override_active(),
+                IN_LOWEST_WHILE: self._on(CONF_LOWEST_WHILE, True),
                 IN_MODE: self.mode,
             }
         finally:

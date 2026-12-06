@@ -29,6 +29,10 @@ active → hold" wins: no commands for that blind.
 `binary_sensor.<blind>_override` is on, with `since`, `until` and `cause`
 (`user`, `automation` or `remote`). Wind protection still acts.
 
+A blind with a [lowest position](shade-actions.md#lowest-position) moved
+below it is sent back up to it straight away; the override starts all the
+same.
+
 ## When it ends
 
 A controller setting, [overridable per blind](shade-actions.md#controller-defaults):
