@@ -860,8 +860,8 @@ async def _stale_text(
 # The marks in a blind's rule list (selector.blind_rules in translations/;
 # English fallback)
 BLIND_RULE_TEXTS = {
-    "own": " (own version)",
-    "extra": " (this blind only)",
+    "own": "(own version)",
+    "extra": "(this blind only)",
     "left_out": "Left out: {names}",
 }
 
@@ -1388,8 +1388,8 @@ TEST_TEXTS = {
         "{wind}, rain protection {rain}{no_rain}, occupied {occupied}, master "
         "switch {master}, override {override}, mode {mode}."
     ),
-    "ignore": " (this blind ignores the shading season)",
-    "no_rain": " (not for this blind)",
+    "ignore": "(this blind ignores the shading season)",
+    "no_rain": "(not for this blind)",
     "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
     "lowest": "Lowest position {position} %: {state}.",
     "highest": "Highest position {position} %: {state}.",
@@ -1479,11 +1479,11 @@ async def _test_live(hass: HomeAssistant, blind: Any) -> str:
         sun=onoff(real[IN_SUN]),
         window=onoff(real[IN_WINDOW]),
         season=onoff(real["season"]),
-        ignore=text("ignore") if blind.settings.get(CONF_IGNORE_SEASON) else "",
+        ignore=" " + text("ignore") if blind.settings.get(CONF_IGNORE_SEASON) else "",
         hot=onoff(real["hot"]),
         wind=onoff(real["wind"]),
         rain=onoff(real[IN_RAIN]),
-        no_rain="" if blind.rain_protect else text("no_rain"),
+        no_rain="" if blind.rain_protect else " " + text("no_rain"),
         occupied=onoff(real[IN_OCCUPIED]),
         master=onoff(real["master"]),
         override=onoff(real["override"]),
@@ -2529,9 +2529,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         for i, rule in enumerate(self._rules):
             label = _rule_label(i, rule, labels)
             if rule[RULE_ID] in self._extra_ids:
-                label += texts["extra"]
+                label += " " + texts["extra"]
             elif rule[RULE_ID] in changed:
-                label += texts["own"]
+                label += " " + texts["own"]
             options.append((rule[RULE_ID], label))
         return options
 

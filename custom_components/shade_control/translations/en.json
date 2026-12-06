@@ -1103,8 +1103,8 @@
     },
     "blind_rules": {
       "options": {
-        "own": " (own version)",
-        "extra": " (this blind only)",
+        "own": "(own version)",
+        "extra": "(this blind only)",
         "left_out": "Left out: {names}"
       }
     },
@@ -1140,8 +1140,8 @@
     "test_text": {
       "options": {
         "live": "**Current sensor values:** sun sensor {sun}, window open {window}, shading season {season}{ignore}, hot season {hot}, wind protection {wind}, rain protection {rain}{no_rain}, occupied {occupied}, master switch {master}, override {override}, mode {mode}.",
-        "ignore": " (this blind ignores the shading season)",
-        "no_rain": " (not for this blind)",
+        "ignore": "(this blind ignores the shading season)",
+        "no_rain": "(not for this blind)",
         "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
         "on": "on",
         "off": "off",

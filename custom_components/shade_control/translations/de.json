@@ -1103,8 +1103,8 @@
     },
     "blind_rules": {
       "options": {
-        "own": " (eigene Fassung)",
-        "extra": " (nur dieser Store)",
+        "own": "(eigene Fassung)",
+        "extra": "(nur dieser Store)",
         "left_out": "Weggelassen: {names}"
       }
     },
@@ -1140,8 +1140,8 @@
     "test_text": {
       "options": {
         "live": "**Aktuelle Sensorwerte:** Sonnensensor {sun}, Fenster offen {window}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Regenschutz {rain}{no_rain}, belegt {occupied}, Hauptschalter {master}, manuelle Bedienung {override}, Modus {mode}.",
-        "ignore": " (dieser Store ignoriert die Beschattungssaison)",
-        "no_rain": " (nicht für diesen Store)",
+        "ignore": "(dieser Store ignoriert die Beschattungssaison)",
+        "no_rain": "(nicht für diesen Store)",
         "numbers": "Profilwinkel {profile_angle}, Öffnungsgrenze {open_limit}.",
         "on": "ein",
         "off": "aus",
