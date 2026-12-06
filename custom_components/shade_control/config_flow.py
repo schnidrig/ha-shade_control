@@ -127,6 +127,8 @@ from .const import (
     RULE_WAIT,
     RULE_WAIT_WHILE,
     SUBENTRY_BLIND,
+    TARGET_HOLD,
+    TARGET_SHADE,
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
@@ -525,15 +527,98 @@ async def validate_rules(hass: HomeAssistant, rules: Any) -> list[dict[str, Any]
     ]
 
 
-def _rule_label(index: int, rule: Mapping[str, Any]) -> str:
+# Texts for a row's own shade action in the rule labels
+# (selector.rule_label in translations/; English fallback)
+RULE_LABEL_TEXTS = {
+    "own_action": "own action: {action}",
+    "awnings": "awnings: {action}",
+    "position": "position {position} %",
+    "lift_tilt": "lift {lift} %, tilt {tilt} %",
+    "lift_open_limit": "lift follows the open limit",
+    "tilt_block_sun": "tilt blocks the sun",
+}
+
+LabelTexts = Mapping[str, str]
+
+
+async def _label_texts(hass: HomeAssistant) -> LabelTexts:
+    """The selector translations the rule labels use."""
+    return await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+
+
+def _own_action_text(action: Mapping[str, Any] | None, texts: LabelTexts) -> str:
+    """A row's own shade action in a few words; empty if it has none."""
+    if not action:
+        return ""
+    prefix = f"component.{DOMAIN}.selector"
+
+    def text(key: str) -> str:
+        return texts.get(f"{prefix}.rule_label.options.{key}", RULE_LABEL_TEXTS[key])
+
+    def option(selector_key: str, value: str) -> str:
+        # Without its explanation: "Favourite position (stop)"
+        return texts.get(f"{prefix}.{selector_key}.options.{value}", value).split(" (")[
+            0
+        ]
+
+    parts = []
+    blind_action = action.get(CONF_SHADE_ACTION)
+    if blind_action == ACTION_POSITION:
+        parts.append(
+            text("position").format(position=action.get(CONF_SHADE_POSITION, "?"))
+        )
+    elif blind_action == ACTION_TILT:
+        lift: list[str] = []
+        if action.get(CONF_LIFT_MODE) == LIFT_OPEN_LIMIT:
+            lift.append(text("lift_open_limit"))
+        if action.get(CONF_TILT_MODE) == TILT_BLOCK_SUN:
+            lift.append(text("tilt_block_sun"))
+        if not lift:
+            lift.append(
+                text("lift_tilt").format(
+                    lift=action.get(CONF_SHADE_POSITION, "?"),
+                    tilt=action.get(CONF_SHADE_TILT, "?"),
+                )
+            )
+        parts.append(", ".join(lift))
+    elif blind_action:
+        parts.append(option("shade_action", blind_action))
+    awning_action = action.get(CONF_AWNING_ACTION)
+    if awning_action == ACTION_POSITION:
+        awning = text("position").format(position=action.get(CONF_AWNING_POSITION, "?"))
+        parts.append(text("awnings").format(action=awning))
+    elif awning_action:
+        parts.append(
+            text("awnings").format(action=option("awning_action", awning_action))
+        )
+    return text("own_action").format(action="; ".join(parts)) if parts else ""
+
+
+def _rule_label(
+    index: int, rule: Mapping[str, Any], texts: LabelTexts | None = None
+) -> str:
+    """One row: number, name, target (translated) and its own shade action."""
+    texts = texts or {}
     name = rule.get(RULE_NAME) or rule[RULE_ID]
-    return f"{index + 1}. {name} → {rule.get(RULE_TARGET)}"
+    target = rule.get(RULE_TARGET) or TARGET_HOLD
+    # The selector's name without its explanation: "Hold (send nothing)"
+    target_name = texts.get(
+        f"component.{DOMAIN}.selector.target.options.{target}", target
+    ).split(" (")[0]
+    label = f"{index + 1}. {name} → {target_name}"
+    if target == TARGET_SHADE and (
+        own := _own_action_text(rule.get("shade_action"), texts)
+    ):
+        label += f" ({own})"
+    return label
 
 
-def _rules_text(rules: list[dict[str, Any]]) -> str:
+def _rules_text(rules: list[dict[str, Any]], texts: LabelTexts | None = None) -> str:
     """The rules as one Markdown numbered list ("- 3. …" would be a bullet
     holding a list of its own, which the frontend numbers 1)."""
-    return "\n".join(_rule_label(i, r) for i, r in enumerate(rules))
+    return "\n".join(_rule_label(i, r, texts) for i, r in enumerate(rules))
 
 
 # The preview's texts (selector.preview in translations/; English fallback)
@@ -974,6 +1059,7 @@ def _rule_schema(
     *,
     new: bool,
     place: bool | None = None,
+    texts: LabelTexts | None = None,
 ) -> vol.Schema:
     """The row form; place: ask where it goes (default: for a new row)."""
     fields: dict[vol.Marker, Any] = {
@@ -1003,7 +1089,8 @@ def _rule_schema(
     )
     if new if place is None else place:
         options = [("", "At the top")] + [
-            (r[RULE_ID], f"After {_rule_label(i, r)}") for i, r in enumerate(rules)
+            (r[RULE_ID], f"After {_rule_label(i, r, texts)}")
+            for i, r in enumerate(rules)
         ]
         index = insert_index(rules, values.get(RULE_AFTER))
         default = rules[index - 1][RULE_ID] if index > 0 else ""
@@ -1154,7 +1241,9 @@ async def _test_texts(hass: HomeAssistant) -> tuple[dict[str, str], str]:
     return texts, f"component.{DOMAIN}.selector"
 
 
-def _test_schema(blind: Any, values: Mapping[str, Any]) -> vol.Schema:
+def _test_schema(
+    blind: Any, values: Mapping[str, Any], texts: LabelTexts | None = None
+) -> vol.Schema:
     """The test form, prefilled with the last answers."""
     inputs = values.get(SECTION_INPUTS) or {}
     rows = values.get(SECTION_ROWS) or {}
@@ -1174,7 +1263,7 @@ def _test_schema(blind: Any, values: Mapping[str, Any]) -> vol.Schema:
         input_fields[_opt(IN_PROFILE_ANGLE, inputs)] = _number(-90, 90, 0.1, "°")
     if blind.settings.get(CONF_OPEN_LIMIT_SENSOR):
         input_fields[_opt(IN_OPEN_LIMIT, inputs)] = _number(0, 100, 1, "%")
-    labels = [(r[RULE_ID], _rule_label(i, r)) for i, r in enumerate(blind.rules)]
+    labels = [(r[RULE_ID], _rule_label(i, r, texts)) for i, r in enumerate(blind.rules)]
     return vol.Schema(
         {
             vol.Required(F_EXECUTE, default=bool(values.get(F_EXECUTE))): BOOL,
@@ -1367,7 +1456,9 @@ class ShadeControlOptionsFlow(OptionsFlow):
         executed = blind.test is not None
         return self.async_show_form(
             step_id="test_inputs",
-            data_schema=_test_schema(blind, self._test_values),
+            data_schema=_test_schema(
+                blind, self._test_values, await _label_texts(self.hass)
+            ),
             errors=errors,
             description_placeholders={
                 "blind": blind.name,
@@ -1498,12 +1589,15 @@ class ShadeControlOptionsFlow(OptionsFlow):
             ],
         )
 
-    def _rule_options(self) -> list[tuple[str, str]]:
-        return [(r[RULE_ID], _rule_label(i, r)) for i, r in enumerate(self.rules)]
+    async def _rule_options(self) -> list[tuple[str, str]]:
+        texts = await _label_texts(self.hass)
+        return [
+            (r[RULE_ID], _rule_label(i, r, texts)) for i, r in enumerate(self.rules)
+        ]
 
     async def _placeholders(self) -> dict[str, str]:
         return {
-            "rules": _rules_text(self.rules),
+            "rules": _rules_text(self.rules, await _label_texts(self.hass)),
             "preview": await _preview(self.hass, self.config_entry, self.rules),
         }
 
@@ -1557,7 +1651,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_RULE): await _with_back(
-                        self.hass, self._rule_options()
+                        self.hass, await self._rule_options()
                     )
                 }
             ),
@@ -1594,7 +1688,12 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 return await self.async_step_rules()
         return self.async_show_form(
             step_id="rule_form",
-            data_schema=_rule_schema(self._draft, self.rules, new=new),
+            data_schema=_rule_schema(
+                self._draft,
+                self.rules,
+                new=new,
+                texts=await _label_texts(self.hass),
+            ),
             errors=errors,
             description_placeholders={**await self._placeholders(), "error": error},
         )
@@ -1614,7 +1713,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_RULE): await _with_back(
-                        self.hass, self._rule_options()
+                        self.hass, await self._rule_options()
                     ),
                     vol.Required(CONF_DIRECTION, default="up"): _select(
                         ["up", "down"], "direction"
@@ -1640,7 +1739,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_RULE): await _with_back(
-                        self.hass, self._rule_options()
+                        self.hass, await self._rule_options()
                     )
                 }
             ),
@@ -1655,6 +1754,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             if user_input[CONF_RESET] == CONF_RESET:
                 self.options[CONF_RULES] = default_rules()
             return await self.async_step_rules()
+        texts = await _label_texts(self.hass)
         return self.async_show_form(
             step_id="rule_defaults",
             data_schema=vol.Schema(
@@ -1665,8 +1765,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 }
             ),
             description_placeholders={
-                "rules": _rules_text(self.rules),
-                "defaults": _rules_text(default_rules()),
+                "rules": _rules_text(self.rules, texts),
+                "defaults": _rules_text(default_rules(), texts),
             },
         )
 
@@ -2128,8 +2228,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         texts = await self._rule_texts()
         changed = self._diffs.get(CONF_RULES_CHANGED) or {}
         options = []
+        labels = await _label_texts(self.hass)
         for i, rule in enumerate(self._rules):
-            label = _rule_label(i, rule)
+            label = _rule_label(i, rule, labels)
             if rule[RULE_ID] in self._extra_ids:
                 label += texts["extra"]
             elif rule[RULE_ID] in changed:
@@ -2285,7 +2386,13 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             self._draft[RULE_AFTER] = ids[index - 1] if index > 0 else ""
         return self.async_show_form(
             step_id="rule_form",
-            data_schema=_rule_schema(self._draft, others, new=new, place=extra),
+            data_schema=_rule_schema(
+                self._draft,
+                others,
+                new=new,
+                place=extra,
+                texts=await _label_texts(self.hass),
+            ),
             errors=errors,
             description_placeholders={
                 **await self._rule_placeholders(),
@@ -2304,8 +2411,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 user_input.get(CONF_RULES_REMOVED) or []
             )
             return await self.async_step_rules()
+        texts = await _label_texts(self.hass)
         rows = [
-            (r[RULE_ID], _rule_label(i, r))
+            (r[RULE_ID], _rule_label(i, r, texts))
             for i, r in enumerate(self._controller_rules)
         ]
         return self.async_show_form(
@@ -2332,8 +2440,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             changed.pop(user_input[CONF_RULE], None)
             self._diffs[CONF_RULES_CHANGED] = changed
             return await self.async_step_rules()
+        texts = await _label_texts(self.hass)
         rows = [
-            (r[RULE_ID], _rule_label(i, r))
+            (r[RULE_ID], _rule_label(i, r, texts))
             for i, r in enumerate(self._controller_rules)
             if r[RULE_ID] in changed
         ]
@@ -2357,8 +2466,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 r for r in added if r.get(RULE_ID) != user_input[CONF_RULE]
             ]
             return await self.async_step_rules()
+        texts = await _label_texts(self.hass)
         rows = [
-            (r[RULE_ID], _rule_label(i, r))
+            (r[RULE_ID], _rule_label(i, r, texts))
             for i, r in enumerate(self._rules)
             if r[RULE_ID] in self._extra_ids
         ]
@@ -2387,8 +2497,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             else:
                 return await self.async_step_rules()
         values = {**self._diffs, **(user_input or {})}
+        texts = await _label_texts(self.hass)
         rows = [
-            (r[RULE_ID], _rule_label(i, r))
+            (r[RULE_ID], _rule_label(i, r, texts))
             for i, r in enumerate(self._controller_rules)
         ]
         return self.async_show_form(

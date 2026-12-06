@@ -62,7 +62,7 @@ Per blind (one device each, in the cover's area):
 
 | Entity | What it is |
 |---|---|
-| `select.<blind>_mode` | `manual` / `open` / `closed` / `shade` / `auto` (sun mode). Selecting a mode always re-sends it, even the same one. |
+| `select.<blind>_mode` | `manual` (holds: shade_control doesn't move the blind) / `open` / `closed` / `shade` (that position, whatever the sensors say) / `auto` (the sensors decide: sun, heat, time, presence, as the rule list says). Wind protection and the master switch act in every mode. Selecting a mode always re-sends it, even the same one. |
 | `sensor.<blind>_target` | What the rules ask for: `open`, `closed`, `shade`, `protected` or `hold`. Attributes say why: the winning rule, a trace of every rule, the last command. |
 | `binary_sensor.<blind>_override` | On while a manual move pauses the blind. |
 | `button.<blind>_resend` | Re-sends the target (and ends an override). |

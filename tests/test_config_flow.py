@@ -279,6 +279,13 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     )
     assert r["step_id"] == "rule_form"
     assert "Otherwise open" in r["description_placeholders"]["rules"]
+    # A row with its own shade action says so; the others show the target
+    text = r["description_placeholders"]["rules"]
+    assert (
+        "Heat: close fully → Shade "
+        "(own action: lift 0 %, tilt 0 %; awnings: Fully out)" in text
+    )
+    assert text.splitlines()[-2].endswith("Sun: shade → Shade")
     # One numbered list: "- 3. …" would show every row as 1 in the frontend
     lines = r["description_placeholders"]["rules"].splitlines()
     assert [line.split(".")[0] for line in lines] == [
@@ -358,7 +365,7 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     assert names[0] == "Good"
     assert rules[0]["shade_action"]["shade_position"] == 30
     # Evening went above the heat row; the sun row moved above the heat row
-    assert names.index("Sun") == names.index("Evening") + 1
+    assert names.index("Sun: shade") == names.index("Evening") + 1
     assert entry.options["open_delay"] == 20
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.b_target") is not None  # reloaded fine
@@ -553,7 +560,7 @@ async def test_blind_subentry_add_and_reconfigure(
             "shade_action_section": {},
         },
     )
-    assert "2. Door → hold (this blind only)" in r["description_placeholders"]["rules"]
+    assert "2. Door → Hold (this blind only)" in r["description_placeholders"]["rules"]
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -684,7 +691,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         {"name": "Closed here", "target": "closed", "shade_action_section": {}},
     )
     assert (
-        "9. Closed here → closed (own version)"
+        "9. Closed here → Closed (own version)"
         in (r["description_placeholders"]["rules"])
     )
     assert "unsaved" in r["description_placeholders"]["preview"]
@@ -701,7 +708,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         {"name": "X2", "target": "open", "after": "", "shade_action_section": {}},
     )
     assert r["description_placeholders"]["rules"].startswith(
-        "1. X2 → open (this blind only)"
+        "1. X2 → Open (this blind only)"
     )
     r = await _save_blind(hass, r)
     await hass.async_block_till_done()

@@ -579,7 +579,7 @@
           "open": "Öffnen",
           "closed": "Schliessen",
           "shade": "Beschatten",
-          "auto": "Sonnenmodus"
+          "auto": "Automatik"
         }
       }
     },
@@ -633,7 +633,7 @@
         "open": "Öffnen",
         "closed": "Schliessen",
         "shade": "Beschatten",
-        "auto": "Sonnenmodus"
+        "auto": "Automatik"
       }
     },
     "shade_action": {
@@ -770,6 +770,16 @@
         "no_blinds": "(keine Storen in Betrieb)"
       }
     },
+    "rule_label": {
+      "options": {
+        "own_action": "eigene Aktion: {action}",
+        "awnings": "Markisen: {action}",
+        "position": "Position {position} %",
+        "lift_tilt": "Höhe {lift} %, Lamellen {tilt} %",
+        "lift_open_limit": "Höhe folgt der Öffnungsgrenze",
+        "tilt_block_sun": "Lamellen blocken die Sonne ab"
+      }
+    },
     "stale_rules": {
       "options": {
         "intro": "**Unterschiede für Zeilen, die die Liste der Steuerung nicht mehr hat.** Sie gelten nicht und werden beim Speichern entfernt:",
@@ -811,7 +821,7 @@
         "open": "Öffnen",
         "closed": "Schliessen",
         "shade": "Beschatten",
-        "auto": "Sonnenmodus"
+        "auto": "Automatik"
       }
     },
     "test_text": {

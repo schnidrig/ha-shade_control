@@ -579,7 +579,7 @@
           "open": "Open",
           "closed": "Closed",
           "shade": "Shade",
-          "auto": "Sun mode"
+          "auto": "Auto"
         }
       }
     },
@@ -633,7 +633,7 @@
         "open": "Open",
         "closed": "Closed",
         "shade": "Shade",
-        "auto": "Sun mode"
+        "auto": "Auto"
       }
     },
     "shade_action": {
@@ -770,6 +770,16 @@
         "no_blinds": "(no blinds running)"
       }
     },
+    "rule_label": {
+      "options": {
+        "own_action": "own action: {action}",
+        "awnings": "awnings: {action}",
+        "position": "position {position} %",
+        "lift_tilt": "lift {lift} %, tilt {tilt} %",
+        "lift_open_limit": "lift follows the open limit",
+        "tilt_block_sun": "tilt blocks the sun"
+      }
+    },
     "stale_rules": {
       "options": {
         "intro": "**Differences for rows the controller's list no longer has.** They don't apply and are removed when you save:",
@@ -811,7 +821,7 @@
         "open": "Open",
         "closed": "Closed",
         "shade": "Shade",
-        "auto": "Sun mode"
+        "auto": "Auto"
       }
     },
     "test_text": {

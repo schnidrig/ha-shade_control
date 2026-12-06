@@ -57,7 +57,7 @@ too.
 ## Hot season
 
 In heat the default list closes blinds fully, slats too, wherever the sun
-shines in (the *Heat* row, above the *Sun* row). The hot season
+shines in (the *Heat: close fully* row, above the *Sun: shade* row). The hot season
 (`binary_sensor.shade_control_hot_season`) says when. Its input is either:
 
 - a **numeric sensor** with its own threshold (default **20 °C**) and

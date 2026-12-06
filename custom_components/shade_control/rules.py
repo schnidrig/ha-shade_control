@@ -132,12 +132,12 @@ DEFAULT_RULES: list[dict[str, Any]] = [
         [MODE_OPEN, MODE_CLOSED, MODE_SHADE],
     ),
     {
-        **_default(RULE_HEAT, "Heat", [BC_SUN, BC_HOT], TARGET_SHADE),
+        **_default(RULE_HEAT, "Heat: close fully", [BC_SUN, BC_HOT], TARGET_SHADE),
         "shade_action": HEAT_ACTION,
         RULE_BLIND_DELAYS: True,
     },
     {
-        **_default(RULE_SUN, "Sun", [BC_SUN, BC_SEASON], TARGET_SHADE),
+        **_default(RULE_SUN, "Sun: shade", [BC_SUN, BC_SEASON], TARGET_SHADE),
         RULE_BLIND_DELAYS: True,
     },
     _default(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),

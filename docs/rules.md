@@ -30,7 +30,7 @@ A row's condition is its **blind conditions**, its **modes** and its
   when there is none. A row with both forms of a fact would never apply,
   so the forms refuse it.
 - **Mode is one of**: the blind's mode is one of those picked (*Manual*,
-  *Open*, *Closed*, *Shade*, *Sun mode*). None picked: any mode.
+  *Open*, *Closed*, *Shade*, *Auto*). None picked: any mode.
 - Conditions: Home Assistant's own, from the automation editor: state,
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
@@ -101,8 +101,8 @@ changed, and any row can be moved or deleted, wind protection included.
 | 4 | Mode is one of: manual | hold | |
 | 5 | Mode is one of: open, closed, shade | that mode | |
 | … | *your rows* | | |
-| 6 | **Heat**: sun sensor on and in hot season | shade, fully closed (lift 0 %, tilt 0 %; awnings fully out) | the blind's delays |
-| 7 | **Sun**: sun sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
+| 6 | **Heat: close fully**: sun sensor on and in hot season | shade, with its own shade action: lift 0 %, tilt 0 %; awnings fully out | the blind's delays |
+| 7 | **Sun: shade**: sun sensor on and in shading season | shade, with the blind's shade action | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
 | 8 | always | open | |
 
 - Wind protection is above the master switch, so it acts even with
@@ -111,7 +111,9 @@ changed, and any row can be moved or deleted, wind protection included.
   dashboard isn't overruled by an evening or calendar row.
 - In heat, the heat row wins over the sun row: blinds close fully, slats
   too, wherever the sun shines in. Its own shade action is an ordinary
-  row field: change it, or delete the row to shade as usual in heat.
+  row field: change it, or delete the row to shade as usual in heat. The
+  rule list shows a row's own shade action after its target, e.g.
+  *Shade (own action: lift 0 %, tilt 0 %; awnings: Fully out)*.
 - New rows go just above the heat row unless you choose another place.
 - Delete wind protection or move it below the master switch and it no longer
   protects in every situation: the list does what it says.

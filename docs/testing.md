@@ -55,7 +55,7 @@ their conditions say. The trace marks them with `(test: true)` or
 ## Waits and keeps
 
 The test goes on from the rows' current states, so waits and keeps count
-as they would: switching the sun sensor off in a test shows the *Sun* row
+as they would: switching the sun sensor off in a test shows the *Sun: shade* row
 `leaving` until the open delay ends. Tick *Skip waits and keeps* to see the
 result straight away.
 
