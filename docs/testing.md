@@ -6,6 +6,10 @@ state of every row. Inputs you don't set keep their real values.
 
 **Shade Control > Configure > Test a blind**, then pick the blind.
 
+The form opens with the current sensor values and what the rows give
+with them: target, winning row, command and every row, before you change
+anything.
+
 ## Simulate or execute
 
 - **Simulate** (the default): the blind works out what it would do now.
@@ -37,13 +41,14 @@ switch them off.
 | Occupied | live, on, off |
 | Shade delay only while, open delay only while | live, on, off |
 | Mode | live, or a mode (the blind's real mode is kept) |
-| Profile angle, open limit | empty (live), or a value; shown when the blind has the sensor |
+| Profile angle, open limit | empty (live), or a value; for blinds, not awnings, with or without the sensors |
 
 The seasons, wind and rain protection and the master switch change only for
 the tested blind. The controller's entities keep their real values. Rain
 protection on only counts for a blind set to *Protect from rain*, as it
-does live. The window and the room can be set for a blind without their
-sensors too, to try rows before the sensors are in.
+does live. The window, the room, the profile angle and the open limit can be set for
+a blind without their sensors too, to try rows and shade actions before
+the sensors are in.
 
 A blind with *Ignore shading season* still meets *In shading season* rows
 when the test sets the shading season off (see

@@ -274,8 +274,15 @@ class ShadeAction:
 def shade_action(
     settings: Mapping[str, Any], override: Mapping[str, Any] | None = None
 ) -> ShadeAction:
-    """The shade action of a blind, or a rule's own (override)."""
+    """The shade action of a blind, or a rule's own (override). A rule's
+    own action lifts and tilts as it says: fixed unless it sets the lift or
+    tilt mode, never the blind's open limit or block the sun."""
     values = {**settings, **(override or {})}
+    if override:
+        for key in (CONF_TILT_MODE, CONF_LIFT_MODE):
+            values[key] = override.get(key) or (
+                TILT_FIXED if key == CONF_TILT_MODE else LIFT_FIXED
+            )
     if values.get(CONF_KIND) == KIND_AWNING:
         action = values.get(CONF_AWNING_ACTION, ACTION_OPEN)
         return ShadeAction(action, position=int(values.get(CONF_AWNING_POSITION, 50)))

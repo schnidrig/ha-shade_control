@@ -107,3 +107,59 @@ async def test_both_forms_and_modes(hass: HomeAssistant, covers, setup) -> None:
     entry.runtime_data.set_master(False)
     await wait_idle(hass, entry)
     assert b.conds[0] is False
+
+
+def test_own_action_lifts_and_tilts_as_it_says() -> None:
+    """A row's own shade action doesn't take the blind's open limit or
+    block the sun; it uses them only if it sets them itself."""
+    from custom_components.shade_control.rules import HEAT_ACTION
+    from custom_components.shade_control.schema import shade_action
+
+    settings = {
+        "kind": "blind",
+        "shade_action": "tilt",
+        "lift_mode": "open_limit",
+        "tilt_mode": "block_sun",
+    }
+    assert shade_action(settings).lift_mode == "open_limit"
+    heat = shade_action(settings, HEAT_ACTION)
+    assert (heat.lift_mode, heat.tilt_mode) == ("fixed", "fixed")
+    assert (heat.position, heat.tilt) == (0, 0)
+    own = shade_action(settings, {"shade_action": "tilt", "tilt_mode": "block_sun"})
+    assert (own.lift_mode, own.tilt_mode) == ("fixed", "block_sun")
+
+
+async def test_heat_closes_a_blind_that_follows_the_open_limit(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Heat closes fully, slats too, also a blind whose own shade action
+    follows the open limit and blocks the sun."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.shade", "on")
+    hass.states.async_set("input_boolean.hot", "on")
+    hass.states.async_set("sensor.open_limit", "100")
+    hass.states.async_set("sensor.profile", "30")
+    entry = await setup(
+        {"hot_sensor": "input_boolean.hot"},
+        [
+            blind(
+                "cover.b",
+                sun_sensor="binary_sensor.shade",
+                shade_action="tilt",
+                lift_mode="open_limit",
+                open_limit_sensor="sensor.open_limit",
+                tilt_mode="block_sun",
+                profile_sensor="sensor.profile",
+            )
+        ],
+    )
+    await wait_idle(hass, entry)
+    assert blind_of(entry, "cover.b").decision.rule["id"] == "heat"
+    assert ("close_cover", "cover.b") in covers.simple()
+    assert ("open_cover", "cover.b") not in covers.simple()
+    tilt = [
+        c.data["tilt_position"]
+        for c in covers.calls
+        if c.service == "set_cover_tilt_position"
+    ]
+    assert tilt and tilt[-1] == 0

@@ -373,8 +373,8 @@
               "open_limit": "Öffnungsgrenze"
             },
             "data_description": {
-              "profile_angle": "Leer: live.",
-              "open_limit": "Leer: live.",
+              "profile_angle": "Leer: live. Für Lamellen, die die Sonne abblocken. Geht auch bei einem Store ohne Profilwinkel-Sensor.",
+              "open_limit": "Leer: live. Für eine Höhe, die der Öffnungsgrenze folgt. Geht auch bei einem Store ohne Öffnungsgrenzen-Sensor.",
               "wind": "Nur für diesen Store; die Entitäten der Steuerung behalten ihre echten Werte. Das gilt auch für die Saisons und den Hauptschalter.",
               "window": "Unbekannt: Zeilen, die das Fenster brauchen, bleiben."
             }
@@ -1072,7 +1072,7 @@
     },
     "test_text": {
       "options": {
-        "live": "**Jetzt live:** Sonnensensor {sun}, Fenster offen {window}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Regenschutz {rain}{no_rain}, belegt {occupied}, Hauptschalter {master}, manuelle Bedienung {override}, Modus {mode}.",
+        "live": "**Aktuelle Sensorwerte:** Sonnensensor {sun}, Fenster offen {window}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Regenschutz {rain}{no_rain}, belegt {occupied}, Hauptschalter {master}, manuelle Bedienung {override}, Modus {mode}.",
         "ignore": " (dieser Store ignoriert die Beschattungssaison)",
         "no_rain": " (nicht für diesen Store)",
         "numbers": "Profilwinkel {profile_angle}, Öffnungsgrenze {open_limit}.",
@@ -1081,6 +1081,7 @@
         "unknown": "unbekannt",
         "none": "–",
         "start": "Die Eingaben setzen, die geändert werden sollen, dann absenden.",
+        "current": "**Mit den aktuellen Werten:** {target} durch {rule}.",
         "simulated": "**Simuliert, nichts gesendet:** {target} durch {rule}.",
         "executed": "**Am Store ausgeführt** (der Test endet spätestens um {until}): {target} durch {rule}.",
         "command": "Befehl: {command}",

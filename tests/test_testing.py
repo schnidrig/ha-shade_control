@@ -198,7 +198,12 @@ async def _flow_to_test(hass: HomeAssistant, entry) -> str:
     b = blind_of(entry, "cover.b")
     flow = await hass.config_entries.options.async_configure(fid, {"blind": b.id})
     assert flow["step_id"] == "test_inputs"
-    assert "Live now" in flow["description_placeholders"]["live"]
+    assert "Current sensor values" in flow["description_placeholders"]["live"]
+    # Before any test: what the rows give with the current values
+    result = flow["description_placeholders"]["result"]
+    assert result.startswith("Set the inputs you want to change")
+    assert "**With the current values:**" in result
+    assert "1. Wind protection" in result
     return fid
 
 
@@ -257,3 +262,24 @@ async def test_flow_closed_ends_test(hass: HomeAssistant, covers, setup) -> None
     hass.config_entries.options.async_abort(fid)
     await wait_idle(hass, entry)
     assert b.test is None
+
+
+async def test_angle_and_limit_without_sensors(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """A blind without profile-angle or open-limit sensor can still test
+    both values; an awning, which uses neither, isn't asked."""
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.a", device_class="awning")
+    entry = await setup({}, [blind("cover.b"), blind("cover.a", kind="awning")])
+    configure = hass.config_entries.options.async_configure
+
+    async def inputs(cover: str) -> set[str]:
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        await configure(flow["flow_id"], {"next_step_id": "test"})
+        flow = await configure(flow["flow_id"], {"blind": blind_of(entry, cover).id})
+        section = flow["data_schema"].schema["inputs"]
+        return {str(k) for k in section.schema.schema}
+
+    assert {"profile_angle", "open_limit"} <= await inputs("cover.b")
+    assert not {"profile_angle", "open_limit"} & await inputs("cover.a")

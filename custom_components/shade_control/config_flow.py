@@ -183,6 +183,7 @@ from .testing import (
     SWITCH_INPUTS,
     UNKNOWN,
     UNKNOWN_INPUTS,
+    TestInputs,
     TestResult,
     from_form,
 )
@@ -1367,9 +1368,9 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
 # fallback)
 TEST_TEXTS = {
     "live": (
-        "**Live now:** sun sensor {sun}, window open {window}, shading "
-        "season {season}{ignore}, hot season {hot}, wind protection {wind}, "
-        "rain protection {rain}{no_rain}, room occupied {occupied}, master "
+        "**Current sensor values:** sun sensor {sun}, window open {window}, "
+        "shading season {season}{ignore}, hot season {hot}, wind protection "
+        "{wind}, rain protection {rain}{no_rain}, occupied {occupied}, master "
         "switch {master}, override {override}, mode {mode}."
     ),
     "ignore": " (this blind ignores the shading season)",
@@ -1380,6 +1381,7 @@ TEST_TEXTS = {
     "unknown": "unknown",
     "none": "–",
     "start": "Set the inputs you want to change, then submit.",
+    "current": "**With the current values:** {target} by {rule}.",
     "simulated": "**Simulated, nothing sent:** {target} by {rule}.",
     "executed": (
         "**Executed on the blind** (the test ends at {until} at the latest): "
@@ -1417,9 +1419,9 @@ def _test_schema(
     input_fields[vol.Required(IN_MODE, default=inputs.get(IN_MODE, LIVE))] = _select(
         [LIVE, *MODES], "test_mode"
     )
-    if blind.settings.get(CONF_PROFILE_SENSOR):
+    # Every blind, with or without the sensors (awnings use neither)
+    if blind.kind != KIND_AWNING:
         input_fields[_opt(IN_PROFILE_ANGLE, inputs)] = _number(-90, 90, 0.1, "°")
-    if blind.settings.get(CONF_OPEN_LIMIT_SENSOR):
         input_fields[_opt(IN_OPEN_LIMIT, inputs)] = _number(0, 100, 1, "%")
     labels = [(r[RULE_ID], _rule_label(i, r, texts)) for i, r in enumerate(blind.rules)]
     return vol.Schema(
@@ -1481,16 +1483,15 @@ async def _test_live(hass: HomeAssistant, blind: Any) -> str:
 
 
 async def _test_result(
-    hass: HomeAssistant, result: TestResult | None, executed: bool
+    hass: HomeAssistant, result: TestResult, executed: bool, current: bool = False
 ) -> str:
-    """The test's result: target, winning row, command, and every row."""
+    """The test's result: target, winning row, command, and every row.
+    current: no test yet, the rows with the current values."""
     texts, prefix = await _test_texts(hass)
 
     def text(key: str) -> str:
         return texts.get(f"{prefix}.test_text.options.{key}", TEST_TEXTS[key])
 
-    if result is None:
-        return text("start")
     decision = result.decision
     if decision.rule is not None and decision.index is not None:
         name = decision.rule.get(RULE_NAME) or decision.rule[RULE_ID]
@@ -1505,6 +1506,8 @@ async def _test_result(
             dt_util.as_local(result.until).strftime("%H:%M") if result.until else "–"
         )
         head = text("executed").format(target=target, rule=rule, until=until)
+    elif current:
+        head = text("current").format(target=target, rule=rule)
     else:
         head = text("simulated").format(target=target, rule=rule)
     if result.command is None:
@@ -1516,7 +1519,8 @@ async def _test_result(
             command=result.command, reason=result.reason
         )
     rows = "\n".join(result.trace)
-    return f"{head}\n\n{command}\n\n{rows}"
+    start = f"{text('start')}\n\n" if current else ""
+    return f"{start}{head}\n\n{command}\n\n{rows}"
 
 
 class ShadeControlOptionsFlow(OptionsFlow):
@@ -1616,6 +1620,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
                     blind.stop_test()
                     self._test_result = blind.simulate(test)
         executed = blind.test is not None
+        result, current = self._test_result, self._test_result is None
+        if result is None:
+            # Nothing tested yet: what the rows give with the current values
+            result = blind.simulate(TestInputs())
         return self.async_show_form(
             step_id="test_inputs",
             data_schema=_test_schema(
@@ -1625,7 +1633,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             description_placeholders={
                 "blind": blind.name,
                 "live": await _test_live(self.hass, blind),
-                "result": await _test_result(self.hass, self._test_result, executed),
+                "result": await _test_result(self.hass, result, executed, current),
             },
         )
 

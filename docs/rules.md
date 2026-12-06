@@ -65,6 +65,10 @@ minute (for time, sun and template conditions).
 
 A row may have its own shade action (e.g. "after 15:00 → shade with tilt
 40 %"). Flexibility comes from conditions, not from more targets.
+A row's own shade action lifts and tilts as it says: a lift or tilt that
+follows the open limit or blocks the sun only if the row sets it, never
+because the blind's own shade action does. So *Heat: close fully* closes
+a blind that otherwise follows the open limit.
 
 ## Timing
 

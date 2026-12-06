@@ -373,8 +373,8 @@
               "open_limit": "Open limit"
             },
             "data_description": {
-              "profile_angle": "Empty: live.",
-              "open_limit": "Empty: live.",
+              "profile_angle": "Empty: live. For tilt that blocks the sun. Also works for a blind without a profile-angle sensor.",
+              "open_limit": "Empty: live. For lift that follows the open limit. Also works for a blind without an open-limit sensor.",
               "wind": "Only for this blind; the controller's entities keep their real values. The same goes for the seasons and the master switch.",
               "window": "Unknown: rows that need the window hold."
             }
@@ -1072,7 +1072,7 @@
     },
     "test_text": {
       "options": {
-        "live": "**Live now:** sun sensor {sun}, window open {window}, shading season {season}{ignore}, hot season {hot}, wind protection {wind}, rain protection {rain}{no_rain}, occupied {occupied}, master switch {master}, override {override}, mode {mode}.",
+        "live": "**Current sensor values:** sun sensor {sun}, window open {window}, shading season {season}{ignore}, hot season {hot}, wind protection {wind}, rain protection {rain}{no_rain}, occupied {occupied}, master switch {master}, override {override}, mode {mode}.",
         "ignore": " (this blind ignores the shading season)",
         "no_rain": " (not for this blind)",
         "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
@@ -1081,6 +1081,7 @@
         "unknown": "unknown",
         "none": "–",
         "start": "Set the inputs you want to change, then submit.",
+        "current": "**With the current values:** {target} by {rule}.",
         "simulated": "**Simulated, nothing sent:** {target} by {rule}.",
         "executed": "**Executed on the blind** (the test ends at {until} at the latest): {target} by {rule}.",
         "command": "Command: {command}",
