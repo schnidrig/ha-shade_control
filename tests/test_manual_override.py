@@ -24,7 +24,7 @@ async def started(hass, covers, setup, **options):
     hass.states.async_set("binary_sensor.shade", "off")
     entry = await setup(
         {"open_delay": 0, **options},
-        [blind("cover.b", shade_sensor="binary_sensor.shade")],
+        [blind("cover.b", sun_sensor="binary_sensor.shade")],
     )
     covers.clear()
     return entry

@@ -88,7 +88,7 @@ END_TIME: Final = "time"
 # Blind subentry
 CONF_COVER: Final = "cover"
 CONF_KIND: Final = "kind"
-CONF_SHADE_SENSOR: Final = "shade_sensor"
+CONF_SUN_SENSOR: Final = "sun_sensor"
 CONF_SHADE_DELAY_ENABLE: Final = "shade_delay_enable"
 CONF_OPEN_DELAY_ENABLE: Final = "open_delay_enable"
 CONF_IGNORE_SEASON: Final = "ignore_season"
@@ -131,8 +131,8 @@ RULE_AFTER: Final = "after"  # per-blind added rows: insert after this rule id
 # Blind conditions: checked on each blind's own sensors and state, so one
 # row works for every blind. Every fact has both forms, except the override
 # (rows below an override row only win when there is none).
-BC_SHADE: Final = "shade"
-BC_NOT_SHADE: Final = "not_shade"
+BC_SUN: Final = "sun"
+BC_NOT_SUN: Final = "not_sun"
 BC_SEASON: Final = "season"
 BC_NOT_SEASON: Final = "not_season"
 BC_HOT: Final = "hot"
@@ -143,8 +143,8 @@ BC_OVERRIDE: Final = "override"
 BC_MASTER_ON: Final = "master_on"
 BC_MASTER_OFF: Final = "master_off"
 BLIND_CONDITIONS: Final = [
-    BC_SHADE,
-    BC_NOT_SHADE,
+    BC_SUN,
+    BC_NOT_SUN,
     BC_SEASON,
     BC_NOT_SEASON,
     BC_HOT,
@@ -157,7 +157,7 @@ BLIND_CONDITIONS: Final = [
 ]
 # The two forms of a fact: a row with both never applies
 BLIND_CONDITION_PAIRS: Final = [
-    (BC_SHADE, BC_NOT_SHADE),
+    (BC_SUN, BC_NOT_SUN),
     (BC_SEASON, BC_NOT_SEASON),
     (BC_HOT, BC_NOT_HOT),
     (BC_WIND, BC_NOT_WIND),

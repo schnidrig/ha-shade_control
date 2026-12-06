@@ -6,7 +6,7 @@ directly:
 
 | sun_exposure | shade_control blind setting |
 |---|---|
-| *Sunshine* (`…_sunshine`: geometry and the weather) | **Shade sensor** |
+| *Sunshine* (`…_sunshine`: geometry and the weather) | **Sun sensor** |
 | *Clear-sky sun* (`…_clear_sky_sun`: geometry only) | **Open delay only while …** |
 | *Profile angle* (`…_profile_angle`) | **Profile-angle sensor** (block the sun) |
 | *Clear-sky open limit* (`…_clear_sky_open_limit`) | **Open-limit sensor** (follow the open limit) |

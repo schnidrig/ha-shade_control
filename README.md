@@ -3,8 +3,54 @@
 A Home Assistant integration that turns modes, sensors and conditions into
 reliable commands for blinds and awnings.
 
-You add each blind once, pick the sensor that says "shade now", and
-shade_control does the rest. It applies a shading season, shade and open delays,
+```mermaid
+flowchart LR
+  S["<b>Sensors</b><br/>sun, wind, temperature,<br/>presence, calendars"]
+  U["<b>Automations and users</b><br/>actions, modes, buttons"]
+  L["<b>Shading logic</b><br/>shade_control:<br/>takes all inputs, applies rules"]
+  A["<b>Actuators</b><br/>blinds and awnings<br/>(cover entities)"]
+  E["<b>Status entities</b><br/>target and why, override,<br/>season, wind protection"]
+  S --> L
+  U --> L
+  L -- commands --> A
+  A -. manual moves .-> L
+  L --> E
+  classDef outside stroke-dasharray: 5 5
+  class S,U,A outside
+```
+
+A shading solution has three parts. shade_control is the part in the middle:
+it takes all inputs, applies the rules and sends commands to the covers. The
+parts around it (dashed) come from other integrations or from you.
+
+The inputs are of two kinds. Sensors say what is going on. Automations,
+scripts and users say what they want: they set a blind's mode, press re-send
+or switch the automation off, from a dashboard, a scene or the
+`shade_control.set_mode` and `shade_control.resend` actions. Time is part of
+the logic itself: time, weekday and calendar rules, and the shade and open
+delays.
+
+The covers are an input too: shade_control watches them, so it notices when
+someone moves a blind by hand and can pause that blind. Besides the
+commands, it gives its own status entities: what each blind should do and
+why, overrides, the seasons and wind protection. Dashboards and other
+automations can use them.
+
+The sensors are left out on purpose. That keeps the logic in the middle
+simple, and lets you pick the best integration for each input: a sun sensor
+such as [sun_exposure](https://github.com/schnidrig/ha-sun_exposure),
+presence detection, a wind sensor, a weather service. shade_control only
+needs the entity each one gives. The actuators are covers from their own
+integrations, such as your blind controller's.
+
+The shading logic isn't fixed, because no logic fits every home. Each
+installation has different sensors and covers, and the people who live there
+want different things. So the logic is a rule list per blind that you edit,
+starting from a default that works as it is.
+
+You add each blind once and pick its sensor, for example one that says the
+sun shines on the window. The sensor only states a fact; shade_control decides
+what to do about it. It applies a shading season, shade and open delays,
 wind protection, manual-override detection and your own time, presence or
 calendar rules. It sends each command once, paced, and re-sends when you ask.
 It works with any cover, including one-way radio motors whose controller
@@ -64,19 +110,19 @@ Assistant.
    *Profile angle* and *Clear-sky open limit*) and shows what it found.
    Awnings are recognised by their device class.
 2. Check each blind (**Shade Control > the blind > ⋮ > Reconfigure**): the
-   shade sensor, and the optional "Open delay only while …" sensor (with
+   sun sensor, and the optional "Open delay only while …" sensor (with
    sun_exposure: *Clear-sky sun*). The next step chooses the shade action
    and what manual moves do; the last one asks only for the values those
    choices need.
 3. Leave the modes on *auto*. The default rule list works as it is: shade
-   while the shade sensor is on and it is shading season, close fully
+   while the sun sensor is on and it is shading season, close fully
    instead in the hot season (from a 20 °C mean), open otherwise, with a
    15-minute open delay.
 4. Add your own rows when you need them: **Configure > Rule list > Add a row
    from a recipe** (evening, mornings, calendar, glare, …).
 
 Wondering why a blind did something? Look at its target sensor's `rule` and
-`trace` attributes.
+`trace` attributes. To try other inputs, use **Configure > Test a blind**.
 
 ## Documentation
 
@@ -86,6 +132,8 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   position, tilt, awnings, tilt that blocks the sun, lift that follows the
   open limit, pacing, and how blinds follow the controller's defaults.
 - [Manual override](docs/manual-override.md)
+- [Test mode](docs/testing.md): set a blind's inputs by hand, simulated or
+  executed on the blind.
 - [Wind, seasons and master switch](docs/wind-and-season.md)
 - [With sun_exposure](docs/sun-exposure.md)
 - [Migrating from automations or a blueprint](docs/migrating.md)

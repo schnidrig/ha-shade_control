@@ -46,6 +46,7 @@ from homeassistant.helpers import (
     selector,
     translation,
 )
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_CLOSE,
@@ -93,10 +94,10 @@ from .const import (
     CONF_SHADE_DELAY,
     CONF_SHADE_DELAY_ENABLE,
     CONF_SHADE_POSITION,
-    CONF_SHADE_SENSOR,
     CONF_SHADE_TILT,
     CONF_SLAT_SPACING,
     CONF_SLAT_WIDTH,
+    CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
     CONF_TILT_MODE,
@@ -129,6 +130,7 @@ from .const import (
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
+from .controller import state_float
 from .rules import (
     CHANGEABLE,
     RECIPES,
@@ -152,6 +154,26 @@ from .schema import (
     controller_options,
     override_end_choices,
     validate_blind_conditions,
+)
+from .testing import (
+    F_END,
+    F_EXECUTE,
+    F_ROWS_OFF,
+    F_ROWS_ON,
+    F_SKIP_DELAYS,
+    IN_MODE,
+    IN_OPEN_LIMIT,
+    IN_PROFILE_ANGLE,
+    IN_SUN,
+    LIVE,
+    OFF,
+    ON,
+    SECTION_INPUTS,
+    SECTION_ROWS,
+    SWITCH_INPUTS,
+    UNKNOWN,
+    TestResult,
+    from_form,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -339,7 +361,7 @@ def _window_for(
 
 
 def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
-    """Settings suggested for a cover: kind, shade sensor, open-delay enable,
+    """Settings suggested for a cover: kind, sun sensor, open-delay enable,
     profile-angle and open-limit sensors."""
     result: dict[str, Any] = {CONF_KIND: _kind_of(hass, cover)}
     names = _cover_names(hass, cover)
@@ -357,15 +379,15 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
             match = in_area[0]
     if match is not None:
         for key, suffix in (
-            (CONF_SHADE_SENSOR, "sunshine"),
+            (CONF_SUN_SENSOR, "sunshine"),
             (CONF_OPEN_DELAY_ENABLE, "clear_sky_sun"),
             (CONF_PROFILE_SENSOR, "profile_angle"),
             (CONF_OPEN_LIMIT_SENSOR, "clear_sky_open_limit"),
         ):
             if suffix in match:
                 result[key] = match[suffix]
-        if CONF_SHADE_SENSOR not in result and "clear_sky_sun" in match:
-            result[CONF_SHADE_SENSOR] = match["clear_sky_sun"]
+        if CONF_SUN_SENSOR not in result and "clear_sky_sun" in match:
+            result[CONF_SUN_SENSOR] = match["clear_sky_sun"]
         return result
     # Without sun_exposure: a binary sensor on a device with the cover's
     # name, or the only one in the cover's area.
@@ -381,9 +403,9 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
         elif area is not None and (ent.area_id or (dev and dev.area_id)) == area:
             in_area.append(ent.entity_id)
     if len(named) == 1:
-        result[CONF_SHADE_SENSOR] = named[0]
+        result[CONF_SUN_SENSOR] = named[0]
     elif not named and len(in_area) == 1:
-        result[CONF_SHADE_SENSOR] = in_area[0]
+        result[CONF_SUN_SENSOR] = in_area[0]
     return result
 
 
@@ -435,7 +457,7 @@ def _matches_table(hass: HomeAssistant, covers: list[str]) -> str:
         cells = [cover, s[CONF_KIND]] + [
             s.get(key, "–")
             for key in (
-                CONF_SHADE_SENSOR,
+                CONF_SUN_SENSOR,
                 CONF_OPEN_DELAY_ENABLE,
                 CONF_PROFILE_SENSOR,
                 CONF_OPEN_LIMIT_SENSOR,
@@ -1099,6 +1121,153 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
 # --- options flow ----------------------------------------------------------
 
 
+# The test form's texts (selector.test_text in translations/; English
+# fallback)
+TEST_TEXTS = {
+    "live": (
+        "**Live now:** sun sensor {sun}, shading season {season}{ignore}, "
+        "hot season {hot}, wind protection {wind}, master switch {master}, "
+        "override {override}, mode {mode}."
+    ),
+    "ignore": " (this blind ignores the shading season)",
+    "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
+    "on": "on",
+    "off": "off",
+    "unknown": "unknown",
+    "none": "–",
+    "start": "Set the inputs you want to change, then submit.",
+    "simulated": "**Simulated, nothing sent:** {target} by {rule}.",
+    "executed": (
+        "**Executed on the blind** (the test ends at {until} at the latest): "
+        "{target} by {rule}."
+    ),
+    "command": "Command: {command}",
+    "command_held": "Command: {command}, not sent now ({reason})",
+    "no_command": "No command ({reason})",
+}
+
+
+async def _test_texts(hass: HomeAssistant) -> tuple[dict[str, str], str]:
+    texts = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    return texts, f"component.{DOMAIN}.selector"
+
+
+def _test_schema(blind: Any, values: Mapping[str, Any]) -> vol.Schema:
+    """The test form, prefilled with the last answers."""
+    inputs = values.get(SECTION_INPUTS) or {}
+    rows = values.get(SECTION_ROWS) or {}
+    input_fields: dict[Any, Any] = {
+        vol.Required(IN_SUN, default=inputs.get(IN_SUN, LIVE)): _select(
+            [LIVE, ON, OFF, UNKNOWN], "test_value"
+        ),
+    }
+    for key in SWITCH_INPUTS:
+        input_fields[vol.Required(key, default=inputs.get(key, LIVE))] = _select(
+            [LIVE, ON, OFF], "test_value"
+        )
+    input_fields[vol.Required(IN_MODE, default=inputs.get(IN_MODE, LIVE))] = _select(
+        [LIVE, *MODES], "test_mode"
+    )
+    if blind.settings.get(CONF_PROFILE_SENSOR):
+        input_fields[_opt(IN_PROFILE_ANGLE, inputs)] = _number(-90, 90, 0.1, "°")
+    if blind.settings.get(CONF_OPEN_LIMIT_SENSOR):
+        input_fields[_opt(IN_OPEN_LIMIT, inputs)] = _number(0, 100, 1, "%")
+    labels = [(r[RULE_ID], _rule_label(i, r)) for i, r in enumerate(blind.rules)]
+    return vol.Schema(
+        {
+            vol.Required(F_EXECUTE, default=bool(values.get(F_EXECUTE))): BOOL,
+            vol.Required(F_SKIP_DELAYS, default=bool(values.get(F_SKIP_DELAYS))): BOOL,
+            vol.Required(F_END, default=False): BOOL,
+            vol.Required(SECTION_INPUTS): section(vol.Schema(input_fields)),
+            vol.Required(SECTION_ROWS): section(
+                vol.Schema(
+                    {
+                        _opt(F_ROWS_ON, rows): _labelled(labels, multiple=True),
+                        _opt(F_ROWS_OFF, rows): _labelled(labels, multiple=True),
+                    }
+                ),
+                {"collapsed": not (rows.get(F_ROWS_ON) or rows.get(F_ROWS_OFF))},
+            ),
+        }
+    )
+
+
+async def _test_live(hass: HomeAssistant, blind: Any) -> str:
+    """The blind's real inputs now, in one paragraph."""
+    texts, prefix = await _test_texts(hass)
+
+    def text(key: str) -> str:
+        return texts.get(f"{prefix}.test_text.options.{key}", TEST_TEXTS[key])
+
+    def onoff(value: bool | None) -> str:
+        return text(UNKNOWN if value is None else ON if value else OFF)
+
+    def number(value: float | None) -> str:
+        return text("none") if value is None else f"{value:g}"
+
+    real = blind.live_inputs()
+    mode = texts.get(f"{prefix}.mode.options.{real[IN_MODE]}", real[IN_MODE])
+    live = text("live").format(
+        sun=onoff(real[IN_SUN]),
+        season=onoff(real["season"]),
+        ignore=text("ignore") if blind.settings.get(CONF_IGNORE_SEASON) else "",
+        hot=onoff(real["hot"]),
+        wind=onoff(real["wind"]),
+        master=onoff(real["master"]),
+        override=onoff(real["override"]),
+        mode=mode,
+    )
+    profile = blind.settings.get(CONF_PROFILE_SENSOR)
+    limit = blind.settings.get(CONF_OPEN_LIMIT_SENSOR)
+    if profile or limit:
+        live += " " + text("numbers").format(
+            profile_angle=number(state_float(hass.states.get(profile or ""))),
+            open_limit=number(state_float(hass.states.get(limit or ""))),
+        )
+    return live
+
+
+async def _test_result(
+    hass: HomeAssistant, result: TestResult | None, executed: bool
+) -> str:
+    """The test's result: target, winning row, command, and every row."""
+    texts, prefix = await _test_texts(hass)
+
+    def text(key: str) -> str:
+        return texts.get(f"{prefix}.test_text.options.{key}", TEST_TEXTS[key])
+
+    if result is None:
+        return text("start")
+    decision = result.decision
+    if decision.rule is not None and decision.index is not None:
+        name = decision.rule.get(RULE_NAME) or decision.rule[RULE_ID]
+        rule = texts.get(
+            f"{prefix}.preview.options.rule", PREVIEW_TEXTS["rule"]
+        ).format(number=decision.index + 1, name=name)
+    else:
+        rule = texts.get(f"{prefix}.preview.options.no_rule", PREVIEW_TEXTS["no_rule"])
+    target = texts.get(f"{prefix}.target.options.{result.target}", result.target)
+    if executed:
+        until = (
+            dt_util.as_local(result.until).strftime("%H:%M") if result.until else "–"
+        )
+        head = text("executed").format(target=target, rule=rule, until=until)
+    else:
+        head = text("simulated").format(target=target, rule=rule)
+    if result.command is None:
+        command = text("no_command").format(reason=result.reason)
+    elif result.sent:
+        command = text("command").format(command=result.command)
+    else:
+        command = text("command_held").format(
+            command=result.command, reason=result.reason
+        )
+    rows = "\n".join(result.trace)
+    return f"{head}\n\n{command}\n\n{rows}"
+
+
 class ShadeControlOptionsFlow(OptionsFlow):
     """The controller's settings, rule list, and adding blinds."""
 
@@ -1108,6 +1277,9 @@ class ShadeControlOptionsFlow(OptionsFlow):
         self._rule_id: str | None = None
         self._draft: dict[str, Any] = {}
         self._covers: list[str] = []
+        self._test_blind: str | None = None
+        self._test_values: dict[str, Any] = {}
+        self._test_result: TestResult | None = None
 
     @property
     def options(self) -> dict[str, Any]:
@@ -1135,9 +1307,85 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 "override",
                 "rules",
                 "add_blinds",
+                "test",
                 "save",
             ],
         )
+
+    # test mode
+
+    def _blinds(self) -> dict[str, Any]:
+        controller = getattr(self.config_entry, "runtime_data", None)
+        return getattr(controller, "blinds", None) or {}
+
+    async def async_step_test(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Test a blind: which one."""
+        blinds = self._blinds()
+        if not blinds:
+            return self.async_abort(reason="no_blinds")
+        if user_input is not None:
+            self._end_test()
+            self._test_blind = user_input["blind"]
+            self._test_values, self._test_result = {}, None
+            return await self.async_step_test_inputs()
+        return self.async_show_form(
+            step_id="test",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("blind"): _labelled(
+                        [(i, b.name) for i, b in blinds.items()]
+                    )
+                }
+            ),
+        )
+
+    async def async_step_test_inputs(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Test a blind: the inputs, and what the blind does with them."""
+        blind = self._blinds().get(self._test_blind or "")
+        if blind is None:
+            return await self.async_step_init()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get(F_END):
+                self._end_test()
+                return await self.async_step_init()
+            try:
+                test = from_form(user_input)
+            except ValueError:
+                errors["base"] = "test_rows_both"
+            else:
+                self._test_values = user_input
+                if test.execute:
+                    self._test_result = blind.start_test(test)
+                else:
+                    blind.stop_test()
+                    self._test_result = blind.simulate(test)
+        executed = blind.test is not None
+        return self.async_show_form(
+            step_id="test_inputs",
+            data_schema=_test_schema(blind, self._test_values),
+            errors=errors,
+            description_placeholders={
+                "blind": blind.name,
+                "live": await _test_live(self.hass, blind),
+                "result": await _test_result(self.hass, self._test_result, executed),
+            },
+        )
+
+    def _end_test(self) -> None:
+        blind = self._blinds().get(self._test_blind or "")
+        if blind is not None:
+            blind.stop_test()
+        self._test_blind = None
+
+    @callback
+    def async_remove(self) -> None:
+        """The dialog closed: end an executed test."""
+        self._end_test()
 
     async def async_step_save(
         self, user_input: dict[str, Any] | None = None
@@ -1515,7 +1763,7 @@ SECTION_OVERRIDE = "override"
 BLIND_KEYS = (
     CONF_COVER,
     CONF_KIND,
-    CONF_SHADE_SENSOR,
+    CONF_SUN_SENSOR,
     CONF_SHADE_DELAY_ENABLE,
     CONF_OPEN_DELAY_ENABLE,
     CONF_IGNORE_SEASON,
@@ -1704,7 +1952,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _req(CONF_KIND, values, KIND_BLIND): _select(
                     [KIND_BLIND, KIND_AWNING], "kind"
                 ),
-                _opt(CONF_SHADE_SENSOR, values): BINARY,
+                _opt(CONF_SUN_SENSOR, values): BINARY,
                 _opt(CONF_SHADE_DELAY, own): MINUTES,
                 _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
                 _opt(CONF_OPEN_DELAY, own): MINUTES,

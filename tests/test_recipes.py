@@ -133,7 +133,7 @@ async def test_row_timing_and_own_shade_action(
     row = {
         "id": "glare",
         "name": "Glare",
-        "blind_conditions": ["shade"],
+        "blind_conditions": ["sun"],
         "conditions": [
             {"condition": "state", "entity_id": "media_player.tv", "state": "on"}
         ],
@@ -144,7 +144,7 @@ async def test_row_timing_and_own_shade_action(
     }
     entry = await setup(
         {"rules": with_rows(row), "shade_delay": 0},
-        [blind("cover.b", shade_sensor="binary_sensor.shade")],
+        [blind("cover.b", sun_sensor="binary_sensor.shade")],
     )
     covers.clear()
     hass.states.async_set("media_player.tv", "on")
@@ -171,6 +171,30 @@ async def test_invalid_condition_never_matches(
     state = hass.states.get("sensor.b_target")
     assert state.state == "open"
     assert "Bad" in state.attributes["errors"][0]
+
+
+async def test_unknown_blind_condition_warns(
+    hass: HomeAssistant, covers, setup, caplog
+) -> None:
+    """A stored row with a blind condition the code doesn't know (e.g. from an
+    older version) never applies, and says so."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.sun", "on")
+    row = {
+        "id": "old",
+        "name": "Old",
+        "blind_conditions": ["shade"],
+        "target": "closed",
+        "after": "mode_set",
+    }
+    await setup(
+        {"rules": with_rows(row)},
+        [blind("cover.b", sun_sensor="binary_sensor.sun")],
+    )
+    state = hass.states.get("sensor.b_target")
+    assert state.attributes["rule"] != "Old"
+    assert "unknown blind condition shade" in state.attributes["errors"][0]
+    assert "Unknown blind condition shade in" in caplog.text
 
 
 async def test_set_mode_by_area(hass: HomeAssistant, covers, setup) -> None:

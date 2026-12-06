@@ -19,7 +19,7 @@ A row's condition is its **blind conditions**, its **modes** and its
 
   | Fact | Blind conditions | YAML |
   |---|---|---|
-  | The blind's shade sensor | *Shade sensor on / off* | `shade`, `not_shade` |
+  | The blind's sun sensor | *Sun sensor on / off* | `sun`, `not_sun` |
   | [Shading season](wind-and-season.md#shading-season) | *In / outside shading season* | `season`, `not_season` |
   | [Hot season](wind-and-season.md#hot-season) | *In / outside hot season* | `hot`, `not_hot` |
   | Wind protection (the blind's) | *Wind protection on / off* | `wind`, `not_wind` |
@@ -35,8 +35,8 @@ A row's condition is its **blind conditions**, its **modes** and its
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
 An unknown or unavailable entity makes a condition false, with one
-exception: the shade sensor. While it's unknown, *Shade sensor on* and
-*Shade sensor off* are both unknown, not false: a row that needs one of
+exception: the sun sensor. While it's unknown, *Sun sensor on* and
+*Sun sensor off* are both unknown, not false: a row that needs one of
 them holds its current state, and the rows below it don't apply (the blind
 isn't commanded). If another part of the row is false, the row is simply
 false. Season, hot season and wind are never unknown: their sensors keep
@@ -101,8 +101,8 @@ changed, and any row can be moved or deleted, wind protection included.
 | 4 | Mode is one of: manual | hold | |
 | 5 | Mode is one of: open, closed, shade | that mode | |
 | … | *your rows* | | |
-| 6 | **Heat**: shade sensor on and in hot season | shade, fully closed (lift 0 %, tilt 0 %; awnings fully out) | the blind's delays |
-| 7 | **Sun**: shade sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
+| 6 | **Heat**: sun sensor on and in hot season | shade, fully closed (lift 0 %, tilt 0 %; awnings fully out) | the blind's delays |
+| 7 | **Sun**: sun sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
 | 8 | always | open | |
 
 - Wind protection is above the master switch, so it acts even with
@@ -144,10 +144,10 @@ house: the ones in the recipes are examples.
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
 | Hot morning | 05:30–09:00 and in hot season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
-| Heat, someone home | shade sensor on, in hot season and `nobody_home` off | shade (the blind's own shade action, not fully closed) |
+| Heat, someone home | sun sensor on, in hot season and `nobody_home` off | shade (the blind's own shade action, not fully closed) |
 | Door lockout | terrace door open | hold (just below wind protection) |
-| Glare | TV on and shade sensor on | shade |
-| Tilt by time | after 15:00 and shade sensor on | shade with tilt 40 % |
+| Glare | TV on and sun sensor on | shade |
+| Tilt by time | after 15:00 and sun sensor on | shade with tilt 40 % |
 
 Use sun below −15° instead of −6° for later evenings. Recipes for only some
 blinds (bedroom mornings, the terrace door) belong in those blinds' extra
@@ -237,7 +237,7 @@ The YAML form takes a list of rows:
   target: closed
 - id: glare
   name: Glare
-  blind_conditions: [shade]
+  blind_conditions: [sun]
   conditions:
     - condition: state
       entity_id: media_player.tv
@@ -247,7 +247,7 @@ The YAML form takes a list of rows:
   shade_action: {shade_action: tilt, shade_position: 0, shade_tilt: 40}
 ```
 
-Fields: `id`, `name`, `blind_conditions` (`shade`, `not_shade`, `season`,
+Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
 `not_season`, `hot`, `not_hot`, `wind`, `not_wind`, `override`,
 `master_on`, `master_off`), `modes` (`manual`, `open`, `closed`, `shade`,
 `auto`; empty: any), `conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,

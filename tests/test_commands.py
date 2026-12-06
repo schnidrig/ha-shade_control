@@ -186,7 +186,7 @@ async def test_follow_open_limit(
             blind(
                 "cover.b",
                 open_limit_sensor="sensor.limit",
-                shade_sensor="binary_sensor.shade",
+                sun_sensor="binary_sensor.shade",
             )
         ],
     )

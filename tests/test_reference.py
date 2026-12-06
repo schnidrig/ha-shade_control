@@ -69,9 +69,9 @@ async def test_matrix(hass: HomeAssistant, covers, setup) -> None:
             "wind_hold": 0,
         },
         [
-            blind("cover.b", shade_sensor="binary_sensor.shade"),
-            blind("cover.a", kind="awning", shade_sensor="binary_sensor.shade"),
-            blind("cover.g", shade_sensor="binary_sensor.shade", ignore_season=True),
+            blind("cover.b", sun_sensor="binary_sensor.shade"),
+            blind("cover.a", kind="awning", sun_sensor="binary_sensor.shade"),
+            blind("cover.g", sun_sensor="binary_sensor.shade", ignore_season=True),
         ],
     )
     cases = itertools.product(
@@ -204,7 +204,7 @@ async def test_shade_delay_and_its_enable(
         extra["shade_delay_enable"] = "binary_sensor.desk"
     entry = await setup(
         {"shade_delay": 5, "open_delay": 0},
-        [blind("cover.b", shade_sensor="binary_sensor.shade", **extra)],
+        [blind("cover.b", sun_sensor="binary_sensor.shade", **extra)],
     )
     covers.clear()
     hass.states.async_set("binary_sensor.shade", "on")
@@ -238,7 +238,7 @@ async def test_open_delay_and_its_enable(
         extra["open_delay_enable"] = "binary_sensor.geometry"
     entry = await setup(
         {"open_delay": 15},
-        [blind("cover.b", shade_sensor="binary_sensor.shade", **extra)],
+        [blind("cover.b", sun_sensor="binary_sensor.shade", **extra)],
     )
     assert covers.simple() == [("stop_cover", "cover.b")]
     covers.clear()
@@ -282,7 +282,7 @@ async def test_out_of_season_opens_at_once_and_unknown_keeps(
             "season_hysteresis": 1,
             "open_delay": 15,
         },
-        [blind("cover.b", shade_sensor="binary_sensor.shade")],
+        [blind("cover.b", sun_sensor="binary_sensor.shade")],
     )
     assert covers.simple() == [("stop_cover", "cover.b")]
     covers.clear()
@@ -301,7 +301,7 @@ async def test_out_of_season_opens_at_once_and_unknown_keeps(
 async def test_shade_unknown_holds(hass: HomeAssistant, covers, setup) -> None:
     add_cover(hass, "cover.b")
     hass.states.async_set("binary_sensor.shade", "on")
-    entry = await setup({}, [blind("cover.b", shade_sensor="binary_sensor.shade")])
+    entry = await setup({}, [blind("cover.b", sun_sensor="binary_sensor.shade")])
     covers.clear()
     hass.states.async_set("binary_sensor.shade", "unavailable")
     await wait_idle(hass, entry)

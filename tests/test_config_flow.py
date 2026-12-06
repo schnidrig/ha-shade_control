@@ -58,7 +58,7 @@ async def test_suggest_from_sun_exposure_by_name(hass: HomeAssistant) -> None:
     sun_exposure_window(hass, "Bedroom")
     s = suggest(hass, cover)
     assert s["kind"] == "blind"
-    assert s["shade_sensor"] == window["sunshine"]
+    assert s["sun_sensor"] == window["sunshine"]
     assert s["open_delay_enable"] == window["clear_sky_sun"]
     assert s["open_delay_enable"].startswith("binary_sensor.")  # not the calendar
     assert s["profile_sensor"] == window["profile_angle"]
@@ -93,9 +93,9 @@ async def test_suggest_window_named_inside_the_cover(
     windows = {n: sun_exposure_window(hass, n) for n in ("Living Room", "Room")}
     s = suggest(hass, cover)
     if expected is None:
-        assert "shade_sensor" not in s
+        assert "sun_sensor" not in s
     else:
-        assert s["shade_sensor"] == windows[expected]["sunshine"]
+        assert s["sun_sensor"] == windows[expected]["sunshine"]
 
 
 async def test_suggest_ambiguous_names_match_nothing(hass: HomeAssistant) -> None:
@@ -103,7 +103,7 @@ async def test_suggest_ambiguous_names_match_nothing(hass: HomeAssistant) -> Non
     cover = named_cover(hass, "East West Blind")
     sun_exposure_window(hass, "East")
     sun_exposure_window(hass, "West")
-    assert "shade_sensor" not in suggest(hass, cover)
+    assert "sun_sensor" not in suggest(hass, cover)
 
 
 async def test_suggest_by_area_and_kind(hass: HomeAssistant) -> None:
@@ -112,7 +112,7 @@ async def test_suggest_by_area_and_kind(hass: HomeAssistant) -> None:
     window = sun_exposure_window(hass, "Dining", area.id)
     s = suggest(hass, cover)
     assert s["kind"] == "awning"
-    assert s["shade_sensor"] == window["sunshine"]
+    assert s["sun_sensor"] == window["sunshine"]
 
 
 async def test_suggest_without_sun_exposure(hass: HomeAssistant) -> None:
@@ -126,8 +126,8 @@ async def test_suggest_without_sun_exposure(hass: HomeAssistant) -> None:
         "binary_sensor", "test", "lux", device_id=device.id
     )
     cover = named_cover(hass, "Living Room")
-    assert suggest(hass, cover)["shade_sensor"] == sensor.entity_id
-    assert "shade_sensor" not in suggest(hass, named_cover(hass, "Bad"))
+    assert suggest(hass, cover)["sun_sensor"] == sensor.entity_id
+    assert "sun_sensor" not in suggest(hass, named_cover(hass, "Bad"))
 
 
 async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
@@ -150,7 +150,7 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     subs = {s.data["cover"]: s for s in entry.subentries.values()}
-    assert subs[c1].data["shade_sensor"] == window["sunshine"]
+    assert subs[c1].data["sun_sensor"] == window["sunshine"]
     assert subs[c2].data["kind"] == "awning"
     assert subs[c1].title == "Living Room"
     assert entry.options["season_threshold"] == 17
@@ -402,7 +402,7 @@ async def test_options_yaml_and_default_rows_editable(
         fid,
         {
             "name": "Die Sonne",
-            "blind_conditions": ["shade"],
+            "blind_conditions": ["sun"],
             "target": "mode",
             "blind_delays": False,
             "wait": 3,
@@ -497,7 +497,7 @@ async def test_blind_subentry_add_and_reconfigure(
         {
             "cover": "cover.notilt",
             "kind": "blind",
-            "shade_sensor": "binary_sensor.shade",
+            "sun_sensor": "binary_sensor.shade",
             "open_delay": 15,
             "ignore_season": True,
         },

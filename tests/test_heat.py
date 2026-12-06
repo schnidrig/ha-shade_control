@@ -21,8 +21,8 @@ async def test_hot_season_from_the_season_temperature(
     entry = await setup(
         {"season_sensor": "sensor.mean_temp"},
         [
-            blind("cover.b", shade_sensor="binary_sensor.shade"),
-            blind("cover.a", kind="awning", shade_sensor="binary_sensor.shade"),
+            blind("cover.b", sun_sensor="binary_sensor.shade"),
+            blind("cover.a", kind="awning", sun_sensor="binary_sensor.shade"),
         ],
     )
     assert hass.states.get(HOT).state == "off"

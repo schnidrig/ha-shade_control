@@ -33,7 +33,7 @@ from .const import (
     BC_MASTER_OFF,
     BC_OVERRIDE,
     BC_SEASON,
-    BC_SHADE,
+    BC_SUN,
     BC_WIND,
     CONF_AWNING_ACTION,
     CONF_RULES_ADDED,
@@ -132,12 +132,12 @@ DEFAULT_RULES: list[dict[str, Any]] = [
         [MODE_OPEN, MODE_CLOSED, MODE_SHADE],
     ),
     {
-        **_default(RULE_HEAT, "Heat", [BC_SHADE, BC_HOT], TARGET_SHADE),
+        **_default(RULE_HEAT, "Heat", [BC_SUN, BC_HOT], TARGET_SHADE),
         "shade_action": HEAT_ACTION,
         RULE_BLIND_DELAYS: True,
     },
     {
-        **_default(RULE_SUN, "Sun", [BC_SHADE, BC_SEASON], TARGET_SHADE),
+        **_default(RULE_SUN, "Sun", [BC_SUN, BC_SEASON], TARGET_SHADE),
         RULE_BLIND_DELAYS: True,
     },
     _default(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
@@ -350,7 +350,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "heat_home": {
         RULE_NAME: "Heat, someone home",
-        RULE_BLIND_CONDITIONS: [BC_SHADE, BC_HOT],
+        RULE_BLIND_CONDITIONS: [BC_SUN, BC_HOT],
         RULE_CONDITIONS: [_state(NOBODY_HOME, "off")],
         RULE_TARGET: TARGET_SHADE,
         RULE_BLIND_DELAYS: True,
@@ -363,13 +363,13 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "glare": {
         RULE_NAME: "Glare",
-        RULE_BLIND_CONDITIONS: [BC_SHADE],
+        RULE_BLIND_CONDITIONS: [BC_SUN],
         RULE_CONDITIONS: [_state("media_player.tv", "on")],
         RULE_TARGET: TARGET_SHADE,
     },
     "tilt_by_time": {
         RULE_NAME: "Tilt by time",
-        RULE_BLIND_CONDITIONS: [BC_SHADE],
+        RULE_BLIND_CONDITIONS: [BC_SUN],
         RULE_CONDITIONS: [{"condition": "time", "after": "15:00:00"}],
         RULE_TARGET: TARGET_SHADE,
         "shade_action": {"shade_action": "tilt", "shade_position": 0, "shade_tilt": 40},

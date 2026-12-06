@@ -20,7 +20,7 @@
         "data": {
           "use_suggestions": "Use the matched sensors"
         },
-        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Shade sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
+        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Sun sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
       }
     },
     "abort": {
@@ -37,6 +37,7 @@
           "override": "Manual override",
           "rules": "Rule list",
           "add_blinds": "Add blinds",
+          "test": "Test a blind",
           "save": "Save and close"
         }
       },
@@ -223,11 +224,69 @@
         "data": {
           "use_suggestions": "Use the matched sensors"
         },
-        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Shade sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
+        "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Sun sensor | Open delay only while | Profile angle | Open limit |\n|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
+      },
+      "test": {
+        "title": "Test a blind",
+        "description": "Set some of a blind's inputs by hand and see what it does. Inputs you leave on *Live* keep their real values. The test uses the saved settings and rule list.",
+        "data": {
+          "blind": "Blind"
+        }
+      },
+      "test_inputs": {
+        "title": "Test: {blind}",
+        "description": "{live}\n\n{result}",
+        "data": {
+          "execute": "Execute on the blind",
+          "skip_delays": "Skip waits and keeps",
+          "end": "End the test"
+        },
+        "data_description": {
+          "execute": "Off: simulate, nothing is sent and the blind carries on as before. On: the blind runs on the test inputs and sends its commands until the test ends (at the latest 30 minutes after the last change). Real wind protection always counts.",
+          "skip_delays": "Rows apply at once, without their waits and keeps.",
+          "end": "Ticked: Submit ends the test and goes back to the menu. After an executed test the blind goes back to its real inputs and re-sends its target."
+        },
+        "sections": {
+          "inputs": {
+            "name": "Inputs",
+            "data": {
+              "sun": "Sun sensor",
+              "season": "Shading season",
+              "hot": "Hot season",
+              "wind": "Wind protection",
+              "master": "Master switch",
+              "override": "Manual override",
+              "shade_delay_enable": "Shade delay only while",
+              "open_delay_enable": "Open delay only while",
+              "mode": "Mode",
+              "profile_angle": "Profile angle",
+              "open_limit": "Open limit"
+            },
+            "data_description": {
+              "profile_angle": "Empty: live.",
+              "open_limit": "Empty: live.",
+              "wind": "Only for this blind; the controller's entities keep their real values. The same goes for the seasons and the master switch."
+            }
+          },
+          "rows": {
+            "name": "Force rows",
+            "data": {
+              "rows_on": "Rows forced true",
+              "rows_off": "Rows forced false"
+            },
+            "data_description": {
+              "rows_on": "The row's conditions count as met, whatever they say. Use it for time, presence, calendar or sun conditions."
+            }
+          }
+        }
       }
     },
     "error": {
-      "invalid_rule": "The rule isn't valid: {error}"
+      "invalid_rule": "The rule isn't valid: {error}",
+      "test_rows_both": "A row can't be forced both true and false."
+    },
+    "abort": {
+      "no_blinds": "No blinds are running."
     }
   },
   "config_subentries": {
@@ -249,7 +308,7 @@
           "data": {
             "cover": "Cover",
             "kind": "Kind",
-            "shade_sensor": "Shade sensor",
+            "sun_sensor": "Sun sensor",
             "shade_delay": "Shade delay",
             "shade_delay_enable": "Shade delay only while …",
             "open_delay": "Open delay",
@@ -258,10 +317,10 @@
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
-            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
             "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
@@ -272,7 +331,7 @@
           "data": {
             "cover": "Cover",
             "kind": "Kind",
-            "shade_sensor": "Shade sensor",
+            "sun_sensor": "Sun sensor",
             "shade_delay": "Shade delay",
             "shade_delay_enable": "Shade delay only while …",
             "open_delay": "Open delay",
@@ -281,10 +340,10 @@
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
-            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
             "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
@@ -295,7 +354,7 @@
           "data": {
             "cover": "Cover",
             "kind": "Kind",
-            "shade_sensor": "Shade sensor",
+            "sun_sensor": "Sun sensor",
             "shade_delay": "Shade delay",
             "shade_delay_enable": "Shade delay only while …",
             "open_delay": "Open delay",
@@ -304,10 +363,10 @@
             "extra_wind_sensors": "Extra wind sensors"
           },
           "data_description": {
-            "shade_sensor": "On while the blind should shade (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the shade sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
             "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
@@ -629,8 +688,8 @@
     },
     "blind_condition": {
       "options": {
-        "shade": "Shade sensor on",
-        "not_shade": "Shade sensor off",
+        "sun": "Sun sensor on",
+        "not_sun": "Sun sensor off",
         "season": "In shading season",
         "not_season": "Outside shading season",
         "hot": "In hot season",
@@ -735,6 +794,41 @@
       "options": {
         "__back__": "← Back, change nothing",
         "reset": "Yes, replace all rows with the defaults"
+      }
+    },
+    "test_value": {
+      "options": {
+        "live": "Live",
+        "on": "On",
+        "off": "Off",
+        "unknown": "Unknown"
+      }
+    },
+    "test_mode": {
+      "options": {
+        "live": "Live",
+        "manual": "Manual",
+        "open": "Open",
+        "closed": "Closed",
+        "shade": "Shade",
+        "auto": "Sun mode"
+      }
+    },
+    "test_text": {
+      "options": {
+        "live": "**Live now:** sun sensor {sun}, shading season {season}{ignore}, hot season {hot}, wind protection {wind}, master switch {master}, override {override}, mode {mode}.",
+        "ignore": " (this blind ignores the shading season)",
+        "numbers": "Profile angle {profile_angle}, open limit {open_limit}.",
+        "on": "on",
+        "off": "off",
+        "unknown": "unknown",
+        "none": "–",
+        "start": "Set the inputs you want to change, then submit.",
+        "simulated": "**Simulated, nothing sent:** {target} by {rule}.",
+        "executed": "**Executed on the blind** (the test ends at {until} at the latest): {target} by {rule}.",
+        "command": "Command: {command}",
+        "command_held": "Command: {command}, not sent now ({reason})",
+        "no_command": "No command ({reason})"
       }
     }
   },

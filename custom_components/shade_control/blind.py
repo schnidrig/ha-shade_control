@@ -6,12 +6,18 @@ target, and queues a command when the target changed, or when forced (a
 mode set, a re-send, the master switch turned on, wind cleared). While a
 blind stays in shade, the sun-following variants update only the tilt or
 the lift.
+
+A test (testing.py) sets some inputs by hand: the input readers below
+return the test's value where it sets one. simulate() works out what the
+blind would do without touching it; start_test() runs the blind itself on
+the test inputs until stop_test().
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Mapping, Sequence
+import copy
 from datetime import datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
@@ -43,6 +49,7 @@ from .const import (
     ACTION_POSITION,
     ACTION_TILT,
     BC_OVERRIDE,
+    BLIND_CONDITIONS,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
     CONF_IGNORE_SEASON,
@@ -64,9 +71,9 @@ from .const import (
     CONF_RETILT_INTERVAL,
     CONF_SHADE_DELAY,
     CONF_SHADE_DELAY_ENABLE,
-    CONF_SHADE_SENSOR,
     CONF_SLAT_SPACING,
     CONF_SLAT_WIDTH,
+    CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
     CONF_TRAVEL_TIME,
@@ -112,6 +119,21 @@ from .shading import (
     open_limit_to_position,
     parse_calibration,
     should_retilt,
+)
+from .testing import (
+    IN_HOT,
+    IN_MASTER,
+    IN_MODE,
+    IN_OPEN_LIMIT,
+    IN_OVERRIDE,
+    IN_PROFILE_ANGLE,
+    IN_SEASON,
+    IN_SUN,
+    IN_WIND,
+    TEST_TIMEOUT,
+    TestInputs,
+    TestResult,
+    describe_command,
 )
 
 if TYPE_CHECKING:
@@ -206,6 +228,11 @@ class Blind:
         self._timer: CALLBACK_TYPE | None = None
         self._waiter: asyncio.Task[None] | None = None
         self._listeners: list[Callable[[], None]] = []
+        # Test mode: the inputs of an executed test (never stored)
+        self.test: TestInputs | None = None
+        self.test_until: datetime | None = None
+        self._test_timer: CALLBACK_TYPE | None = None
+        self.submitted: Command | None = None  # the last command queued
 
     # --- setup -----------------------------------------------------------
 
@@ -213,7 +240,7 @@ class Blind:
         """Compile the rules' conditions and collect the entities to watch."""
         watched = {self.cover, *self.wind_sensors}
         for key in (
-            CONF_SHADE_SENSOR,
+            CONF_SUN_SENSOR,
             CONF_SHADE_DELAY_ENABLE,
             CONF_OPEN_DELAY_ENABLE,
             CONF_PROFILE_SENSOR,
@@ -223,6 +250,20 @@ class Blind:
                 watched.add(entity_id)
         for i, rule in enumerate(self.rules):
             label = f"{self.name}: {rule.get(RULE_NAME) or rule[RULE_ID]}"
+            unknown = [
+                c
+                for c in rule.get(RULE_BLIND_CONDITIONS, [])
+                if c not in BLIND_CONDITIONS
+            ]
+            if unknown:
+                _LOGGER.warning(
+                    "Unknown blind condition %s in %s: the row never applies",
+                    ", ".join(unknown),
+                    label,
+                )
+                self.errors.append(
+                    f"{label}: unknown blind condition {', '.join(unknown)}"
+                )
             self._checkers[i] = await self._compile(
                 rule.get(RULE_CONDITIONS), label, watched
             )
@@ -273,6 +314,10 @@ class Blind:
         if self._waiter:
             self._waiter.cancel()
             self._waiter = None
+        if self._test_timer:
+            self._test_timer()
+            self._test_timer = None
+        self.test = None
 
     def as_dict(self) -> dict[str, Any]:
         """What survives a restart."""
@@ -295,38 +340,73 @@ class Blind:
 
     def _on(self, key: str, unknown: bool | None) -> bool | None:
         """A binary input of this blind (None if not configured: unknown)."""
+        if self.test is not None and self.test.has(key):
+            return self.test.get(key)
         entity_id = self.settings.get(key)
         if not entity_id:
             return None
         value = state_on(self.hass.states.get(entity_id))
         return unknown if value is None else value
 
-    def shade_input(self) -> bool | None:
-        """The shade sensor: on, off, or None (unknown: hold). Without a
-        shade sensor the sun rule never applies."""
-        if not self.settings.get(CONF_SHADE_SENSOR):
+    def sun_input(self) -> bool | None:
+        """The sun sensor: on, off, or None (unknown: hold). Without a
+        sun sensor the sun rule never applies."""
+        if self.test is not None and self.test.has(IN_SUN):
+            return self.test.get(IN_SUN)
+        if not self.settings.get(CONF_SUN_SENSOR):
             return False
-        return self._on(CONF_SHADE_SENSOR, None)
+        return self._on(CONF_SUN_SENSOR, None)
 
     def season_input(self) -> bool:
         """The shading season."""
+        if self.test is not None and self.test.has(IN_SEASON):
+            return self.test.get(IN_SEASON)
         return self.controller.season.active
 
     def hot_input(self) -> bool:
         """The hot season."""
+        if self.test is not None and self.test.has(IN_HOT):
+            return self.test.get(IN_HOT)
         return self.controller.hot.active
 
     def wind_active(self) -> bool:
-        """Wind protection for this blind (its own copy with extra sensors)."""
-        return (self.wind or self.controller.wind).active
+        """Wind protection for this blind (its own copy with extra sensors).
+
+        In an executed test real wind always counts: a test can switch
+        protection on, but not off."""
+        real = (self.wind or self.controller.wind).active
+        if self.test is None or not self.test.has(IN_WIND):
+            return real
+        if self.test.execute:
+            return real or self.test.get(IN_WIND)
+        return self.test.get(IN_WIND)
+
+    def master_on(self) -> bool:
+        """The master switch, for this blind."""
+        if self.test is not None and self.test.has(IN_MASTER):
+            return self.test.get(IN_MASTER)
+        return self.controller.master_on
+
+    def override_active(self) -> bool:
+        """Whether a manual override pauses this blind."""
+        if self.test is not None and self.test.has(IN_OVERRIDE):
+            return self.test.get(IN_OVERRIDE)
+        return self.override.active
+
+    @property
+    def effective_mode(self) -> str:
+        """The mode the rules see (a test's mode, else the blind's)."""
+        if self.test is not None and self.test.has(IN_MODE):
+            return self.test.get(IN_MODE)
+        return self.mode
 
     def _blind_condition(self, name: str) -> bool | None:
         match name:
-            case "shade":
-                return self.shade_input()
-            case "not_shade":
-                shade = self.shade_input()
-                return None if shade is None else not shade
+            case "sun":
+                return self.sun_input()
+            case "not_sun":
+                sun = self.sun_input()
+                return None if sun is None else not sun
             # Ignore shading season: rows don't need the season for this
             # blind. Outside the season is still the real season.
             case "season":
@@ -342,11 +422,11 @@ class Blind:
             case "not_wind":
                 return not self.wind_active()
             case "override":
-                return self.override.active
+                return self.override_active()
             case "master_on":
-                return self.controller.master_on
+                return self.master_on()
             case "master_off":
-                return not self.controller.master_on
+                return not self.master_on()
         return False  # pragma: no cover
 
     def _check(self, checker: Checker | None) -> bool:
@@ -371,9 +451,12 @@ class Blind:
                 self._blind_condition(s) for s in rule.get(RULE_BLIND_CONDITIONS, [])
             ]
             if modes := rule.get(RULE_MODES):
-                values.append(self.mode in modes)
+                values.append(self.effective_mode in modes)
             if checker is not None:
                 values.append(self._check(checker))
+            if self.test is not None and rule.get(RULE_ID) in self.test.rows:
+                results.append(self.test.rows[rule[RULE_ID]])
+                continue
             results.append(kleene_and(values))
         return results
 
@@ -417,6 +500,8 @@ class Blind:
         """Evaluate the rules and send what's needed."""
         if not self.controller.started:
             return
+        if self.test is not None and self.test.skip_delays:
+            immediate = True
         now = dt_util.utcnow()
         if self.wind is not None:
             self.wind.update(
@@ -435,7 +520,10 @@ class Blind:
                 self.conds,
                 skip=lambda r: BC_OVERRIDE in r.get(RULE_BLIND_CONDITIONS, []),
             )
-            if self.override.due(now, self._resolve(self.without_override.target)):
+            # A test's targets don't end a real override.
+            if self.test is None and self.override.due(
+                now, self._resolve(self.without_override.target)
+            ):
                 _LOGGER.debug("%s: manual override ended", self.name)
                 self.override.end()
                 force = True
@@ -475,18 +563,18 @@ class Blind:
 
     def _resolve(self, target: str) -> str:
         """A row with target "mode" asks for the mode."""
-        return self.mode if target == TARGET_MODE else target
+        return self.effective_mode if target == TARGET_MODE else target
 
-    def _act(
-        self, target: str, rule: dict[str, Any] | None, force: bool, now: datetime
-    ) -> None:
+    def _plan(
+        self, target: str, rule: dict[str, Any] | None, force: bool
+    ) -> tuple[str, str, ShadeAction | None, list[Any] | None]:
+        """What to do for a target, without doing it: (step, reason, shade
+        action, command key). step: none, unavailable, unchanged or send."""
         if target == TARGET_HOLD:
             name = (rule.get(RULE_NAME) or rule[RULE_ID]) if rule else "no rule"
-            self.reason = f"hold ({name}): no command"
-            return
-        if not self.controller.master_on and target != TARGET_PROTECTED:
-            self.reason = "master switch off: no command"
-            return
+            return "none", f"hold ({name}): no command", None, None
+        if not self.master_on() and target != TARGET_PROTECTED:
+            return "none", "master switch off: no command", None, None
         action = (
             shade_action(self.settings, rule.get("shade_action") if rule else None)
             if target == TARGET_SHADE
@@ -494,17 +582,25 @@ class Blind:
         )
         key: list[Any] = [target, *action.key] if action else [target]
         if not self.cover_available():
-            self.catch_up = True
-            self.reason = "cover unavailable: sent when it's back"
-            return
+            return "unavailable", "cover unavailable: sent when it's back", action, key
         known = self.pending_key if self.pending_key is not None else self.last_command
         if not force and key == known:
-            self.reason = "unchanged"
-            if action is not None and self.pending_key is None:
-                self._follow_sun(action, now)
-            return
-        self.reason = "sent" if force is False else "re-sent"
-        self._send(target, action, key, now)
+            return "unchanged", "unchanged", action, key
+        return "send", "sent" if force is False else "re-sent", action, key
+
+    def _act(
+        self, target: str, rule: dict[str, Any] | None, force: bool, now: datetime
+    ) -> None:
+        step, self.reason, action, key = self._plan(target, rule, force)
+        match step:
+            case "unavailable":
+                self.catch_up = True
+            case "unchanged":
+                if action is not None and self.pending_key is None:
+                    self._follow_sun(action, now)
+            case "send":
+                assert key is not None
+                self._send(target, action, key, now)
 
     def _send(
         self, target: str, action: ShadeAction | None, key: list[Any], now: datetime
@@ -516,7 +612,34 @@ class Blind:
             self._waiter = None
         command = self._command_for(target, action, key, now)
         self.pending_key = key
+        self._submit(command)
+
+    def _submit(self, command: Command) -> None:
+        self.submitted = command
         self.controller.queue.submit(command)
+
+    def _dry_command(
+        self, target: str, action: ShadeAction | None, key: list[Any], now: datetime
+    ) -> Command:
+        """The command _command_for would make, leaving the blind as it was
+        (it records the lift and tilt it sends)."""
+        saved = (
+            copy.copy(self.follower),
+            self.tilt_sent,
+            self.tilt_at,
+            self.tilt_info,
+            self.profile_angle,
+        )
+        try:
+            return self._command_for(target, action, key, now)
+        finally:
+            (
+                self.follower,
+                self.tilt_sent,
+                self.tilt_at,
+                self.tilt_info,
+                self.profile_angle,
+            ) = saved
 
     def _command_for(
         self, target: str, action: ShadeAction | None, key: list[Any], now: datetime
@@ -581,9 +704,12 @@ class Blind:
         )
 
     def _open_limit_position(self) -> int | None:
-        value = state_float(
-            self.hass.states.get(self.settings.get(CONF_OPEN_LIMIT_SENSOR) or "")
-        )
+        if self.test is not None and self.test.has(IN_OPEN_LIMIT):
+            value: float | None = self.test.get(IN_OPEN_LIMIT)
+        else:
+            value = state_float(
+                self.hass.states.get(self.settings.get(CONF_OPEN_LIMIT_SENSOR) or "")
+            )
         if value is None:
             return None
         return open_limit_to_position(
@@ -604,9 +730,12 @@ class Blind:
         return action.position
 
     def _block_sun(self) -> TiltResult | None:
-        self.profile_angle = state_float(
-            self.hass.states.get(self.settings.get(CONF_PROFILE_SENSOR) or "")
-        )
+        if self.test is not None and self.test.has(IN_PROFILE_ANGLE):
+            self.profile_angle = self.test.get(IN_PROFILE_ANGLE)
+        else:
+            self.profile_angle = state_float(
+                self.hass.states.get(self.settings.get(CONF_PROFILE_SENSOR) or "")
+            )
         if self.profile_angle is None:
             return None
         min_angle = self.settings.get(CONF_MIN_ANGLE)
@@ -647,7 +776,7 @@ class Blind:
                 ):
                     # Moving the lift resets the slats.
                     first.then = self._tilt_cmd(self._tilt(action, now), now)
-                self.controller.queue.submit(first)
+                self._submit(first)
                 return
         if (
             action.action == ACTION_TILT
@@ -665,7 +794,7 @@ class Blind:
             )
         ):
             self.seq += 1
-            self.controller.queue.submit(self._tilt_cmd(result.tilt, now))
+            self._submit(self._tilt_cmd(result.tilt, now))
 
     # --- queue callbacks -------------------------------------------------
 
@@ -736,7 +865,8 @@ class Blind:
                 self.refresh(force=True)
             return
         before, after = _snapshot(old), _snapshot(new)
-        if not changed(before, after):
+        # During an executed test, moves by hand don't start an override.
+        if self.test is not None or not changed(before, after):
             return
         now = dt_util.utcnow()
         context = new.context
@@ -745,7 +875,7 @@ class Blind:
             or self.override.active
             or self.mode == MODE_MANUAL
             or self.target == TARGET_PROTECTED
-            or not self.controller.master_on
+            or not self.master_on()
             or self.override.is_own(
                 context.id, context.parent_id, now, before, after, context.user_id
             )
@@ -824,14 +954,126 @@ class Blind:
         """When the next wait or keep ends."""
         return next_deadline(self.machines)
 
-    def trace(self) -> list[str]:
+    def trace(
+        self,
+        machines: Sequence[RuleMachine] | None = None,
+        conds: Sequence[bool | None] | None = None,
+    ) -> list[str]:
         """Each rule's state, for the target sensor."""
-        return [
-            f"{i + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}: {machine.describe(cond)}"
-            for i, (rule, machine, cond) in enumerate(
-                zip(self.rules, self.machines, self.conds, strict=True)
+        if machines is None or conds is None:
+            machines, conds = self.machines, self.conds
+        forced = self.test.rows if self.test is not None else {}
+        lines = []
+        for i, (rule, machine, cond) in enumerate(
+            zip(self.rules, machines, conds, strict=True)
+        ):
+            line = f"{i + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}: "
+            line += machine.describe(cond)
+            if rule[RULE_ID] in forced:
+                line += f" (test: {'true' if forced[rule[RULE_ID]] else 'false'})"
+            lines.append(line)
+        return lines
+
+    # --- test mode -------------------------------------------------------
+
+    @callback
+    def simulate(self, test: TestInputs) -> TestResult:
+        """What the blind would do now with these test inputs. Nothing is
+        sent and the blind is left as it was; its rule machines go on from
+        their current states, so pending waits and keeps count (unless the
+        test skips delays)."""
+        now = dt_util.utcnow()
+        saved = self.test
+        self.test = test
+        try:
+            conds = self._conditions()
+            machines = copy.deepcopy(self.machines)
+            for i, (machine, cond) in enumerate(zip(machines, conds, strict=True)):
+                machine.update(now, self._input(i, cond), test.skip_delays)
+            decision = decide(self.rules, machines, conds)
+            target = self._resolve(decision.target)
+            step, reason, action, key = self._plan(target, decision.rule, False)
+            command = (
+                self._dry_command(target, action, key, now) if key is not None else None
             )
-        ]
+            return TestResult(
+                target,
+                decision,
+                self.trace(machines, conds),
+                reason,
+                describe_command(command),
+                step == "send",
+            )
+        finally:
+            self.test = saved
+
+    @callback
+    def start_test(self, test: TestInputs) -> TestResult:
+        """Run the blind on these test inputs and send its commands, until
+        stop_test() or TEST_TIMEOUT after the last change. Starting re-sends
+        the target; later changes send only what changed."""
+        first = self.test is None
+        self.test = TestInputs(
+            dict(test.values), dict(test.rows), True, test.skip_delays
+        )
+        self.submitted = None
+        if self._test_timer:
+            self._test_timer()
+        self.test_until = dt_util.utcnow() + TEST_TIMEOUT
+        self._test_timer = async_track_point_in_utc_time(
+            self.hass, self._on_test_timeout, self.test_until
+        )
+        _LOGGER.info("%s: test %s", self.name, "started" if first else "changed")
+        self.refresh(force=first)
+        return self.test_result()
+
+    def live_inputs(self) -> dict[str, Any]:
+        """The real inputs, also while a test is executed."""
+        saved, self.test = self.test, None
+        try:
+            return {
+                IN_SUN: self.sun_input(),
+                IN_SEASON: self.season_input(),
+                IN_HOT: self.hot_input(),
+                IN_WIND: self.wind_active(),
+                IN_MASTER: self.master_on(),
+                IN_OVERRIDE: self.override_active(),
+                IN_MODE: self.mode,
+            }
+        finally:
+            self.test = saved
+
+    @callback
+    def stop_test(self) -> None:
+        """End an executed test: back to the real inputs, and the real
+        target re-sent."""
+        if self.test is None:
+            return
+        if self._test_timer:
+            self._test_timer()
+            self._test_timer = None
+        self.test = None
+        self.test_until = None
+        _LOGGER.info("%s: test ended", self.name)
+        self.refresh(force=True, immediate=True)
+
+    @callback
+    def _on_test_timeout(self, now: datetime) -> None:
+        self._test_timer = None
+        _LOGGER.info("%s: test timed out", self.name)
+        self.stop_test()
+
+    def test_result(self) -> TestResult:
+        """What the blind decided and queued in an executed test."""
+        return TestResult(
+            self.target,
+            self.decision,
+            self.trace(),
+            self.reason,
+            describe_command(self.submitted),
+            self.submitted is not None,
+            self.test_until,
+        )
 
 
 def _parse_time(value: Any) -> time:

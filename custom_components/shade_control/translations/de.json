@@ -20,7 +20,7 @@
         "data": {
           "use_suggestions": "Gefundene Sensoren übernehmen"
         },
-        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Beschattungssensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Sonnensensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
       }
     },
     "abort": {
@@ -37,6 +37,7 @@
           "override": "Manuelle Bedienung",
           "rules": "Regelliste",
           "add_blinds": "Storen hinzufügen",
+          "test": "Einen Store testen",
           "save": "Speichern und schliessen"
         }
       },
@@ -223,11 +224,69 @@
         "data": {
           "use_suggestions": "Gefundene Sensoren übernehmen"
         },
-        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Beschattungssensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+        "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Sonnensensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze |\n|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
+      },
+      "test": {
+        "title": "Einen Store testen",
+        "description": "Eingaben eines Stores von Hand setzen und sehen, was er tut. Eingaben auf *Live* behalten ihren echten Wert. Der Test verwendet die gespeicherten Einstellungen und die gespeicherte Regelliste.",
+        "data": {
+          "blind": "Store"
+        }
+      },
+      "test_inputs": {
+        "title": "Test: {blind}",
+        "description": "{live}\n\n{result}",
+        "data": {
+          "execute": "Am Store ausführen",
+          "skip_delays": "Warten und Halten überspringen",
+          "end": "Test beenden"
+        },
+        "data_description": {
+          "execute": "Aus: simulieren, nichts wird gesendet und der Store arbeitet weiter wie bisher. Ein: der Store läuft mit den Testeingaben und sendet seine Befehle, bis der Test endet (spätestens 30 Minuten nach der letzten Änderung). Echter Windschutz zählt immer.",
+          "skip_delays": "Zeilen gelten sofort, ohne ihr Warten und Halten.",
+          "end": "Angekreuzt: Absenden beendet den Test und führt zurück zum Menü. Nach einem ausgeführten Test kehrt der Store zu seinen echten Eingaben zurück und sendet sein Ziel erneut."
+        },
+        "sections": {
+          "inputs": {
+            "name": "Eingaben",
+            "data": {
+              "sun": "Sonnensensor",
+              "season": "Beschattungssaison",
+              "hot": "Hitzesaison",
+              "wind": "Windschutz",
+              "master": "Hauptschalter",
+              "override": "Manuelle Bedienung",
+              "shade_delay_enable": "Beschattungsverzögerung nur solange",
+              "open_delay_enable": "Öffnungsverzögerung nur solange",
+              "mode": "Modus",
+              "profile_angle": "Profilwinkel",
+              "open_limit": "Öffnungsgrenze"
+            },
+            "data_description": {
+              "profile_angle": "Leer: live.",
+              "open_limit": "Leer: live.",
+              "wind": "Nur für diesen Store; die Entitäten der Steuerung behalten ihre echten Werte. Das gilt auch für die Saisons und den Hauptschalter."
+            }
+          },
+          "rows": {
+            "name": "Zeilen setzen",
+            "data": {
+              "rows_on": "Zeilen als erfüllt",
+              "rows_off": "Zeilen als nicht erfüllt"
+            },
+            "data_description": {
+              "rows_on": "Die Bedingungen der Zeile gelten als erfüllt, egal was sie sagen. Für Zeit-, Anwesenheits-, Kalender- oder Sonnenbedingungen."
+            }
+          }
+        }
       }
     },
     "error": {
-      "invalid_rule": "Die Regel ist ungültig: {error}"
+      "invalid_rule": "Die Regel ist ungültig: {error}",
+      "test_rows_both": "Eine Zeile kann nicht zugleich als erfüllt und als nicht erfüllt gesetzt werden."
+    },
+    "abort": {
+      "no_blinds": "Es sind keine Storen in Betrieb."
     }
   },
   "config_subentries": {
@@ -249,7 +308,7 @@
           "data": {
             "cover": "Store",
             "kind": "Art",
-            "shade_sensor": "Beschattungssensor",
+            "sun_sensor": "Sonnensensor",
             "shade_delay": "Verzögerung beim Beschatten",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay": "Verzögerung beim Öffnen",
@@ -258,10 +317,10 @@
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
-            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
             "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
@@ -272,7 +331,7 @@
           "data": {
             "cover": "Store",
             "kind": "Art",
-            "shade_sensor": "Beschattungssensor",
+            "sun_sensor": "Sonnensensor",
             "shade_delay": "Verzögerung beim Beschatten",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay": "Verzögerung beim Öffnen",
@@ -281,10 +340,10 @@
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
-            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
             "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
@@ -295,7 +354,7 @@
           "data": {
             "cover": "Store",
             "kind": "Art",
-            "shade_sensor": "Beschattungssensor",
+            "sun_sensor": "Sonnensensor",
             "shade_delay": "Verzögerung beim Beschatten",
             "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
             "open_delay": "Verzögerung beim Öffnen",
@@ -304,10 +363,10 @@
             "extra_wind_sensors": "Zusätzliche Windsensoren"
           },
           "data_description": {
-            "shade_sensor": "Ein, solange beschattet werden soll (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Beschattungssensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
             "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
@@ -629,8 +688,8 @@
     },
     "blind_condition": {
       "options": {
-        "shade": "Beschattungssensor ein",
-        "not_shade": "Beschattungssensor aus",
+        "sun": "Sonnensensor ein",
+        "not_sun": "Sonnensensor aus",
         "season": "In der Beschattungssaison",
         "not_season": "Ausserhalb der Beschattungssaison",
         "hot": "In der Hitzesaison",
@@ -735,6 +794,41 @@
       "options": {
         "__back__": "← Zurück, nichts ändern",
         "reset": "Ja, alle Zeilen durch die Vorgaben ersetzen"
+      }
+    },
+    "test_value": {
+      "options": {
+        "live": "Live",
+        "on": "Ein",
+        "off": "Aus",
+        "unknown": "Unbekannt"
+      }
+    },
+    "test_mode": {
+      "options": {
+        "live": "Live",
+        "manual": "Frei",
+        "open": "Öffnen",
+        "closed": "Schliessen",
+        "shade": "Beschatten",
+        "auto": "Sonnenmodus"
+      }
+    },
+    "test_text": {
+      "options": {
+        "live": "**Jetzt live:** Sonnensensor {sun}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Hauptschalter {master}, manuelle Bedienung {override}, Modus {mode}.",
+        "ignore": " (dieser Store ignoriert die Beschattungssaison)",
+        "numbers": "Profilwinkel {profile_angle}, Öffnungsgrenze {open_limit}.",
+        "on": "ein",
+        "off": "aus",
+        "unknown": "unbekannt",
+        "none": "–",
+        "start": "Die Eingaben setzen, die geändert werden sollen, dann absenden.",
+        "simulated": "**Simuliert, nichts gesendet:** {target} durch {rule}.",
+        "executed": "**Am Store ausgeführt** (der Test endet spätestens um {until}): {target} durch {rule}.",
+        "command": "Befehl: {command}",
+        "command_held": "Befehl: {command}, jetzt nicht gesendet ({reason})",
+        "no_command": "Kein Befehl ({reason})"
       }
     }
   },

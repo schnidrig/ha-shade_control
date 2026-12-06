@@ -14,7 +14,7 @@ async def test_entities_and_ids(hass: HomeAssistant, covers, setup) -> None:
     add_cover(hass, "cover.living_room")
     hass.states.async_set("binary_sensor.shade_1", "off")
     entry = await setup(
-        blinds=[blind("cover.living_room", shade_sensor="binary_sensor.shade_1")]
+        blinds=[blind("cover.living_room", sun_sensor="binary_sensor.shade_1")]
     )
     for entity_id in (
         "select.living_room_mode",
@@ -61,7 +61,7 @@ async def test_restart_with_unchanged_target_sends_nothing(
 ) -> None:
     add_cover(hass, "cover.z1")
     hass.states.async_set("binary_sensor.s", "on")
-    entry = await setup(blinds=[blind("cover.z1", shade_sensor="binary_sensor.s")])
+    entry = await setup(blinds=[blind("cover.z1", sun_sensor="binary_sensor.s")])
     assert covers.simple() == [("stop_cover", "cover.z1")]
     blind_of(entry, "cover.z1").set_mode("closed")
     await wait_idle(hass, entry)
@@ -91,7 +91,7 @@ async def test_waits_for_home_assistant_to_start(
 
     hass.set_state(CoreState.starting)
     add_cover(hass, "cover.b")
-    entry = await setup({}, [blind("cover.b", shade_sensor="binary_sensor.late")])
+    entry = await setup({}, [blind("cover.b", sun_sensor="binary_sensor.late")])
     assert covers.simple() == []  # nothing decided yet
     hass.states.async_set("binary_sensor.late", "on")  # appears during startup
     await hass.async_block_till_done()

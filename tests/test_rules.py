@@ -96,7 +96,7 @@ def test_blind_differences_survive_reordering() -> None:
         "default",
     ]
     sun = rules[ids(rules).index("sun")]
-    assert sun["blind_conditions"] == ["shade", "season"]
+    assert sun["blind_conditions"] == ["sun", "season"]
     assert sun["name"] == "Sonne"
     assert sun["target"] == "open"  # every field of every row can change
     assert sun["blind_delays"] is False
@@ -151,7 +151,7 @@ def test_default_modes_and_heat_rows() -> None:
     assert rules["mode_set"]["modes"] == ["open", "closed", "shade"]
     assert rules["mode_set"]["blind_conditions"] == []
     heat = rules["heat"]
-    assert heat["blind_conditions"] == ["shade", "hot"]
+    assert heat["blind_conditions"] == ["sun", "hot"]
     assert heat["target"] == "shade" and heat["blind_delays"]
     assert heat["shade_action"] == {
         "shade_action": "tilt",
@@ -166,14 +166,14 @@ def test_older_mode_conditions_become_modes() -> None:
     modes: in stored lists, extra rows and per-blind changes."""
     stored = [
         {"id": "a", "blind_conditions": ["mode_manual"], "target": "hold"},
-        {"id": "b", "blind_conditions": ["shade", "mode_set"], "target": "mode"},
+        {"id": "b", "blind_conditions": ["sun", "mode_set"], "target": "mode"},
         # Both never applied: keeps the first one's meaning
         {"id": "c", "blind_conditions": ["mode_manual", "mode_set"]},
         {"id": "d", "blind_conditions": ["mode_set"], "modes": ["shade", "auto"]},
     ]
     rules = {r["id"]: r for r in complete(stored)}
     assert (rules["a"]["blind_conditions"], rules["a"]["modes"]) == ([], ["manual"])
-    assert rules["b"]["blind_conditions"] == ["shade"]
+    assert rules["b"]["blind_conditions"] == ["sun"]
     assert rules["b"]["modes"] == ["open", "closed", "shade"]
     assert rules["c"]["modes"] == ["manual"]
     assert rules["d"]["modes"] == ["shade"]
@@ -183,11 +183,11 @@ def test_older_mode_conditions_become_modes() -> None:
     }
     blind = {
         "rules_added": [{"id": "x", "blind_conditions": ["mode_manual"]}],
-        "rules_changed": {"sun": {"blind_conditions": ["shade", "mode_set"]}},
+        "rules_changed": {"sun": {"blind_conditions": ["sun", "mode_set"]}},
     }
     rows = {r["id"]: r for r in blind_rules(default_rules(), blind)}
     assert rows["x"]["modes"] == ["manual"]
-    assert rows["sun"]["blind_conditions"] == ["shade"]
+    assert rows["sun"]["blind_conditions"] == ["sun"]
     assert rows["sun"]["modes"] == ["open", "closed", "shade"]
 
 

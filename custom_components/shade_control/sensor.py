@@ -60,6 +60,8 @@ class TargetSensor(BlindEntity, SensorEntity):
         }
         if blind.errors:
             attributes["errors"] = blind.errors
+        if blind.test is not None:
+            attributes["test"] = {**blind.test.as_dict(), "until": blind.test_until}
         if blind.tilt_info is not None:
             attributes["profile_angle"] = blind.profile_angle
             attributes["cutoff_angle"] = (
