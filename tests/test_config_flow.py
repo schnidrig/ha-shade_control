@@ -149,7 +149,13 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
-    subs = {s.data["cover"]: s for s in entry.subentries.values()}
+    subs = {s.unique_id: s for s in entry.subentries.values()}
+    # New blinds hide their originals: renamed, and the blind follows
+    assert subs[c1].data["hide_original"] is True
+    assert subs[c1].data["cover"] == f"{c1}_raw"
+    reg = er.async_get(hass)
+    assert reg.async_get(c1).platform == DOMAIN  # the paced cover took its ID
+    assert reg.async_get(f"{c1}_raw").hidden_by is er.RegistryEntryHider.INTEGRATION
     assert subs[c1].data["sun_sensor"] == window["sunshine"]
     assert subs[c2].data["kind"] == "awning"
     assert subs[c1].title == "Living Room"

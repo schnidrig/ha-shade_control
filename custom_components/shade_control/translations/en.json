@@ -420,7 +420,11 @@
           "title": "Blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind"
+            "kind": "Kind",
+            "hide_original": "Hide the original cover"
+          },
+          "data_description": {
+            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -494,7 +498,11 @@
           "title": "Edit blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind"
+            "kind": "Kind",
+            "hide_original": "Hide the original cover"
+          },
+          "data_description": {
+            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -568,7 +576,11 @@
           "title": "Blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind"
+            "kind": "Kind",
+            "hide_original": "Hide the original cover"
+          },
+          "data_description": {
+            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -855,7 +867,11 @@
         "invalid_blind": "The settings aren't valid: {error}",
         "invalid_rule": "The rule isn't valid: {error}",
         "no_position": "The lowest position needs a cover that can move to a position.",
-        "limits_order": "The lowest position must be below the highest position."
+        "limits_order": "The lowest position must be below the highest position.",
+        "own_cover": "This is a paced cover of Shade control. Pick the original cover.",
+        "hide_not_registered": "This cover has no unique ID, so it can't be renamed or hidden. Turn off \"Hide the original cover\".",
+        "raw_id_taken": "The ID the hidden original would get (…_raw) is taken by another entity.",
+        "wrapper_id_taken": "The ID the paced cover would get (…_wrapper) is taken by another entity."
       },
       "abort": {
         "reconfigure_successful": "The blind was updated."

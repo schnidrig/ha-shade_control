@@ -53,6 +53,9 @@ with a **pause between commands** (default 2 s, 0–10 s). Some blind
 controllers lose commands that come too quickly. If a cover is unavailable, its command is
 skipped and logged, and the target is sent when the cover comes back.
 
+Each blind's [paced cover](paced-covers.md) sends through the same queue,
+so cover groups and area or floor targets get the pause too.
+
 ## Controller defaults
 
 The shade action, positions, shade and open delays and manual override

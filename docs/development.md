@@ -23,7 +23,8 @@ uv venv && uv pip install -r requirements_dev.txt
 | `blind.py` | One blind at runtime: evaluates rows, picks the target, builds commands |
 | `controller.py` | The controller: inputs, master switch, store; the send queue (pacing, tilt sequences) |
 | `config_flow.py` | Config flow (bulk add), options menu (rule editor, recipes, YAML), blind subentry flow, registry suggestions |
-| `entity.py`, `select.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py` | Entities |
+| `wrapper.py` | Paced covers: their IDs, hiding and showing the original, following renames |
+| `entity.py`, `select.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py`, `cover.py` | Entities (`cover.py`: the paced cover) |
 
 ## Tests
 
@@ -33,12 +34,16 @@ uv venv && uv pip install -r requirements_dev.txt
   mode × shade × season × wind × kind, and every delay with its enable sensor).
 - `test_commands.py`: queue, pacing, tilt sequence, block the sun,
   follow the open limit, master switch, forced re-sends.
+- `test_paced_covers.py`: paced covers (pacing, stop, override, limits,
+  hiding and showing the original, renames, form checks).
 - `test_manual_override.py`, `test_recipes.py`, `test_setup.py`,
   `test_config_flow.py`.
 
 `tests/conftest.py` has covers that record their calls, and `wait_idle()`,
 which waits for the send queue (it's a background task, not covered by
-`async_block_till_done`).
+`async_block_till_done`). The recorded covers are plain states; calls to
+real cover entities (the paced covers) are passed on to them, and area,
+floor and label targets are resolved as Home Assistant does.
 
 ## Icon
 

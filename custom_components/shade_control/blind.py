@@ -117,7 +117,15 @@ from .engine import (
     decide,
     next_deadline,
 )
-from .override import CoverSnapshot, OverrideTracker, OwnCommand, cause_of, changed
+from .override import (
+    CAUSE_AUTOMATION,
+    CAUSE_USER,
+    CoverSnapshot,
+    OverrideTracker,
+    OwnCommand,
+    cause_of,
+    changed,
+)
 from .rules import blind_rules
 from .schema import ShadeAction, blind_settings, shade_action
 from .shading import (
@@ -148,6 +156,7 @@ from .testing import (
     TestResult,
     describe_command,
 )
+from .wrapper import public_id
 
 if TYPE_CHECKING:
     from .controller import ShadeController
@@ -194,7 +203,10 @@ class Blind:
         self.name = subentry.title
         self.settings = blind_settings(controller.options, subentry.data)
         self.cover: str = self.settings[CONF_COVER]
-        self.object_id = split_entity_id(self.cover)[1]
+        # Entity IDs follow the ID people know the cover by (wrapper.py)
+        self.object_id = split_entity_id(
+            public_id(controller.entry, self.id, self.cover)
+        )[1]
         self.kind: str = self.settings[CONF_KIND]
         self.rules = blind_rules(controller.rules, subentry.data)
         self.machines = [RuleMachine() for _ in self.rules]
@@ -1073,7 +1085,9 @@ class Blind:
         # there): back, in every mode, also during a test.
         self._keep_within_limits()
 
-    def _manual_move(self, now: datetime, context: Context) -> None:
+    def _manual_move(
+        self, now: datetime, context: Context, cause: str | None = None
+    ) -> None:
         """A cover change that wasn't ours: start an override, if one can."""
         # During an executed test, moves by hand don't start an override.
         if (
@@ -1085,7 +1099,7 @@ class Blind:
             or not self.master_on()
         ):
             return
-        cause = cause_of(context.user_id, context.parent_id)
+        cause = cause or cause_of(context.user_id, context.parent_id)
         _LOGGER.debug("%s moved by %s: manual override", self.cover, cause)
         self.override.start(
             now,
@@ -1102,6 +1116,60 @@ class Blind:
         self.refresh()
 
     # --- user actions ----------------------------------------------------
+
+    @callback
+    def manual_command(
+        self, service: str, data: dict[str, Any], context: Context | None
+    ) -> None:
+        """A command through the paced cover (cover.py): a person's or an
+        automation's, not the rules'.
+
+        It starts an override as a manual move would (only where one would
+        start), then goes into the send queue, replacing a command still
+        waiting for this blind. Stop goes out at once. The position limits
+        apply, as to the rules' commands.
+        """
+        context = context or Context()
+        # Without a user or an automation behind it, it's still a person's
+        automation = context.parent_id and not context.user_id
+        cause = CAUSE_AUTOMATION if automation else CAUSE_USER
+        self._manual_move(dt_util.utcnow(), context, cause)
+        self.controller.queue.cancel(self.id)
+        self.seq += 1
+        if self._waiter:
+            self._waiter.cancel()
+            self._waiter = None
+        command = self._manual(service, data)
+        _LOGGER.debug("%s: %s from its paced cover", self.cover, service)
+        if service in ("stop_cover", "stop_cover_tilt"):
+            self.controller.queue.send_now(command)
+        else:
+            self._submit(command)
+
+    def _manual(self, service: str, data: dict[str, Any]) -> Command:
+        """The command for a paced cover's command, within the limits."""
+        awning = self.kind == KIND_AWNING
+        match service:
+            case "close_cover":
+                lowest = None if awning else self.lowest_position()
+                if lowest is not None:
+                    return self._position(lowest, None)
+                return self._cmd("close_cover", None, "closed")
+            case "open_cover":
+                highest = None if awning else self.highest_position()
+                if highest is not None:
+                    return self._position(self._within(100), None)
+                return self._cmd("open_cover", None, "open")
+            case "set_cover_position":
+                position = int(data["position"])
+                return self._position(
+                    position if awning else self._within(position), None
+                )
+            case "set_cover_tilt_position":
+                return Command(self, service, dict(data), expected="tilt", seq=self.seq)
+            case "open_cover_tilt" | "close_cover_tilt":
+                return self._cmd(service, None, "tilt")
+        return self._cmd(service, None, "any")
 
     @callback
     def set_mode(self, mode: str) -> None:

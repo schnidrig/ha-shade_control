@@ -14,9 +14,16 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shade_control import controller as controller_module
 from custom_components.shade_control.const import DOMAIN, SUBENTRY_BLIND
+from homeassistant.components.cover import DATA_COMPONENT as COVER_COMPONENT
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import section
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+)
+from homeassistant.setup import async_setup_component
 
 # open, close, set position, stop, set tilt position
 FEATURES = 1 | 2 | 4 | 8 | 128
@@ -50,28 +57,51 @@ class Call:
     context_id: str
 
 
+# Cover actions and the cover entity method each calls
+COVER_METHODS = {
+    "open_cover": "async_open_cover",
+    "close_cover": "async_close_cover",
+    "stop_cover": "async_stop_cover",
+    "set_cover_position": "async_set_cover_position",
+    "open_cover_tilt": "async_open_cover_tilt",
+    "close_cover_tilt": "async_close_cover_tilt",
+    "stop_cover_tilt": "async_stop_cover_tilt",
+    "set_cover_tilt_position": "async_set_cover_tilt_position",
+}
+
+
 class Covers:
     """Cover actions that record their calls (and optionally update the
-    cover's state, like an optimistic cover would)."""
+    cover's state, like an optimistic cover would).
+
+    The covers are plain states. Real cover entities (shade_control's paced
+    covers) get their calls passed on instead, and targets (areas, floors,
+    labels) are resolved as Home Assistant does.
+    """
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.calls: list[Call] = []
         self.update_state = True
-        for service in (
-            "open_cover",
-            "close_cover",
-            "stop_cover",
-            "set_cover_position",
-            "set_cover_tilt_position",
-        ):
+        for service in COVER_METHODS:
             hass.services.async_register("cover", service, self._handle)
 
     async def _handle(self, call: ServiceCall) -> None:
-        ids = call.data["entity_id"]
-        ids = [ids] if isinstance(ids, str) else list(ids)
-        data = {k: v for k, v in call.data.items() if k != "entity_id"}
+        selected = async_extract_referenced_entity_ids(
+            self.hass, TargetSelection(call.data)
+        )
+        ids = sorted(
+            e
+            for e in selected.referenced | selected.indirectly_referenced
+            if e.startswith("cover.")
+        )
+        data = {k: v for k, v in call.data.items() if k not in cv.ENTITY_SERVICE_FIELDS}
+        component = self.hass.data[COVER_COMPONENT]
         for entity_id in ids:
+            if (entity := component.get_entity(entity_id)) is not None:
+                entity.async_set_context(call.context)
+                await getattr(entity, COVER_METHODS[call.service])(**data)
+                continue
             self.calls.append(
                 Call(
                     call.service,
@@ -111,8 +141,10 @@ class Covers:
 
 
 @pytest.fixture
-def covers(hass: HomeAssistant) -> Covers:
-    """Cover actions that record their calls."""
+async def covers(hass: HomeAssistant) -> Covers:
+    """Cover actions that record their calls (set up after the cover
+    integration, whose actions they replace)."""
+    assert await async_setup_component(hass, "cover", {})
     return Covers(hass)
 
 

@@ -420,7 +420,11 @@
           "title": "Store",
           "data": {
             "cover": "Store",
-            "kind": "Art"
+            "kind": "Art",
+            "hide_original": "Originalen Store verbergen"
+          },
+          "data_description": {
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
           "sections": {
@@ -494,7 +498,11 @@
           "title": "Store bearbeiten",
           "data": {
             "cover": "Store",
-            "kind": "Art"
+            "kind": "Art",
+            "hide_original": "Originalen Store verbergen"
+          },
+          "data_description": {
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
           "sections": {
@@ -568,7 +576,11 @@
           "title": "Store",
           "data": {
             "cover": "Store",
-            "kind": "Art"
+            "kind": "Art",
+            "hide_original": "Originalen Store verbergen"
+          },
+          "data_description": {
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
           "sections": {
@@ -855,7 +867,11 @@
         "invalid_blind": "Die Einstellungen sind ungültig: {error}",
         "invalid_rule": "Die Regel ist ungültig: {error}",
         "no_position": "Die tiefste Position braucht einen Behang, der eine Position anfahren kann.",
-        "limits_order": "Die tiefste Position muss unter der höchsten Position liegen."
+        "limits_order": "Die tiefste Position muss unter der höchsten Position liegen.",
+        "own_cover": "Das ist ein getakteter Store der Storensteuerung. Den originalen Store wählen.",
+        "hide_not_registered": "Dieser Store hat keine eindeutige ID und lässt sich darum weder umbenennen noch verbergen. «Originalen Store verbergen» ausschalten.",
+        "raw_id_taken": "Die ID, die das verborgene Original bekäme (…_raw), ist schon vergeben.",
+        "wrapper_id_taken": "Die ID, die der getaktete Store bekäme (…_wrapper), ist schon vergeben."
       },
       "abort": {
         "reconfigure_successful": "Der Store wurde aktualisiert."

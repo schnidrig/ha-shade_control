@@ -1,0 +1,276 @@
+"""Paced covers: the entity IDs of each blind's paced cover and its
+original, and hiding the original (docs/paced-covers.md).
+
+Each blind has a paced cover (cover.py) that sends through the send queue.
+With *Hide the original cover*, the original is renamed (cover.x ->
+cover.x_raw) and hidden, and the paced cover takes its ID; area and floor
+targets skip hidden entities, so they reach only the paced cover. Without
+it, the paced cover is cover.x_wrapper.
+
+The blind's cover setting always holds the original's current ID. Each
+original shade_control renamed has a record in the controller entry's data
+(DATA_HIDDEN), by blind: the ID it had, its registry entry id, and whether
+shade_control hid it. apply_hiding() runs before the blinds are set up and
+brings the registry in line with the settings: it hides what should be
+hidden and puts back what shouldn't (the setting turned off, the blind or
+its cover changed, the blind removed). restore_all() puts every original
+back when the integration is removed.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+import logging
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+
+from .const import (
+    CONF_COVER,
+    CONF_HIDE_ORIGINAL,
+    DATA_HIDDEN,
+    DOMAIN,
+    RAW_SUFFIX,
+    SUBENTRY_BLIND,
+    WRAPPER_SUFFIX,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+WRAPPER_KEY = "paced"  # the paced cover's unique id: <blind id>_paced
+
+# Form errors (translations: config_subentries.blind.error)
+ERROR_OWN_COVER = "own_cover"
+ERROR_NOT_REGISTERED = "hide_not_registered"
+ERROR_RAW_TAKEN = "raw_id_taken"
+ERROR_WRAPPER_TAKEN = "wrapper_id_taken"
+
+
+def wrapper_unique_id(blind_id: str) -> str:
+    """The paced cover's unique id."""
+    return f"{blind_id}_{WRAPPER_KEY}"
+
+
+def _records(entry: ConfigEntry) -> dict[str, dict[str, Any]]:
+    return dict(entry.data.get(DATA_HIDDEN) or {})
+
+
+def public_id(entry: ConfigEntry, blind_id: str, cover: str) -> str:
+    """The ID people know the cover by: the original's own, or the one it
+    had before shade_control hid it (now the paced cover's)."""
+    record = _records(entry).get(blind_id)
+    return record["original"] if record else cover
+
+
+def wrapper_entity_id(entry: ConfigEntry, blind_id: str, cover: str) -> str:
+    """The paced cover's ID: the original's old one if hidden, else
+    <cover>_wrapper."""
+    record = _records(entry).get(blind_id)
+    return record["original"] if record else cover + WRAPPER_SUFFIX
+
+
+def _available(hass: HomeAssistant, entity_id: str) -> bool:
+    return not er.async_get(hass).async_is_registered(
+        entity_id
+    ) and hass.states.async_available(entity_id)
+
+
+def _rename(hass: HomeAssistant, entity_id: str, new_id: str, **changes: Any) -> None:
+    """Rename a registry entry, and free its old ID at once: a loaded entity
+    moves its state over only a moment later, and the old ID is needed now."""
+    er.async_get(hass).async_update_entity(entity_id, new_entity_id=new_id, **changes)
+    if hass.states.get(entity_id) is not None:
+        hass.states.async_remove(entity_id)
+
+
+def _hidden_cover(hass: HomeAssistant, record: Mapping[str, Any] | None) -> str | None:
+    """The current ID of a hidden original, or None if it's gone."""
+    if not record:
+        return None
+    entry = er.async_get(hass).async_get(record["entry"])
+    return entry.entity_id if entry else None
+
+
+@callback
+def check_ids(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    blind_id: str | None,
+    cover: str,
+    hide: bool,
+) -> str | None:
+    """Why a blind's cover and hiding choice can't be saved (an error key),
+    or None."""
+    registry = er.async_get(hass)
+    original = registry.async_get(cover)
+    if original is not None and original.platform == DOMAIN:
+        return ERROR_OWN_COVER
+    record = _records(entry).get(blind_id) if blind_id else None
+    wrapper = (
+        registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
+        if blind_id
+        else None
+    )
+    if record and _hidden_cover(hass, record) == cover:
+        if hide:
+            return None  # stays as it is
+        # Shown again: the paced cover moves to <original>_wrapper
+        target = record["original"] + WRAPPER_SUFFIX
+        return None if _available(hass, target) else ERROR_WRAPPER_TAKEN
+    if hide:
+        if original is None:
+            return ERROR_NOT_REGISTERED
+        return None if _available(hass, cover + RAW_SUFFIX) else ERROR_RAW_TAKEN
+    target = cover + WRAPPER_SUFFIX
+    if target == wrapper or _available(hass, target):
+        return None
+    return ERROR_WRAPPER_TAKEN
+
+
+@callback
+def can_hide(hass: HomeAssistant, cover: str) -> bool:
+    """Whether a new blind's original can be hidden (the default then)."""
+    original = er.async_get(hass).async_get(cover)
+    return (
+        original is not None
+        and original.platform != DOMAIN
+        and _available(hass, cover + RAW_SUFFIX)
+    )
+
+
+def _blinds(entry: ConfigEntry) -> dict[str, ConfigSubentry]:
+    return {
+        s.subentry_id: s
+        for s in entry.subentries.values()
+        if s.subentry_type == SUBENTRY_BLIND
+    }
+
+
+@callback
+def apply_hiding(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Hide and rename the originals of blinds set to hide them; put back
+    those that shouldn't be hidden any more. Before the blinds are set up:
+    it updates their cover setting, which reloads nothing then."""
+    records = _records(entry)
+    blinds = _blinds(entry)
+    changed = False
+    for blind_id, record in list(records.items()):
+        subentry = blinds.get(blind_id)
+        current = _hidden_cover(hass, record)
+        if (
+            subentry is not None
+            and subentry.data.get(CONF_HIDE_ORIGINAL)
+            and current is not None
+            and current == subentry.data.get(CONF_COVER)
+        ):
+            continue
+        _show(hass, entry, blind_id, record, subentry)
+        del records[blind_id]
+        changed = True
+    for blind_id, subentry in blinds.items():
+        if blind_id in records or not subentry.data.get(CONF_HIDE_ORIGINAL):
+            continue
+        if (record := _hide(hass, entry, blind_id, subentry)) is not None:
+            records[blind_id] = record
+            changed = True
+    if changed:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, DATA_HIDDEN: records}
+        )
+
+
+def _hide(
+    hass: HomeAssistant, entry: ConfigEntry, blind_id: str, subentry: ConfigSubentry
+) -> dict[str, Any] | None:
+    """Rename and hide a blind's original; the paced cover takes its ID.
+    The record, or None if it can't be done."""
+    registry = er.async_get(hass)
+    cover = subentry.data[CONF_COVER]
+    original = registry.async_get(cover)
+    if original is None or original.platform == DOMAIN:
+        _LOGGER.warning(
+            "%s can't be hidden: it has no unique ID (or it's a paced cover)", cover
+        )
+        return None
+    raw = cover + RAW_SUFFIX
+    if not _available(hass, raw):
+        _LOGGER.warning("%s can't be hidden: %s is taken", cover, raw)
+        return None
+    hid = original.hidden_by is None  # a user's own hiding stays theirs
+    if hid:
+        _rename(hass, cover, raw, hidden_by=er.RegistryEntryHider.INTEGRATION)
+    else:
+        _rename(hass, cover, raw)
+    wrapper = registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
+    if wrapper is not None and wrapper != cover:
+        _rename(hass, wrapper, cover)
+    hass.config_entries.async_update_subentry(
+        entry, subentry, data={**subentry.data, CONF_COVER: raw}
+    )
+    _LOGGER.info("%s hidden as %s; its paced cover is %s now", cover, raw, cover)
+    return {"original": cover, "entry": original.id, "hid": hid}
+
+
+def _show(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    blind_id: str,
+    record: Mapping[str, Any],
+    subentry: ConfigSubentry | None,
+) -> None:
+    """Give a hidden original its ID back and show it again; the paced
+    cover moves to <original>_wrapper (or goes, with its blind)."""
+    registry = er.async_get(hass)
+    old_id = record["original"]
+    wrapper = registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
+    if wrapper == old_id:
+        target = old_id + WRAPPER_SUFFIX
+        if subentry is not None and _available(hass, target):
+            _rename(hass, wrapper, target)
+        else:
+            # The blind is gone (or the name is taken): it gets a new one
+            registry.async_remove(wrapper)
+            if hass.states.get(wrapper) is not None:
+                hass.states.async_remove(wrapper)
+    original = registry.async_get(record["entry"])
+    if original is None:
+        return
+    current = original.entity_id
+    new_id = current
+    if current != old_id:
+        if _available(hass, old_id):
+            new_id = old_id
+        else:
+            _LOGGER.warning("%s can't get its ID %s back: it's taken", current, old_id)
+    changes: dict[str, Any] = {}
+    if record.get("hid") and original.hidden_by == er.RegistryEntryHider.INTEGRATION:
+        changes["hidden_by"] = None
+    if new_id != current:
+        _rename(hass, current, new_id, **changes)
+    elif changes:
+        registry.async_update_entity(current, **changes)
+    if subentry is not None and subentry.data.get(CONF_COVER) == current:
+        hass.config_entries.async_update_subentry(
+            entry, subentry, data={**subentry.data, CONF_COVER: new_id}
+        )
+    _LOGGER.info("%s shown again as %s", current, new_id)
+
+
+@callback
+def restore_all(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Put every hidden original back (the integration is being removed)."""
+    for blind_id, record in _records(entry).items():
+        _show(hass, entry, blind_id, record, None)
+
+
+@callback
+def follow_rename(hass: HomeAssistant, entry: ConfigEntry, old: str, new: str) -> None:
+    """An entity was renamed: a blind whose cover it is follows (and the
+    entry reloads)."""
+    for subentry in _blinds(entry).values():
+        if subentry.data.get(CONF_COVER) == old:
+            hass.config_entries.async_update_subentry(
+                entry, subentry, data={**subentry.data, CONF_COVER: new}
+            )

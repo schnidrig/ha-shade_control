@@ -7,6 +7,10 @@ options) with one subentry per blind or awning. The controller
 entry.runtime_data. Changing the options or adding, editing or removing a
 blind reloads the entry.
 
+Before the blinds start, wrapper.py hides (or shows again) the original
+covers as the blinds are set; a blind's cover follows renames of its
+entity. Removing the integration shows every hidden original again.
+
 The actions set_mode and resend are platform entity services on the
 blinds' mode selects, registered once in async_setup.
 """
@@ -18,17 +22,23 @@ import voluptuous as vol
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, service
+from homeassistant.helpers.entity_registry import (
+    EVENT_ENTITY_REGISTRY_UPDATED,
+    EventEntityRegistryUpdatedData,
+)
 from homeassistant.helpers.typing import ConfigType
 
 from .const import ATTR_MODE, DOMAIN, MODES, SERVICE_RESEND, SERVICE_SET_MODE
 from .controller import ShadeController
 from .entity import create_devices
+from .wrapper import apply_hiding, follow_rename, restore_all
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.COVER,
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
@@ -64,10 +74,27 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ShadeControlConfigEntry
 ) -> bool:
     """Start the controller and set up its entities."""
+    # Before the update listener: this may change the blinds' cover setting
+    apply_hiding(hass, entry)
     controller = ShadeController(hass, entry)
     await controller.async_start()
     entry.runtime_data = controller
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+
+    @callback
+    def _renamed(data: EventEntityRegistryUpdatedData) -> bool:
+        return data["action"] == "update" and "old_entity_id" in data
+
+    @callback
+    def _on_renamed(event: Event[EventEntityRegistryUpdatedData]) -> None:
+        data = event.data
+        follow_rename(hass, entry, data["old_entity_id"], data["entity_id"])  # type: ignore[typeddict-item]
+
+    entry.async_on_unload(
+        hass.bus.async_listen(
+            EVENT_ENTITY_REGISTRY_UPDATED, _on_renamed, event_filter=_renamed
+        )
+    )
     create_devices(hass, entry, controller)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -86,3 +113,10 @@ async def async_unload_entry(
     if unloaded:
         await entry.runtime_data.async_stop()
     return unloaded
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, entry: ShadeControlConfigEntry
+) -> None:
+    """Show the hidden original covers again, with their own IDs."""
+    restore_all(hass, entry)

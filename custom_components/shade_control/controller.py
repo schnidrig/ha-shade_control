@@ -170,6 +170,16 @@ class CommandQueue:
         """Drop a blind's pending command."""
         self.pending.pop(blind_id, None)
 
+    def send_now(self, command: Command) -> None:
+        """Send a command at once, past the queue (a stop that waits behind
+        other blinds' commands is no use). The next queued command still
+        waits the gap after it."""
+        self.pending.pop(command.blind.id, None)
+        self._last_sent = asyncio.get_running_loop().time()
+        self.controller.entry.async_create_background_task(
+            self.hass, self._send(command), f"{DOMAIN} send now"
+        )
+
     async def _worker(self) -> None:
         while True:
             await self._wakeup.wait()
@@ -193,6 +203,10 @@ class CommandQueue:
         """Send the first pending command. True if sent."""
         first = next(iter(self.pending.values()))
         self.pending.pop(first.blind.id, None)
+        return await self._send(first)
+
+    async def _send(self, first: Command) -> bool:
+        """Send one command. True if sent."""
         blind = first.blind
         if not blind.cover_available():
             blind.on_unavailable(first)

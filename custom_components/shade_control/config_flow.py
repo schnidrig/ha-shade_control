@@ -62,6 +62,7 @@ from .const import (
     CONF_COMMAND_GAP,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_HIDE_ORIGINAL,
     CONF_HIGHEST_POSITION,
     CONF_HIGHEST_PROTECT,
     CONF_HIGHEST_WHILE,
@@ -194,6 +195,7 @@ from .testing import (
     TestResult,
     from_form,
 )
+from .wrapper import ERROR_OWN_COVER, can_hide, check_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -513,7 +515,10 @@ def blind_data(
     hass: HomeAssistant, cover: str, use_suggestions: bool = True
 ) -> dict[str, Any]:
     """A new blind's data for bulk add."""
-    data: dict[str, Any] = {CONF_COVER: cover}
+    data: dict[str, Any] = {
+        CONF_COVER: cover,
+        CONF_HIDE_ORIGINAL: can_hide(hass, cover),
+    }
     suggestion = suggest(hass, cover)
     data[CONF_KIND] = suggestion[CONF_KIND]
     if use_suggestions:
@@ -2063,6 +2068,7 @@ SECTION_OVERRIDE = "override"
 BLIND_KEYS = (
     CONF_COVER,
     CONF_KIND,
+    CONF_HIDE_ORIGINAL,
     CONF_SUN_SENSOR,
     CONF_SHADE_DELAY_ENABLE,
     CONF_OPEN_DELAY_ENABLE,
@@ -2176,6 +2182,10 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             cover = user_input[CONF_COVER]
             if cover in _covers_taken(self._get_entry()):
                 errors[CONF_COVER] = "already_configured"
+            elif check_ids(self.hass, self._get_entry(), None, cover, False) == (
+                ERROR_OWN_COVER
+            ):
+                errors[CONF_COVER] = ERROR_OWN_COVER
             else:
                 self._cover = cover
                 return await self.async_step_details()
@@ -2190,7 +2200,11 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """The basics of a new blind, prefilled with suggestions."""
         assert self._cover is not None
-        values = {CONF_COVER: self._cover, **suggest(self.hass, self._cover)}
+        values = {
+            CONF_COVER: self._cover,
+            CONF_HIDE_ORIGINAL: can_hide(self.hass, self._cover),
+            **suggest(self.hass, self._cover),
+        }
         return await self._basics_form("details", None, values, user_input)
 
     async def async_step_reconfigure(
@@ -2227,8 +2241,19 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             highest = user_input.get(CONF_HIGHEST_POSITION)
             if highest is None or not user_input.get(CONF_HIGHEST_PROTECT):
                 user_input.pop(CONF_HIGHEST_PROTECT, None)
+            id_error = check_ids(
+                self.hass,
+                entry,
+                subentry.subentry_id if subentry is not None else None,
+                user_input[CONF_COVER],
+                bool(user_input.get(CONF_HIDE_ORIGINAL)),
+            )
             if user_input[CONF_COVER] in taken:
                 errors[CONF_COVER] = "already_configured"
+            elif id_error == ERROR_OWN_COVER:
+                errors[CONF_COVER] = id_error
+            elif id_error is not None:
+                errors[CONF_HIDE_ORIGINAL] = id_error
             elif (lowest is not None or highest is not None) and not _supports(
                 self.hass, user_input[CONF_COVER], CoverEntityFeature.SET_POSITION
             ):
@@ -2276,6 +2301,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _req(CONF_KIND, values, KIND_BLIND): _select(
                     [KIND_BLIND, KIND_AWNING], "kind"
                 ),
+                _req(CONF_HIDE_ORIGINAL, values, False): BOOL,
                 vol.Required("sun_section"): section(
                     vol.Schema(
                         {

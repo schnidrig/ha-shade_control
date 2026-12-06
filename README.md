@@ -71,6 +71,7 @@ Per blind (one device each, in the cover's area):
 | `binary_sensor.<blind>_override` | On while a manual move pauses the blind. |
 | `button.<blind>_resend` | Re-sends the target (and ends an override). |
 | `button.<blind>_override_reset` | Ends an override. |
+| `cover.<blind>` or `cover.<blind>_wrapper` | The [paced cover](docs/paced-covers.md): the original's state, commands through the send queue. Use it in cover groups, area and floor targets and dashboards to get the pause between commands. With *Hide the original cover* it takes the original's ID (the original becomes `…_raw`, hidden). |
 
 For the house: `switch.shade_control_automation` (master switch),
 `binary_sensor.shade_control_shading_season`,
@@ -142,6 +143,8 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   open limit, position limits (e.g. a cat flap), pacing, and how
   blinds follow the controller's defaults.
 - [Manual override](docs/manual-override.md)
+- [Paced covers](docs/paced-covers.md): HA's cover groups, area and floor
+  targets with the pause between commands; hiding the original cover.
 - [Test mode](docs/testing.md): set a blind's inputs by hand, simulated or
   executed on the blind.
 - [Wind, rain, seasons and master switch](docs/wind-and-season.md)

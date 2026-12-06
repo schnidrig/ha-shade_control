@@ -103,6 +103,13 @@ CONF_LOWEST_WHILE: Final = "lowest_position_while"  # absent: always
 CONF_HIGHEST_POSITION: Final = "highest_position"  # blinds only; absent: no limit
 CONF_HIGHEST_WHILE: Final = "highest_position_while"  # absent: always
 CONF_HIGHEST_PROTECT: Final = "highest_position_protect"  # also when protected
+CONF_HIDE_ORIGINAL: Final = "hide_original"  # absent: not hidden
+
+# Paced covers (wrapper.py): the controller entry's data keeps a record of
+# each original cover shade_control renamed and hid, by blind
+DATA_HIDDEN: Final = "hidden_covers"
+RAW_SUFFIX: Final = "_raw"  # a hidden original: cover.x -> cover.x_raw
+WRAPPER_SUFFIX: Final = "_wrapper"  # the paced cover of a shown original
 CONF_RULES_ADDED: Final = "rules_added"
 CONF_RULES_REMOVED: Final = "rules_removed"
 CONF_RULES_CHANGED: Final = "rules_changed"

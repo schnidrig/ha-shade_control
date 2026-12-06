@@ -10,7 +10,9 @@ A change of the cover's state or position that shade_control didn't cause:
 - a dashboard tap or a voice command (the change carries a user),
 - another automation or script (it carries a foreign parent context),
 - a remote press that the cover reports (if the blind controller can see the
-  remotes; with one-way radio, it often can't).
+  remotes; with one-way radio, it often can't),
+- a command through the blind's [paced cover](paced-covers.md): it starts
+  the override itself, before the command goes into the queue.
 
 shade_control records each command it sends. Changes in that command's
 context are its own. Changes without any context, within the **travel time**
