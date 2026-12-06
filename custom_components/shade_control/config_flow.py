@@ -884,7 +884,7 @@ def _own_version(rule: Mapping[str, Any]) -> dict[str, Any]:
 
 # Going back: a choice in pick dialogs, a checkbox in forms (HA's dialogs
 # have no back button)
-BACK = "__back__"
+BACK = "back"
 # "At the top" in place lists: the frontend can't select an empty value
 TOP = "__top__"
 CONF_GO_BACK = "go_back"

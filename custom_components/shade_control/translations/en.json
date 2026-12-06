@@ -1040,7 +1040,7 @@
         "door_lockout": "Door lockout: window or door open → hold",
         "night_cooling": "Night cooling: hot season, night, no sun, window open → open",
         "glare": "Glare → shade",
-        "__back__": "← Back"
+        "back": "← Back"
       }
     },
     "kind": {
@@ -1115,7 +1115,7 @@
     },
     "reset_defaults": {
       "options": {
-        "__back__": "← Back, change nothing",
+        "back": "← Back, change nothing",
         "reset": "Yes, replace all rows with the defaults"
       }
     },

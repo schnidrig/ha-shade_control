@@ -1040,7 +1040,7 @@
         "door_lockout": "Türsperre: Fenster oder Tür offen → halten",
         "night_cooling": "Nachtauskühlung: Hitzesaison, Nacht, keine Sonne, Fenster offen → offen",
         "glare": "Blendung → beschatten",
-        "__back__": "← Zurück"
+        "back": "← Zurück"
       }
     },
     "kind": {
@@ -1115,7 +1115,7 @@
     },
     "reset_defaults": {
       "options": {
-        "__back__": "← Zurück, nichts ändern",
+        "back": "← Zurück, nichts ändern",
         "reset": "Ja, alle Zeilen durch die Vorgaben ersetzen"
       }
     },

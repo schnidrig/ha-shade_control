@@ -1051,10 +1051,10 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     fid = (await options(hass, entry))["flow_id"]
     await hass.config_entries.options.async_configure(fid, {"next_step_id": "rules"})
     for step, back in (
-        ("rule_recipe", {"recipe": "__back__"}),
-        ("rule_pick_edit", {"rule": "__back__"}),
-        ("rule_move", {"rule": "__back__", "to": "__top__"}),
-        ("rule_delete", {"rule": "__back__"}),
+        ("rule_recipe", {"recipe": "back"}),
+        ("rule_pick_edit", {"rule": "back"}),
+        ("rule_move", {"rule": "back", "to": "__top__"}),
+        ("rule_delete", {"rule": "back"}),
         ("rule_yaml", {"go_back": True, "rules_yaml": []}),
         ("rule_yaml", {"go_back": True}),
         (
@@ -1105,7 +1105,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     )
     assert {"shade", "basics"} <= set(r["menu_options"])
     for step, back in (
-        ("rule_pick_edit", {"rule": "__back__"}),
+        ("rule_pick_edit", {"rule": "back"}),
         (
             "rule_add",
             {
@@ -1181,7 +1181,7 @@ async def test_reset_rules_to_defaults(hass: HomeAssistant, covers, setup) -> No
     r = await configure(fid, {"next_step_id": "rule_defaults"})
     assert r["step_id"] == "rule_defaults"
     assert "Wind" in r["description_placeholders"]["defaults"]
-    r = await configure(fid, {"reset": "__back__"})
+    r = await configure(fid, {"reset": "back"})
     assert r["step_id"] == "rules"
     r = await configure(fid, {"next_step_id": "rule_defaults"})
     r = await configure(fid, {})
