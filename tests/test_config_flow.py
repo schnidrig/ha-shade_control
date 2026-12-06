@@ -15,7 +15,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from .conftest import FEATURES_NO_TILT, add_cover, blind, wait_idle
+from .conftest import FEATURES_NO_TILT, add_cover, blind, form_fields, nest, wait_idle
 
 
 def sun_exposure_window(hass, name: str, area_id: str | None = None):
@@ -139,12 +139,12 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     )
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"covers": [c1, c2], "season_threshold": 17}
+        result["flow_id"], nest(result, {"covers": [c1, c2], "season_threshold": 17})
     )
     assert result["step_id"] == "confirm_blinds"
     assert window["sunshine"] in result["description_placeholders"]["matches"]
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"use_suggestions": True}
+        result["flow_id"], nest(result, {"use_suggestions": True})
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -185,19 +185,22 @@ async def test_preview_follows_the_unsaved_list(
     # Add a row, not saved yet: the preview already counts it
     await hass.config_entries.options.async_configure(
         fid,
-        {
-            "name": "Away",
-            "conditions": [
-                {
-                    "condition": "state",
-                    "entity_id": "input_boolean.nobody_home",
-                    "state": "on",
-                }
-            ],
-            "target": "closed",
-            "shade_action_section": {},
-            "after": "mode_set",
-        },
+        nest(
+            r,
+            {
+                "name": "Away",
+                "conditions": [
+                    {
+                        "condition": "state",
+                        "entity_id": "input_boolean.nobody_home",
+                        "state": "on",
+                    }
+                ],
+                "target": "closed",
+                "shade_action_section": {},
+                "after": "mode_set",
+            },
+        ),
     )
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "rule_pick_edit"}
@@ -257,14 +260,18 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     )
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "season_threshold": 18,
-            "season_hysteresis": 1,
-            "wind_hold": 5,
-            "shade_delay": 1,
-            "open_delay": 20,
-            "command_gap": 1.5,
-        },
+        nest(
+            r,
+            {
+                "season_section": {"season_threshold": 18, "season_hysteresis": 1},
+                "hot_section": {},
+                "wind_section": {"wind_hold": 5},
+                "rain_section": {},
+                "occupancy_section": {},
+                "delay_section": {"shade_delay": 1, "open_delay": 20},
+                "command_section": {"command_gap": 1.5},
+            },
+        ),
     )
     assert r["type"] is FlowResultType.MENU
     # Add a recipe row
@@ -275,7 +282,7 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
         fid, {"next_step_id": "rule_recipe"}
     )
     r = await hass.config_entries.options.async_configure(
-        fid, {"recipe": "evening_away"}
+        fid, nest(r, {"recipe": "evening_away"})
     )
     assert r["step_id"] == "rule_form"
     assert "Otherwise open" in r["description_placeholders"]["rules"]
@@ -294,19 +301,22 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     assert "B:" in r["description_placeholders"]["preview"]
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "name": "Evening",
-            "conditions": [
-                {
-                    "condition": "state",
-                    "entity_id": "input_boolean.nobody_home",
-                    "state": "on",
-                }
-            ],
-            "target": "closed",
-            "shade_action_section": {"own_shade_action": False},
-            "after": "mode_set",
-        },
+        nest(
+            r,
+            {
+                "name": "Evening",
+                "conditions": [
+                    {
+                        "condition": "state",
+                        "entity_id": "input_boolean.nobody_home",
+                        "state": "on",
+                    }
+                ],
+                "target": "closed",
+                "shade_action_section": {"own_shade_action": False},
+                "after": "mode_set",
+            },
+        ),
     )
     assert r["step_id"] == "rules"
     # An invalid condition: a readable error
@@ -315,44 +325,55 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     )
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "name": "Bad",
-            "conditions": [
-                {
-                    "condition": "device",
-                    "device_id": "nope",
-                    "domain": "light",
-                    "type": "is_on",
-                    "entity_id": "light.x",
-                }
-            ],
-            "target": "closed",
-            "shade_action_section": {},
-            "after": "",
-        },
+        nest(
+            r,
+            {
+                "name": "Bad",
+                "conditions": [
+                    {
+                        "condition": "device",
+                        "device_id": "nope",
+                        "domain": "light",
+                        "type": "is_on",
+                        "entity_id": "light.x",
+                    }
+                ],
+                "target": "closed",
+                "shade_action_section": {},
+                "after": "__top__",
+            },
+        ),
     )
     assert r["errors"] == {"base": "invalid_rule"}
     assert r["description_placeholders"]["error"]
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "name": "Good",
-            "target": "hold",
-            "shade_action_section": {
-                "own_shade_action": True,
-                "shade_action": "position",
-                "shade_position": 30,
+        nest(
+            r,
+            {
+                "name": "Good",
+                "target": "hold",
+                "shade_action_section": {
+                    "own_shade_action": True,
+                    "shade_action": "position",
+                    "shade_position": 30,
+                },
+                "after": "__top__",
             },
-            "after": "",
-        },
+        ),
     )
     assert r["step_id"] == "rules"
     # Move the sun row up, delete the good row
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "rule_move"}
     )
+    places = r["data_schema"].schema["to"].config["options"]
+    evening = next(o["value"] for o in places if "Evening" in o["label"])
+    # The frontend can't select an empty value
+    assert places[0] == {"value": "__top__", "label": "At the top"}
+    assert all(o["value"] for o in places)
     r = await hass.config_entries.options.async_configure(
-        fid, {"rule": "sun", "direction": "up"}
+        fid, nest(r, {"rule": "sun", "to": evening})
     )
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "rule_init" if False else "init"}
@@ -367,6 +388,7 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     # Evening went above the heat row; the sun row moved above the heat row
     assert names.index("Sun: shade") == names.index("Evening") + 1
     assert entry.options["open_delay"] == 20
+    assert entry.options["season_threshold"] == 18
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.b_target") is not None  # reloaded fine
 
@@ -382,45 +404,52 @@ async def test_options_yaml_and_default_rows_editable(
         fid, {"next_step_id": "rule_yaml"}
     )
     r = await hass.config_entries.options.async_configure(
-        fid, {"rules_yaml": [{"name": "x", "conditions": [{"condition": "nope"}]}]}
+        fid,
+        nest(r, {"rules_yaml": [{"name": "x", "conditions": [{"condition": "nope"}]}]}),
     )
     assert r["errors"] == {"rules_yaml": "invalid_rule"}
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "rules_yaml": [
-                {"id": "sun", "name": "Sonne", "blind_delays": True},
-                {
-                    "name": "Mine",
-                    "target": "closed",
-                    "conditions": [{"condition": "time", "after": "22:00"}],
-                },
-            ]
-        },
+        nest(
+            r,
+            {
+                "rules_yaml": [
+                    {"id": "sun", "name": "Sonne", "blind_delays": True},
+                    {
+                        "name": "Mine",
+                        "target": "closed",
+                        "conditions": [{"condition": "time", "after": "22:00"}],
+                    },
+                ]
+            },
+        ),
     )
     assert r["step_id"] == "rules"
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "rule_pick_edit"}
     )
-    r = await hass.config_entries.options.async_configure(fid, {"rule": "sun"})
+    r = await hass.config_entries.options.async_configure(fid, nest(r, {"rule": "sun"}))
     # A default row has the full form, like any other
-    assert "blind_conditions" in _fields(r) and "target" in _fields(r)
+    assert "blind_conditions" in form_fields(r) and "target" in form_fields(r)
     r = await hass.config_entries.options.async_configure(
         fid,
-        {
-            "name": "Die Sonne",
-            "blind_conditions": ["sun"],
-            "target": "mode",
-            "blind_delays": False,
-            "wait": 3,
-            "shade_action_section": {"own_shade_action": False},
-        },
+        nest(
+            r,
+            {
+                "name": "Die Sonne",
+                "blind_conditions": ["sun"],
+                "target": "mode",
+                "blind_delays": False,
+                "wait": 3,
+                "shade_action_section": {"own_shade_action": False},
+            },
+        ),
     )
     assert r["step_id"] == "rules"
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "rule_delete"}
     )
-    r = await hass.config_entries.options.async_configure(fid, {"rule": "sun"})
+    r = await hass.config_entries.options.async_configure(fid, nest(r, {"rule": "sun"}))
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "init"})
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
     await hass.async_block_till_done()
@@ -434,7 +463,9 @@ async def test_options_yaml_and_default_rows_editable(
         fid, {"next_step_id": "rule_delete"}
     )
     rule_id = r["data_schema"].schema["rule"].config["options"][0]["value"]
-    r = await hass.config_entries.options.async_configure(fid, {"rule": rule_id})
+    r = await hass.config_entries.options.async_configure(
+        fid, nest(r, {"rule": rule_id})
+    )
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "init"})
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
     await hass.async_block_till_done()
@@ -456,7 +487,7 @@ async def test_options_add_blinds(hass: HomeAssistant, covers, setup) -> None:
     assert r["step_id"] == "confirm_blinds"
     assert "cover.b" not in r["description_placeholders"]["matches"]
     r = await hass.config_entries.options.async_configure(
-        fid, {"use_suggestions": True}
+        fid, nest(r, {"use_suggestions": True})
     )
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -492,22 +523,25 @@ async def test_blind_subentry_add_and_reconfigure(
         (entry.entry_id, "blind"), context={"source": SOURCE_USER}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"cover": "cover.b"}
+        r["flow_id"], nest(r, {"cover": "cover.b"})
     )
     assert r["errors"] == {"cover": "already_configured"}
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"cover": "cover.notilt"}
+        r["flow_id"], nest(r, {"cover": "cover.notilt"})
     )
     assert r["step_id"] == "details"
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {
-            "cover": "cover.notilt",
-            "kind": "blind",
-            "sun_sensor": "binary_sensor.shade",
-            "open_delay": 15,
-            "ignore_season": True,
-        },
+        nest(
+            r,
+            {
+                "cover": "cover.notilt",
+                "kind": "blind",
+                "sun_sensor": "binary_sensor.shade",
+                "open_delay": 15,
+                "ignore_season": True,
+            },
+        ),
     )
     assert r["step_id"] == "shade"
     assert _fields(r) == {"shade_choice", "manual_override"}
@@ -516,7 +550,8 @@ async def test_blind_subentry_add_and_reconfigure(
     assert "tilt" not in options.config["options"]  # no tilt support
     assert "position_open_limit" in options.config["options"]
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "position", "manual_override": "minutes"}
+        r["flow_id"],
+        nest(r, {"shade_choice": "position", "manual_override": "minutes"}),
     )
     # Only what the choices need: the lift position and the override minutes
     assert r["step_id"] == "values"
@@ -525,10 +560,13 @@ async def test_blind_subentry_add_and_reconfigure(
     assert {str(k) for k in override} == {"override_minutes", "travel_time"}
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {
-            "shade_position": 20,
-            "override": {"override_minutes": 30, "travel_time": 120},
-        },
+        nest(
+            r,
+            {
+                "shade_position": 20,
+                "override": {"override_minutes": 30, "travel_time": 120},
+            },
+        ),
     )
     # The rules, in dialogs: leave out a row, add one for this blind only
     assert r["step_id"] == "rules"
@@ -537,28 +575,31 @@ async def test_blind_subentry_add_and_reconfigure(
         r["flow_id"], {"next_step_id": "rule_leave_out"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rules_removed": ["master_off"]}
+        r["flow_id"], nest(r, {"rules_removed": ["master_off"]})
     )
     assert "Left out: Master switch off" in r["description_placeholders"]["rules"]
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_add"}
     )
-    assert r["step_id"] == "rule_form" and "after" in _fields(r)
+    assert r["step_id"] == "rule_form" and "after" in form_fields(r)
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {
-            "name": "Door",
-            "target": "hold",
-            "after": "wind",
-            "conditions": [
-                {
-                    "condition": "state",
-                    "entity_id": "binary_sensor.door",
-                    "state": "on",
-                }
-            ],
-            "shade_action_section": {},
-        },
+        nest(
+            r,
+            {
+                "name": "Door",
+                "target": "hold",
+                "after": "wind",
+                "conditions": [
+                    {
+                        "condition": "state",
+                        "entity_id": "binary_sensor.door",
+                        "state": "on",
+                    }
+                ],
+                "shade_action_section": {},
+            },
+        ),
     )
     assert "2. Door → Hold (this blind only)" in r["description_placeholders"]["rules"]
     r = await _save_blind(hass, r)
@@ -597,31 +638,36 @@ async def test_blind_subentry_add_and_reconfigure(
         "open_delay": 15,
         "ignore_season": False,
     }
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], basics)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], nest(r, basics)
+    )
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {"shade_choice": "position_open_limit", "manual_override": "off"},
+        nest(r, {"shade_choice": "position_open_limit", "manual_override": "off"}),
     )
     assert _fields(r) == {"open_limit"}
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {
-            "open_limit": {
-                "open_limit_sensor": "sensor.limit",
-                "lift_change": 5,
-                "lift_interval": 5,
-            }
-        },
+        nest(
+            r,
+            {
+                "open_limit": {
+                    "open_limit_sensor": "sensor.limit",
+                    "lift_change": 5,
+                    "lift_interval": 5,
+                }
+            },
+        ),
     )
     # The differences as YAML: a bad one gives an error; empty clears them
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_yaml"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rules_changed": ["nonsense"]}
+        r["flow_id"], nest(r, {"rules_changed": ["nonsense"]})
     )
     assert r["errors"] == {"base": "invalid_blind"}
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {})
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], nest(r, {}))
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.ABORT
     await hass.async_block_till_done()
@@ -637,11 +683,11 @@ async def test_blind_subentry_add_and_reconfigure(
     # Awning with favourite and override until the target changes: no values
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {**basics, "kind": "awning", "open_delay": 5}
+        r["flow_id"], nest(r, {**basics, "kind": "awning", "open_delay": 5})
     )
     assert _fields(r) == {"awning_action", "manual_override"}
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"awning_action": "favourite", "manual_override": "off"}
+        r["flow_id"], nest(r, {"awning_action": "favourite", "manual_override": "off"})
     )
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.ABORT
@@ -665,13 +711,15 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
     async def to_menu():
         r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
         r = await hass.config_entries.subentries.async_configure(
-            r["flow_id"], {"cover": "cover.b", "kind": "blind", "ignore_season": False}
+            r["flow_id"],
+            nest(r, {"cover": "cover.b", "kind": "blind", "ignore_season": False}),
         )
         r = await hass.config_entries.subentries.async_configure(
-            r["flow_id"], {"shade_choice": "default", "manual_override": "default"}
+            r["flow_id"],
+            nest(r, {"shade_choice": "default", "manual_override": "default"}),
         )
         return await hass.config_entries.subentries.async_configure(
-            r["flow_id"], {"override": {}}
+            r["flow_id"], nest(r, {"override": {}})
         )
 
     r = await to_menu()
@@ -683,12 +731,14 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         r["flow_id"], {"next_step_id": "rule_pick_edit"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rule": "default"}
+        r["flow_id"], nest(r, {"rule": "default"})
     )
-    assert r["step_id"] == "rule_form" and "after" not in _fields(r)
+    assert r["step_id"] == "rule_form" and "after" not in form_fields(r)
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {"name": "Closed here", "target": "closed", "shade_action_section": {}},
+        nest(
+            r, {"name": "Closed here", "target": "closed", "shade_action_section": {}}
+        ),
     )
     assert (
         "10. Closed here → Closed (own version)"
@@ -700,12 +750,20 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         r["flow_id"], {"next_step_id": "rule_pick_edit"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rule": "x1"}
+        r["flow_id"], nest(r, {"rule": "x1"})
     )
-    assert "after" in _fields(r)
+    assert "after" in form_fields(r)
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {"name": "X2", "target": "open", "after": "", "shade_action_section": {}},
+        nest(
+            r,
+            {
+                "name": "X2",
+                "target": "open",
+                "after": "__top__",
+                "shade_action_section": {},
+            },
+        ),
     )
     assert r["description_placeholders"]["rules"].startswith(
         "1. X2 → Open (this blind only)"
@@ -725,7 +783,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
             "blind_conditions": [],
             "conditions": [],
             "target": "open",
-            "after": "",
+            "after": "",  # stored as before: "" is the top
         }
     ]
 
@@ -736,13 +794,13 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         r["flow_id"], {"next_step_id": "rule_reset"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rule": "default"}
+        r["flow_id"], nest(r, {"rule": "default"})
     )
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_delete"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rule": "x1"}
+        r["flow_id"], nest(r, {"rule": "x1"})
     )
     assert {"rule_reset", "rule_delete"}.isdisjoint(r["menu_options"])
     r = await _save_blind(hass, r)
@@ -772,13 +830,14 @@ async def test_blind_stale_rule_differences(hass: HomeAssistant, covers, setup) 
     sub = next(iter(entry.subentries.values()))
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"cover": "cover.b", "kind": "blind", "ignore_season": False}
+        r["flow_id"],
+        nest(r, {"cover": "cover.b", "kind": "blind", "ignore_season": False}),
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "default", "manual_override": "default"}
+        r["flow_id"], nest(r, {"shade_choice": "default", "manual_override": "default"})
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"override": {}}
+        r["flow_id"], nest(r, {"override": {}})
     )
     stale = r["description_placeholders"]["stale"].splitlines()
     assert stale[1:] == [
@@ -793,7 +852,7 @@ async def test_blind_stale_rule_differences(hass: HomeAssistant, covers, setup) 
     removed = next(k for k in r["data_schema"].schema if k == "rules_removed")
     assert removed.description == {"suggested_value": ["sun"]}
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rules_removed": ["sun"]}
+        r["flow_id"], nest(r, {"rules_removed": ["sun"]})
     )
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.ABORT
@@ -824,27 +883,27 @@ async def test_blind_follows_the_controller(hass: HomeAssistant, covers, setup) 
     sub = next(iter(entry.subentries.values()))
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     # Only the blind's own value is filled in; the text names the controller's
-    fields = {str(k): k for k in r["data_schema"].schema}
+    fields = form_fields(r)
     assert fields["open_delay"].description == {"suggested_value": 5}
     assert fields["shade_delay"].description is None
     assert r["description_placeholders"]["open_delay_default"] == "20"
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {"cover": "cover.b", "kind": "blind", "ignore_season": False},
+        nest(r, {"cover": "cover.b", "kind": "blind", "ignore_season": False}),
     )
     assert r["step_id"] == "shade"
     defaults = {str(k): k.default() for k in r["data_schema"].schema}
     assert defaults == {"shade_choice": "position", "manual_override": "off"}
     assert r["description_placeholders"]["shade_choice_default"] == "Position"
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "default", "manual_override": "default"}
+        r["flow_id"], nest(r, {"shade_choice": "default", "manual_override": "default"})
     )
     # The controller's position action needs a position: own value shown
     assert r["step_id"] == "values"
-    fields = {str(k): k for k in r["data_schema"].schema}
+    fields = form_fields(r)
     assert fields["shade_position"].description == {"suggested_value": 10}
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"override": {}}
+        r["flow_id"], nest(r, {"override": {}})
     )
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.ABORT
@@ -876,17 +935,20 @@ async def test_blind_block_sun_values(hass: HomeAssistant, covers, setup) -> Non
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {
-            "cover": "cover.b",
-            "kind": "blind",
-            "shade_delay": 0,
-            "open_delay": 15,
-            "ignore_season": False,
-        },
+        nest(
+            r,
+            {
+                "cover": "cover.b",
+                "kind": "blind",
+                "shade_delay": 0,
+                "open_delay": 15,
+                "ignore_season": False,
+            },
+        ),
     )
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
-        {"shade_choice": "tilt_block_sun", "manual_override": "target_change"},
+        nest(r, {"shade_choice": "tilt_block_sun", "manual_override": "target_change"}),
     )
     assert _fields(r) == {"shade_position", "block_sun", "override"}
     values = {
@@ -902,10 +964,14 @@ async def test_blind_block_sun_values(hass: HomeAssistant, covers, setup) -> Non
         },
         "override": {"travel_time": 120},
     }
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], values)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], nest(r, values)
+    )
     assert r["errors"] == {"base": "invalid_blind"}
     values["block_sun"]["tilt_calibration"] = "0:100, 40:50, 80:0"
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], values)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], nest(r, values)
+    )
     r = await _save_blind(hass, r)
     assert r["type"] is FlowResultType.ABORT
     await hass.async_block_till_done()
@@ -925,12 +991,12 @@ async def test_options_shade_action_and_override(
     )
     assert _fields(r) == {"shade_choice", "awning_action"}
     r = await hass.config_entries.options.async_configure(
-        fid, {"shade_choice": "tilt", "awning_action": "position"}
+        fid, nest(r, {"shade_choice": "tilt", "awning_action": "position"})
     )
     assert r["step_id"] == "shade_action_values"
     assert _fields(r) == {"shade_position", "shade_tilt", "awning_position"}
     r = await hass.config_entries.options.async_configure(
-        fid, {"shade_position": 10, "shade_tilt": 40, "awning_position": 70}
+        fid, nest(r, {"shade_position": 10, "shade_tilt": 40, "awning_position": 70})
     )
     assert r["step_id"] == "init"
     # Favourite and fully out need no values: straight back to the menu
@@ -938,7 +1004,7 @@ async def test_options_shade_action_and_override(
         fid, {"next_step_id": "shade_action"}
     )
     r = await hass.config_entries.options.async_configure(
-        fid, {"shade_choice": "favourite", "awning_action": "open"}
+        fid, nest(r, {"shade_choice": "favourite", "awning_action": "open"})
     )
     assert r["step_id"] == "init"
     r = await hass.config_entries.options.async_configure(
@@ -946,11 +1012,11 @@ async def test_options_shade_action_and_override(
     )
     assert _fields(r) == {"manual_override"}
     r = await hass.config_entries.options.async_configure(
-        fid, {"manual_override": "time"}
+        fid, nest(r, {"manual_override": "time"})
     )
     assert _fields(r) == {"override_time", "travel_time"}
     r = await hass.config_entries.options.async_configure(
-        fid, {"override_time": "06:30:00", "travel_time": 90}
+        fid, nest(r, {"override_time": "06:30:00", "travel_time": 90})
     )
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
     assert r["type"] is FlowResultType.CREATE_ENTRY
@@ -981,7 +1047,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     for step, back in (
         ("rule_recipe", {"recipe": "__back__"}),
         ("rule_pick_edit", {"rule": "__back__"}),
-        ("rule_move", {"rule": "__back__", "direction": "up"}),
+        ("rule_move", {"rule": "__back__", "to": "__top__"}),
         ("rule_delete", {"rule": "__back__"}),
         ("rule_yaml", {"go_back": True, "rules_yaml": []}),
         ("rule_yaml", {"go_back": True}),
@@ -1000,7 +1066,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         r = await hass.config_entries.options.async_configure(
             fid, {"next_step_id": step}
         )
-        r = await hass.config_entries.options.async_configure(fid, back)
+        r = await hass.config_entries.options.async_configure(fid, nest(r, back))
         assert r["step_id"] == "rules", step
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "init"})
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
@@ -1022,12 +1088,14 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     sub = next(iter(entry.subentries.values()))
     r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
     basics = {"cover": "cover.b", "kind": "blind", "ignore_season": False}
-    r = await hass.config_entries.subentries.async_configure(r["flow_id"], basics)
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "default", "manual_override": "default"}
+        r["flow_id"], nest(r, basics)
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"override": {}}
+        r["flow_id"], nest(r, {"shade_choice": "default", "manual_override": "default"})
+    )
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], nest(r, {"override": {}})
     )
     assert {"shade", "basics"} <= set(r["menu_options"])
     for step, back in (
@@ -1047,7 +1115,9 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         r = await hass.config_entries.subentries.async_configure(
             r["flow_id"], {"next_step_id": step}
         )
-        r = await hass.config_entries.subentries.async_configure(r["flow_id"], back)
+        r = await hass.config_entries.subentries.async_configure(
+            r["flow_id"], nest(r, back)
+        )
         assert r["step_id"] == "rules", step
     assert "Left out" not in r["description_placeholders"]["rules"]
     # Leave out a row, then go back to the basics and forward again: kept
@@ -1055,21 +1125,21 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         r["flow_id"], {"next_step_id": "rule_leave_out"}
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"rules_removed": ["master_off"]}
+        r["flow_id"], nest(r, {"rules_removed": ["master_off"]})
     )
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "basics"}
     )
     assert r["step_id"] == "basics"
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {**basics, "open_delay": 7}
+        r["flow_id"], nest(r, {**basics, "open_delay": 7})
     )
     assert r["step_id"] == "shade"
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "close", "manual_override": "default"}
+        r["flow_id"], nest(r, {"shade_choice": "close", "manual_override": "default"})
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"override": {}}
+        r["flow_id"], nest(r, {"override": {}})
     )
     assert "Left out: Master switch off" in r["description_placeholders"]["rules"]
     # Back to the shade action: it shows what was chosen
@@ -1079,10 +1149,10 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     defaults = {str(k): k.default() for k in r["data_schema"].schema}
     assert defaults["shade_choice"] == "close"
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"shade_choice": "close", "manual_override": "default"}
+        r["flow_id"], nest(r, {"shade_choice": "close", "manual_override": "default"})
     )
     r = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"override": {}}
+        r["flow_id"], nest(r, {"override": {}})
     )
     r = await _save_blind(hass, r)
     await hass.async_block_till_done()

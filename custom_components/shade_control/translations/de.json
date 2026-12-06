@@ -4,20 +4,41 @@
       "user": {
         "title": "Storensteuerung einrichten",
         "data": {
-          "covers": "Hinzuzufügende Storen",
-          "season_sensor": "Sensor für die Beschattungssaison",
-          "season_threshold": "Schwelle",
-          "wind_sensors": "Sensoren für den Windschutz",
-          "rain_sensors": "Sensoren für den Regenschutz",
-          "occupancy_sensors": "Anwesenheitssensoren"
+          "covers": "Hinzuzufügende Storen"
         },
-        "data_description": {
-          "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
-          "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen. Wirkt auch bei ausgeschaltetem Hauptschalter. Regen hat eigene Sensoren.",
-          "rain_sensors": "Beliebige Binärsensoren, ein, solange es regnet. Fährt Markisen und die Storen ein, die vor Regen geschützt werden sollen (Stoffstoren), und hält sie nach dem Regen für die Haltezeit oben. Wirkt auch bei ausgeschaltetem Hauptschalter.",
-          "occupancy_sensors": "Binärsensoren, ein, solange jemand zuhause ist; einer ein = belegt. Für Zeilen mit \"Belegt\" oder \"Nicht belegt\". Ein Store kann stattdessen eigene haben (z. B. die seines Raums). Unbekannt gilt als belegt. Leer: immer belegt."
-        },
-        "description": "Einstellungen für das ganze Haus, und wahlweise die ersten Storen. Alles lässt sich später in den Optionen ändern."
+        "description": "Einstellungen für das ganze Haus, und wahlweise die ersten Storen. Alles lässt sich später in den Optionen ändern.",
+        "sections": {
+          "season_section": {
+            "name": "Beschattungssaison",
+            "data": {
+              "season_sensor": "Sensor für die Beschattungssaison",
+              "season_threshold": "Schwelle"
+            },
+            "data_description": {
+              "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison."
+            }
+          },
+          "protection_section": {
+            "name": "Wind und Regen",
+            "data": {
+              "wind_sensors": "Windsensoren",
+              "rain_sensors": "Regensensoren"
+            },
+            "data_description": {
+              "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen. Wirkt auch bei ausgeschaltetem Hauptschalter. Regen hat eigene Sensoren.",
+              "rain_sensors": "Beliebige Binärsensoren, ein, solange es regnet. Fährt Markisen und die Storen ein, die vor Regen geschützt werden sollen (Stoffstoren), und hält sie nach dem Regen für die Haltezeit oben. Wirkt auch bei ausgeschaltetem Hauptschalter."
+            }
+          },
+          "occupancy_section": {
+            "name": "Anwesenheit",
+            "data": {
+              "occupancy_sensors": "Anwesenheitssensoren"
+            },
+            "data_description": {
+              "occupancy_sensors": "Binärsensoren, ein, solange jemand zuhause ist; einer ein = belegt. Für Zeilen mit \"Belegt\" oder \"Nicht belegt\". Ein Store kann stattdessen eigene haben (z. B. die seines Raums). Unbekannt gilt als belegt. Leer: immer belegt."
+            }
+          }
+        }
       },
       "confirm_blinds": {
         "title": "Hinzuzufügende Storen",
@@ -47,32 +68,81 @@
       },
       "settings": {
         "title": "Einstellungen",
-        "data": {
-          "season_sensor": "Sensor für die Beschattungssaison",
-          "season_threshold": "Schwelle",
-          "season_hysteresis": "Hysterese",
-          "hot_sensor": "Sensor für die Hitzesaison",
-          "hot_threshold": "Schwelle Hitze",
-          "hot_hysteresis": "Hysterese Hitze",
-          "wind_sensors": "Sensoren für den Windschutz",
-          "wind_hold": "Haltezeit nach Wind",
-          "rain_sensors": "Sensoren für den Regenschutz",
-          "rain_hold": "Haltezeit nach Regen",
-          "occupancy_sensors": "Anwesenheitssensoren",
-          "shade_delay": "Verzögerung beim Beschatten",
-          "open_delay": "Verzögerung beim Öffnen",
-          "command_gap": "Pause zwischen Befehlen"
-        },
-        "data_description": {
-          "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
-          "season_hysteresis": "Saison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle.",
-          "hot_sensor": "Für Zeilen bei Hitze, etwa die Standardzeile Hitze (Storen ganz zu, wo die Sonne hineinscheint). Eine Temperatur mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Hitzesaison). Leer: der Sensor der Beschattungssaison, wenn er eine Temperatur ist, sonst nie Hitzesaison.",
-          "hot_hysteresis": "Hitzesaison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle. Bis zum ersten Messwert ist keine Hitzesaison.",
-          "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen. Wirkt auch bei ausgeschaltetem Hauptschalter. Regen hat eigene Sensoren.",
-          "rain_sensors": "Beliebige Binärsensoren, ein, solange es regnet. Fährt Markisen und die Storen ein, die vor Regen geschützt werden sollen (Stoffstoren), und hält sie nach dem Regen für die Haltezeit oben. Wirkt auch bei ausgeschaltetem Hauptschalter.",
-          "rain_hold": "Nasser Stoff braucht Zeit zum Trocknen.",
-          "occupancy_sensors": "Binärsensoren, ein, solange jemand zuhause ist; einer ein = belegt. Für Zeilen mit \"Belegt\" oder \"Nicht belegt\". Ein Store kann stattdessen eigene haben (z. B. die seines Raums). Unbekannt gilt als belegt. Leer: immer belegt.",
-          "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
+        "sections": {
+          "season_section": {
+            "name": "Beschattungssaison",
+            "data": {
+              "season_sensor": "Sensor für die Beschattungssaison",
+              "season_threshold": "Schwelle",
+              "season_hysteresis": "Hysterese"
+            },
+            "data_description": {
+              "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
+              "season_hysteresis": "Saison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle."
+            }
+          },
+          "hot_section": {
+            "name": "Hitzesaison",
+            "data": {
+              "hot_sensor": "Sensor für die Hitzesaison",
+              "hot_threshold": "Schwelle",
+              "hot_hysteresis": "Hysterese"
+            },
+            "data_description": {
+              "hot_sensor": "Für Zeilen bei Hitze, etwa die Standardzeile Hitze (Storen ganz zu, wo die Sonne hineinscheint). Eine Temperatur mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Hitzesaison). Leer: der Sensor der Beschattungssaison, wenn er eine Temperatur ist, sonst nie Hitzesaison.",
+              "hot_hysteresis": "Hitzesaison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle. Bis zum ersten Messwert ist keine Hitzesaison."
+            }
+          },
+          "wind_section": {
+            "name": "Windschutz",
+            "data": {
+              "wind_sensors": "Windsensoren",
+              "wind_hold": "Haltezeit nach Wind"
+            },
+            "data_description": {
+              "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen. Wirkt auch bei ausgeschaltetem Hauptschalter. Regen hat eigene Sensoren."
+            }
+          },
+          "rain_section": {
+            "name": "Regenschutz",
+            "data": {
+              "rain_sensors": "Regensensoren",
+              "rain_hold": "Haltezeit nach Regen"
+            },
+            "data_description": {
+              "rain_sensors": "Beliebige Binärsensoren, ein, solange es regnet. Fährt Markisen und die Storen ein, die vor Regen geschützt werden sollen (Stoffstoren), und hält sie nach dem Regen für die Haltezeit oben. Wirkt auch bei ausgeschaltetem Hauptschalter.",
+              "rain_hold": "Nasser Stoff braucht Zeit zum Trocknen."
+            }
+          },
+          "occupancy_section": {
+            "name": "Anwesenheit",
+            "data": {
+              "occupancy_sensors": "Anwesenheitssensoren"
+            },
+            "data_description": {
+              "occupancy_sensors": "Binärsensoren, ein, solange jemand zuhause ist; einer ein = belegt. Für Zeilen mit \"Belegt\" oder \"Nicht belegt\". Ein Store kann stattdessen eigene haben (z. B. die seines Raums). Unbekannt gilt als belegt. Leer: immer belegt."
+            }
+          },
+          "delay_section": {
+            "name": "Verzögerungen (Vorgabe für alle Storen)",
+            "data": {
+              "shade_delay": "Verzögerung beim Beschatten",
+              "open_delay": "Verzögerung beim Öffnen"
+            },
+            "data_description": {
+              "shade_delay": "So lange muss der Sonnensensor ein sein, bevor ein Store beschattet. Jeder Store kann eine eigene haben.",
+              "open_delay": "So lange muss der Sonnensensor aus sein, bevor ein Store wieder öffnet. Jeder Store kann eine eigene haben."
+            }
+          },
+          "command_section": {
+            "name": "Befehle",
+            "data": {
+              "command_gap": "Pause zwischen Befehlen"
+            },
+            "data_description": {
+              "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
+            }
+          }
         }
       },
       "shade_action": {
@@ -150,23 +220,10 @@
         "title": "Zeile",
         "data": {
           "go_back": "Ohne Änderungen zurück",
-          "name": "Name",
-          "blind_conditions": "Store-Bedingungen",
-          "modes": "Modus ist einer von",
-          "conditions": "Bedingungen",
-          "target": "Ziel",
-          "blind_delays": "Warten und Halten: Verzögerungen des Stores",
-          "wait": "Warten vorher (Minuten)",
-          "wait_while": "Warten nur während",
-          "keep": "Halten danach (Minuten)",
-          "keep_while": "Halten nur während",
-          "after": "Einfügen"
+          "name": "Name"
         },
         "data_description": {
-          "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
-          "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
-          "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus.",
-          "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+          "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen."
         },
         "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
@@ -187,6 +244,43 @@
               "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
               "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
             }
+          },
+          "when_section": {
+            "name": "Wann die Zeile gilt (alle davon)",
+            "data": {
+              "blind_conditions": "Store-Bedingungen",
+              "modes": "Modus ist einer von",
+              "conditions": "Bedingungen"
+            },
+            "data_description": {
+              "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+              "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus."
+            }
+          },
+          "then_section": {
+            "name": "Dann",
+            "data": {
+              "target": "Ziel"
+            }
+          },
+          "timing_section": {
+            "name": "Warten und Halten",
+            "data": {
+              "blind_delays": "Verzögerungen des Stores verwenden",
+              "wait": "Warten vorher (Minuten)",
+              "wait_while": "Warten nur während",
+              "keep": "Halten danach (Minuten)",
+              "keep_while": "Halten nur während"
+            },
+            "data_description": {
+              "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+            }
+          },
+          "place_section": {
+            "name": "Platz in der Liste",
+            "data": {
+              "after": "Einfügen"
+            }
           }
         }
       },
@@ -194,9 +288,12 @@
         "title": "Zeile verschieben",
         "data": {
           "rule": "Zeile",
-          "direction": "Richtung"
+          "to": "Verschieben nach"
         },
-        "description": "{rules}\n\n{preview}"
+        "description": "{rules}\n\n{preview}",
+        "data_description": {
+          "to": "Die Zeile kommt direkt nach der hier gewählten Zeile oder ganz nach oben."
+        }
       },
       "rule_delete": {
         "title": "Zeile löschen",
@@ -321,88 +418,172 @@
           "title": "Store",
           "data": {
             "cover": "Store",
-            "kind": "Art",
-            "sun_sensor": "Sonnensensor",
-            "shade_delay": "Verzögerung beim Beschatten",
-            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
-            "open_delay": "Verzögerung beim Öffnen",
-            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren",
-            "extra_wind_sensors": "Zusätzliche Windsensoren",
-            "rain_protect": "Vor Regen schützen",
-            "window_sensors": "Fenstersensoren",
-            "occupancy_sensors": "Anwesenheitssensoren"
+            "kind": "Art"
           },
-          "data_description": {
-            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
-            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
-            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison.",
-            "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben.",
-            "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-            "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
-          },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sonne",
+              "data": {
+                "sun_sensor": "Sonnensensor",
+                "ignore_season": "Beschattungssaison ignorieren"
+              },
+              "data_description": {
+                "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+                "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
+              }
+            },
+            "delay_section": {
+              "name": "Verzögerungen",
+              "data": {
+                "shade_delay": "Verzögerung beim Beschatten",
+                "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+                "open_delay": "Verzögerung beim Öffnen",
+                "open_delay_enable": "Verzögerung beim Öffnen nur während …"
+              },
+              "data_description": {
+                "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+                "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+                "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+                "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+              }
+            },
+            "protection_section": {
+              "name": "Wind und Regen",
+              "data": {
+                "extra_wind_sensors": "Zusätzliche Windsensoren",
+                "rain_protect": "Vor Regen schützen"
+              },
+              "data_description": {
+                "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben."
+              }
+            },
+            "room_section": {
+              "name": "Fenster und Anwesenheit",
+              "data": {
+                "window_sensors": "Fenstersensoren",
+                "occupancy_sensors": "Anwesenheitssensoren"
+              },
+              "data_description": {
+                "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            }
+          }
         },
         "reconfigure": {
           "title": "Store bearbeiten",
           "data": {
             "cover": "Store",
-            "kind": "Art",
-            "sun_sensor": "Sonnensensor",
-            "shade_delay": "Verzögerung beim Beschatten",
-            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
-            "open_delay": "Verzögerung beim Öffnen",
-            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren",
-            "extra_wind_sensors": "Zusätzliche Windsensoren",
-            "rain_protect": "Vor Regen schützen",
-            "window_sensors": "Fenstersensoren",
-            "occupancy_sensors": "Anwesenheitssensoren"
+            "kind": "Art"
           },
-          "data_description": {
-            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
-            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
-            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison.",
-            "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben.",
-            "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-            "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
-          },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sonne",
+              "data": {
+                "sun_sensor": "Sonnensensor",
+                "ignore_season": "Beschattungssaison ignorieren"
+              },
+              "data_description": {
+                "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+                "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
+              }
+            },
+            "delay_section": {
+              "name": "Verzögerungen",
+              "data": {
+                "shade_delay": "Verzögerung beim Beschatten",
+                "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+                "open_delay": "Verzögerung beim Öffnen",
+                "open_delay_enable": "Verzögerung beim Öffnen nur während …"
+              },
+              "data_description": {
+                "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+                "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+                "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+                "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+              }
+            },
+            "protection_section": {
+              "name": "Wind und Regen",
+              "data": {
+                "extra_wind_sensors": "Zusätzliche Windsensoren",
+                "rain_protect": "Vor Regen schützen"
+              },
+              "data_description": {
+                "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben."
+              }
+            },
+            "room_section": {
+              "name": "Fenster und Anwesenheit",
+              "data": {
+                "window_sensors": "Fenstersensoren",
+                "occupancy_sensors": "Anwesenheitssensoren"
+              },
+              "data_description": {
+                "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            }
+          }
         },
         "basics": {
           "title": "Store",
           "data": {
             "cover": "Store",
-            "kind": "Art",
-            "sun_sensor": "Sonnensensor",
-            "shade_delay": "Verzögerung beim Beschatten",
-            "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
-            "open_delay": "Verzögerung beim Öffnen",
-            "open_delay_enable": "Verzögerung beim Öffnen nur während …",
-            "ignore_season": "Beschattungssaison ignorieren",
-            "extra_wind_sensors": "Zusätzliche Windsensoren",
-            "rain_protect": "Vor Regen schützen",
-            "window_sensors": "Fenstersensoren",
-            "occupancy_sensors": "Anwesenheitssensoren"
+            "kind": "Art"
           },
-          "data_description": {
-            "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
-            "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
-            "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
-            "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
-            "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison.",
-            "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben.",
-            "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
-            "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
-          },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sonne",
+              "data": {
+                "sun_sensor": "Sonnensensor",
+                "ignore_season": "Beschattungssaison ignorieren"
+              },
+              "data_description": {
+                "sun_sensor": "Ein, solange die Sonne aufs Fenster scheint (z. B. Sunshine von sun_exposure). Unbekannt: der Store bleibt.",
+                "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
+              }
+            },
+            "delay_section": {
+              "name": "Verzögerungen",
+              "data": {
+                "shade_delay": "Verzögerung beim Beschatten",
+                "shade_delay_enable": "Verzögerung beim Beschatten nur während …",
+                "open_delay": "Verzögerung beim Öffnen",
+                "open_delay_enable": "Verzögerung beim Öffnen nur während …"
+              },
+              "data_description": {
+                "shade_delay": "So lange muss der Sonnensensor ein sein, bevor der Store beschattet. Leer: der Wert der Steuerung, zurzeit {shade_delay_default} min.",
+                "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
+                "open_delay": "So lange muss der Sonnensensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
+                "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer."
+              }
+            },
+            "protection_section": {
+              "name": "Wind und Regen",
+              "data": {
+                "extra_wind_sensors": "Zusätzliche Windsensoren",
+                "rain_protect": "Vor Regen schützen"
+              },
+              "data_description": {
+                "rain_protect": "Bei Regen einfahren (Regenschutz der Steuerung). Für Markisen standardmässig ein; für Stoffstoren einschalten. Lamellenstoren können bei Regen unten bleiben."
+              }
+            },
+            "room_section": {
+              "name": "Fenster und Anwesenheit",
+              "data": {
+                "window_sensors": "Fenstersensoren",
+                "occupancy_sensors": "Anwesenheitssensoren"
+              },
+              "data_description": {
+                "window_sensors": "Binärsensoren des Fensters oder der Tür hinter dem Store (z. B. eine Tür und ein Fenster); einer ein = offen. Für Zeilen mit \"Fenster offen\" oder \"Fenster geschlossen\". Unbekannt: Zeilen, die das Fenster brauchen, bleiben. Leer: das Fenster gilt als geschlossen.",
+                "occupancy_sensors": "Binärsensoren, ein, solange jemand im Raum ist; einer ein = belegt. Für diesen Store ersetzen sie die Anwesenheitssensoren der Steuerung. Unbekannt gilt als belegt. Belegungs- oder Präsenzsensoren mit eigener Nachlaufzeit verwenden (Bewegungsmelder gehen Sekunden nach der letzten Bewegung aus), oder die Zeile eine Weile halten. Leer: die der Steuerung."
+              }
+            }
+          }
         },
         "shade": {
           "title": "Beschattungsaktion und manuelle Bedienung",
@@ -512,23 +693,10 @@
           "title": "Zeile",
           "data": {
             "go_back": "Ohne Änderungen zurück",
-            "name": "Name",
-            "blind_conditions": "Store-Bedingungen",
-            "modes": "Modus ist einer von",
-            "conditions": "Bedingungen",
-            "target": "Ziel",
-            "blind_delays": "Warten und Halten: Verzögerungen des Stores",
-            "wait": "Warten vorher (Minuten)",
-            "wait_while": "Warten nur während",
-            "keep": "Halten danach (Minuten)",
-            "keep_while": "Halten nur während",
-            "after": "Einfügen"
+            "name": "Name"
           },
           "data_description": {
-            "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
-            "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
-            "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus.",
-            "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+            "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen."
           },
           "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
           "sections": {
@@ -548,6 +716,43 @@
                 "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
                 "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
                 "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+              }
+            },
+            "when_section": {
+              "name": "Wann die Zeile gilt (alle davon)",
+              "data": {
+                "blind_conditions": "Store-Bedingungen",
+                "modes": "Modus ist einer von",
+                "conditions": "Bedingungen"
+              },
+              "data_description": {
+                "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+                "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus."
+              }
+            },
+            "then_section": {
+              "name": "Dann",
+              "data": {
+                "target": "Ziel"
+              }
+            },
+            "timing_section": {
+              "name": "Warten und Halten",
+              "data": {
+                "blind_delays": "Verzögerungen des Stores verwenden",
+                "wait": "Warten vorher (Minuten)",
+                "wait_while": "Warten nur während",
+                "keep": "Halten danach (Minuten)",
+                "keep_while": "Halten nur während"
+              },
+              "data_description": {
+                "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+              }
+            },
+            "place_section": {
+              "name": "Platz in der Liste",
+              "data": {
+                "after": "Einfügen"
               }
             }
           }
@@ -769,12 +974,6 @@
         "__back__": "← Zurück"
       }
     },
-    "direction": {
-      "options": {
-        "up": "Nach oben",
-        "down": "Nach unten"
-      }
-    },
     "kind": {
       "options": {
         "blind": "Store",
@@ -822,7 +1021,9 @@
         "position": "Position {position} %",
         "lift_tilt": "Höhe {lift} %, Lamellen {tilt} %",
         "lift_open_limit": "Höhe folgt der Öffnungsgrenze",
-        "tilt_block_sun": "Lamellen blocken die Sonne ab"
+        "tilt_block_sun": "Lamellen blocken die Sonne ab",
+        "at_top": "Ganz oben",
+        "after": "Nach {row}"
       }
     },
     "stale_rules": {

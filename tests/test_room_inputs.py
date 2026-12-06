@@ -24,7 +24,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from .conftest import add_cover, blind, blind_of, wait_idle
+from .conftest import add_cover, blind, blind_of, form_fields, nest, wait_idle
 
 SUN = "binary_sensor.sun"
 DOOR = "binary_sensor.door"
@@ -349,15 +349,18 @@ async def test_flow_new_fields(hass: HomeAssistant, covers) -> None:
     )
     r = await hass.config_entries.flow.async_configure(
         r["flow_id"],
-        {
-            "covers": [cover.entity_id],
-            "rain_sensors": [RAIN],
-            "occupancy_sensors": [HOUSE],
-        },
+        nest(
+            r,
+            {
+                "covers": [cover.entity_id],
+                "rain_sensors": [RAIN],
+                "occupancy_sensors": [HOUSE],
+            },
+        ),
     )
     assert f"| {window} | – |" in r["description_placeholders"]["matches"]
     r = await hass.config_entries.flow.async_configure(
-        r["flow_id"], {"use_suggestions": True}
+        r["flow_id"], nest(r, {"use_suggestions": True})
     )
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries("shade_control")[0]
@@ -370,6 +373,6 @@ async def test_flow_new_fields(hass: HomeAssistant, covers) -> None:
         (entry.entry_id, "blind"),
         context={"source": "reconfigure", "subentry_id": sub.subentry_id},
     )
-    fields = {str(k): k for k in r["data_schema"].schema}
+    fields = form_fields(r)
     assert {"window_sensors", "occupancy_sensors", "rain_protect"} <= set(fields)
     assert fields["rain_protect"].default() is False

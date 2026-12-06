@@ -16,6 +16,7 @@ from custom_components.shade_control import controller as controller_module
 from custom_components.shade_control.const import DOMAIN, SUBENTRY_BLIND
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.data_entry_flow import section
 
 # open, close, set position, stop, set tilt position
 FEATURES = 1 | 2 | 4 | 8 | 128
@@ -189,3 +190,44 @@ def setup(hass: HomeAssistant) -> SetupFn:
 def blind_of(entry: MockConfigEntry, cover: str):
     """The runtime blind of a cover."""
     return next(b for b in entry.runtime_data.blinds.values() if b.cover == cover)
+
+
+def _sections(result: Any) -> dict[str, Any]:
+    schema = result.get("data_schema") if isinstance(result, dict) else None
+    if schema is None:
+        return {}
+    return {
+        str(marker): value
+        for marker, value in schema.schema.items()
+        if isinstance(value, section)
+    }
+
+
+def nest(result: Any, values: dict[str, Any]) -> dict[str, Any]:
+    """A form's input given flat: each field put in its section."""
+    sections = _sections(result)
+    where = {
+        str(field): name
+        for name, value in sections.items()
+        for field in value.schema.schema
+    }
+    out: dict[str, Any] = {name: {} for name in sections}
+    for key, value in values.items():
+        if key in where:
+            out[where[key]][key] = value
+        elif key in sections:
+            out[key] = {**out[key], **value}
+        else:
+            out[key] = value
+    return out
+
+
+def form_fields(result: Any) -> dict[str, Any]:
+    """A form's fields by name, those in sections included."""
+    fields = {}
+    for marker, value in result["data_schema"].schema.items():
+        if isinstance(value, section):
+            fields.update({str(m): m for m in value.schema.schema})
+        else:
+            fields[str(marker)] = marker
+    return fields

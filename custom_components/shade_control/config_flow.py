@@ -145,7 +145,7 @@ from .rules import (
     complete,
     default_rules,
     insert_index,
-    move,
+    move_to,
     new_rule_id,
     recipe_row,
 )
@@ -193,7 +193,7 @@ TITLE = "Shade control"
 CONF_COVERS = "covers"
 CONF_USE_SUGGESTIONS = "use_suggestions"
 CONF_RULE = "rule"
-CONF_DIRECTION = "direction"
+CONF_TO = "to"
 CONF_RECIPE = "recipe"
 CONF_RESET = "reset"
 CONF_OWN_SHADE_ACTION = "own_shade_action"
@@ -600,6 +600,8 @@ RULE_LABEL_TEXTS = {
     "lift_tilt": "lift {lift} %, tilt {tilt} %",
     "lift_open_limit": "lift follows the open limit",
     "tilt_block_sun": "tilt blocks the sun",
+    "at_top": "At the top",
+    "after": "After {row}",
 }
 
 LabelTexts = Mapping[str, str]
@@ -658,6 +660,25 @@ def _own_action_text(action: Mapping[str, Any] | None, texts: LabelTexts) -> str
             text("awnings").format(action=option("awning_action", awning_action))
         )
     return text("own_action").format(action="; ".join(parts)) if parts else ""
+
+
+def _place_options(
+    rules: list[dict[str, Any]], texts: LabelTexts | None = None
+) -> list[tuple[str, str]]:
+    """Where a row can go: at the top, or after one of the rows."""
+    texts = texts or {}
+    prefix = f"component.{DOMAIN}.selector.rule_label.options"
+    top = texts.get(f"{prefix}.at_top", RULE_LABEL_TEXTS["at_top"])
+    after = texts.get(f"{prefix}.after", RULE_LABEL_TEXTS["after"])
+    return [(TOP, top)] + [
+        (r[RULE_ID], after.format(row=_rule_label(i, r, texts)))
+        for i, r in enumerate(rules)
+    ]
+
+
+def _place(value: str | None) -> str:
+    """A place list's choice as a rule id ("": the top)."""
+    return "" if value in (None, TOP) else value
 
 
 def _rule_label(
@@ -848,6 +869,8 @@ def _own_version(rule: Mapping[str, Any]) -> dict[str, Any]:
 # Going back: a choice in pick dialogs, a checkbox in forms (HA's dialogs
 # have no back button)
 BACK = "__back__"
+# "At the top" in place lists: the frontend can't select an empty value
+TOP = "__top__"
 CONF_GO_BACK = "go_back"
 GO_BACK_FIELD = {vol.Required(CONF_GO_BACK, default=False): BOOL}
 
@@ -867,24 +890,55 @@ async def _with_back(
 
 
 def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
+    """The controller's settings, one section per topic."""
+    sections: dict[str, dict[vol.Marker, Any]] = {
+        "season_section": {
             _opt(CONF_SEASON_SENSOR, values): SEASON_INPUT,
             _req(CONF_SEASON_THRESHOLD, values, 16.0): _number(-30, 50, 0.5, "°C"),
             _req(CONF_SEASON_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
+        },
+        "hot_section": {
             _opt(CONF_HOT_SENSOR, values): SEASON_INPUT,
             _req(CONF_HOT_THRESHOLD, values, 20.0): _number(-30, 60, 0.5, "°C"),
             _req(CONF_HOT_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
+        },
+        "wind_section": {
             _opt(CONF_WIND_SENSORS, values): BINARIES,
             _req(CONF_WIND_HOLD, values, 10): MINUTES,
+        },
+        "rain_section": {
             _opt(CONF_RAIN_SENSORS, values): BINARIES,
             _req(CONF_RAIN_HOLD, values, 30): MINUTES,
+        },
+        "occupancy_section": {
             _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
+        },
+        "delay_section": {
             _req(CONF_SHADE_DELAY, values, 0): MINUTES,
             _req(CONF_OPEN_DELAY, values, 15): MINUTES,
+        },
+        "command_section": {
             _req(CONF_COMMAND_GAP, values, 2.0): _number(0, 10, 0.1, "s"),
+        },
+    }
+    return vol.Schema(
+        {
+            vol.Required(name): section(vol.Schema(fields))
+            for name, fields in sections.items()
         }
     )
+
+
+def _flat(user_input: Mapping[str, Any], keep: str = "") -> dict[str, Any]:
+    """A form's input with its sections' fields at the top level (but the
+    section keep)."""
+    flat: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if isinstance(value, dict) and key != keep:
+            flat.update(value)
+        else:
+            flat[key] = value
+    return flat
 
 
 def _shade_action_fields(
@@ -1132,17 +1186,22 @@ def _rule_schema(
     fields: dict[vol.Marker, Any] = {
         **GO_BACK_FIELD,
         _opt(RULE_NAME, values): TEXT,
-        _opt(RULE_BLIND_CONDITIONS, values): _select(
-            BLIND_CONDITIONS, "blind_condition", multiple=True
+        vol.Required("when_section"): section(
+            vol.Schema(
+                {
+                    _opt(RULE_BLIND_CONDITIONS, values): _select(
+                        BLIND_CONDITIONS, "blind_condition", multiple=True
+                    ),
+                    _opt(RULE_MODES, values): _select(MODES, "mode", multiple=True),
+                    _opt(RULE_CONDITIONS, values): CONDITIONS,
+                }
+            )
         ),
-        _opt(RULE_MODES, values): _select(MODES, "mode", multiple=True),
-        _opt(RULE_CONDITIONS, values): CONDITIONS,
-        _dflt(RULE_TARGET, values, "hold"): _select(RULE_TARGETS, "target"),
-        _dflt(RULE_BLIND_DELAYS, values, False): BOOL,
-        _opt(RULE_WAIT, values): MINUTES,
-        _opt(RULE_WAIT_WHILE, values): CONDITIONS,
-        _opt(RULE_KEEP, values): MINUTES,
-        _opt(RULE_KEEP_WHILE, values): CONDITIONS,
+        vol.Required("then_section"): section(
+            vol.Schema(
+                {_dflt(RULE_TARGET, values, "hold"): _select(RULE_TARGETS, "target")}
+            )
+        ),
     }
     action = dict(values.get("shade_action") or {})
     fields[vol.Optional("shade_action_section")] = section(
@@ -1154,14 +1213,26 @@ def _rule_schema(
         ),
         {"collapsed": not action},
     )
+    timing = (RULE_BLIND_DELAYS, RULE_WAIT, RULE_WAIT_WHILE, RULE_KEEP, RULE_KEEP_WHILE)
+    fields[vol.Required("timing_section")] = section(
+        vol.Schema(
+            {
+                _dflt(RULE_BLIND_DELAYS, values, False): BOOL,
+                _opt(RULE_WAIT, values): MINUTES,
+                _opt(RULE_WAIT_WHILE, values): CONDITIONS,
+                _opt(RULE_KEEP, values): MINUTES,
+                _opt(RULE_KEEP_WHILE, values): CONDITIONS,
+            }
+        ),
+        {"collapsed": not any(values.get(key) for key in timing)},
+    )
     if new if place is None else place:
-        options = [("", "At the top")] + [
-            (r[RULE_ID], f"After {_rule_label(i, r, texts)}")
-            for i, r in enumerate(rules)
-        ]
+        options = _place_options(rules, texts)
         index = insert_index(rules, values.get(RULE_AFTER))
-        default = rules[index - 1][RULE_ID] if index > 0 else ""
-        fields[vol.Optional(RULE_AFTER, default=default)] = _labelled(options)
+        default = rules[index - 1][RULE_ID] if index > 0 else TOP
+        fields[vol.Required("place_section")] = section(
+            vol.Schema({vol.Optional(RULE_AFTER, default=default): _labelled(options)})
+        )
     return vol.Schema(fields)
 
 
@@ -1228,6 +1299,7 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """The shading season, wind sensors, and which covers to add."""
         if user_input is not None:
+            user_input = _flat(user_input)
             self._covers = list(user_input.pop(CONF_COVERS, []) or [])
             self._options = {
                 k: v for k, v in user_input.items() if v not in (None, "", [])
@@ -1240,13 +1312,27 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Optional(CONF_COVERS): COVERS,
-                    vol.Optional(CONF_SEASON_SENSOR): SEASON_INPUT,
-                    vol.Optional(CONF_SEASON_THRESHOLD, default=16.0): _number(
-                        -30, 50, 0.5, "°C"
+                    vol.Required("season_section"): section(
+                        vol.Schema(
+                            {
+                                vol.Optional(CONF_SEASON_SENSOR): SEASON_INPUT,
+                                vol.Optional(
+                                    CONF_SEASON_THRESHOLD, default=16.0
+                                ): _number(-30, 50, 0.5, "°C"),
+                            }
+                        )
                     ),
-                    vol.Optional(CONF_WIND_SENSORS): BINARIES,
-                    vol.Optional(CONF_RAIN_SENSORS): BINARIES,
-                    vol.Optional(CONF_OCCUPANCY_SENSORS): BINARIES,
+                    vol.Required("protection_section"): section(
+                        vol.Schema(
+                            {
+                                vol.Optional(CONF_WIND_SENSORS): BINARIES,
+                                vol.Optional(CONF_RAIN_SENSORS): BINARIES,
+                            }
+                        )
+                    ),
+                    vol.Required("occupancy_section"): section(
+                        vol.Schema({vol.Optional(CONF_OCCUPANCY_SENSORS): BINARIES})
+                    ),
                 }
             ),
         )
@@ -1577,7 +1663,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             ):
                 self.options.pop(key, None)
             self.options.update(
-                {k: v for k, v in user_input.items() if v not in (None, "")}
+                {k: v for k, v in _flat(user_input).items() if v not in (None, "")}
             )
             return await self.async_step_init()
         values = controller_options(self.options)
@@ -1748,6 +1834,9 @@ class ShadeControlOptionsFlow(OptionsFlow):
         if user_input is not None and user_input.get(CONF_GO_BACK):
             return await self.async_step_rules()
         if user_input is not None:
+            user_input = _flat(user_input, keep="shade_action_section")
+            if user_input.get(RULE_AFTER) == TOP:
+                user_input[RULE_AFTER] = ""
             try:
                 rule = await _rule_from_input(self.hass, user_input, self._draft)
             except vol.Invalid as err:
@@ -1781,12 +1870,13 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_rule_move(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Move a row up or down."""
+        """Move a row to another place in the list."""
         if user_input is not None and user_input[CONF_RULE] == BACK:
             return await self.async_step_rules()
         if user_input is not None:
-            step = -1 if user_input[CONF_DIRECTION] == "up" else 1
-            self.options[CONF_RULES] = move(self.rules, user_input[CONF_RULE], step)
+            self.options[CONF_RULES] = move_to(
+                self.rules, user_input[CONF_RULE], _place(user_input.get(CONF_TO))
+            )
             return await self.async_step_rules()
         return self.async_show_form(
             step_id="rule_move",
@@ -1795,8 +1885,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
                     vol.Required(CONF_RULE): await _with_back(
                         self.hass, await self._rule_options()
                     ),
-                    vol.Required(CONF_DIRECTION, default="up"): _select(
-                        ["up", "down"], "direction"
+                    vol.Required(CONF_TO): _labelled(
+                        _place_options(self.rules, await _label_texts(self.hass))
                     ),
                 }
             ),
@@ -2089,6 +2179,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         error = ""
         if user_input is not None:
+            user_input = _flat(user_input)
             taken = _covers_taken(entry)
             if subentry is not None:
                 taken -= {subentry.data.get(CONF_COVER)}
@@ -2135,18 +2226,44 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 _req(CONF_KIND, values, KIND_BLIND): _select(
                     [KIND_BLIND, KIND_AWNING], "kind"
                 ),
-                _opt(CONF_SUN_SENSOR, values): BINARY,
-                _opt(CONF_SHADE_DELAY, own): MINUTES,
-                _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
-                _opt(CONF_OPEN_DELAY, own): MINUTES,
-                _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
-                _req(CONF_IGNORE_SEASON, values, False): BOOL,
-                _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
-                _req(
-                    CONF_RAIN_PROTECT, values, values.get(CONF_KIND) == KIND_AWNING
-                ): BOOL,
-                _opt(CONF_WINDOW_SENSORS, values): BINARIES,
-                _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
+                vol.Required("sun_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_SUN_SENSOR, values): BINARY,
+                            _req(CONF_IGNORE_SEASON, values, False): BOOL,
+                        }
+                    )
+                ),
+                vol.Required("delay_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_SHADE_DELAY, own): MINUTES,
+                            _opt(CONF_SHADE_DELAY_ENABLE, values): BINARY,
+                            _opt(CONF_OPEN_DELAY, own): MINUTES,
+                            _opt(CONF_OPEN_DELAY_ENABLE, values): BINARY,
+                        }
+                    )
+                ),
+                vol.Required("protection_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_EXTRA_WIND_SENSORS, values): BINARIES,
+                            _req(
+                                CONF_RAIN_PROTECT,
+                                values,
+                                values.get(CONF_KIND) == KIND_AWNING,
+                            ): BOOL,
+                        }
+                    )
+                ),
+                vol.Required("room_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_WINDOW_SENSORS, values): BINARIES,
+                            _opt(CONF_OCCUPANCY_SENSORS, values): BINARIES,
+                        }
+                    )
+                ),
             }
         )
         return self.async_show_form(
@@ -2447,6 +2564,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         extra = new or self._rule_id in self._extra_ids
         others = [r for r in self._rules if r[RULE_ID] != self._rule_id]
         if user_input is not None:
+            user_input = _flat(user_input, keep="shade_action_section")
+            if user_input.get(RULE_AFTER) == TOP:
+                user_input[RULE_AFTER] = ""
             try:
                 rule = await _rule_from_input(self.hass, user_input, self._draft)
             except vol.Invalid as err:

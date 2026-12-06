@@ -9,7 +9,7 @@ from custom_components.shade_control.rules import (
     complete,
     default_rules,
     insert_index,
-    move,
+    move_to,
     recipe_row,
     upgrade_rule,
 )
@@ -101,7 +101,8 @@ def test_blind_differences_survive_reordering() -> None:
     assert sun["name"] == "Sonne"
     assert sun["target"] == "open"  # every field of every row can change
     assert sun["blind_delays"] is False
-    reordered = move(move(controller, "heat", -1), "heat", -1)
+    before = ids(controller)
+    reordered = move_to(controller, "heat", before[before.index("heat") - 3])
     rules = blind_rules(reordered, blind)
     # An unanchored extra row stays just above the heat row
     assert ids(rules) == [
@@ -128,12 +129,16 @@ def test_user_row_changes() -> None:
     assert (row["target"], row["wait"]) == ("hold", 5)
 
 
-def test_move() -> None:
+def test_move_to() -> None:
     rules = default_rules()
-    assert ids(move(rules, "wind", -1)) == DEFAULT
-    assert ids(move(rules, "default", 1)) == DEFAULT
-    assert ids(move(rules, "sun", -1))[6:8] == ["sun", "heat"]
-    assert move(rules, "missing", 1) == rules
+    assert ids(move_to(rules, "wind", "")) == DEFAULT
+    assert ids(move_to(rules, "wind", "wind")) == DEFAULT
+    assert ids(move_to(rules, "default", "sun")) == DEFAULT
+    assert ids(move_to(rules, "sun", "")) == ["sun", *DEFAULT[:7], "default"]
+    assert ids(move_to(rules, "wind", "default")) == [*DEFAULT[1:], "wind"]
+    assert ids(move_to(rules, "sun", "mode_set"))[6:8] == ["sun", "heat"]
+    assert move_to(rules, "missing", "") == rules
+    assert move_to(rules, "sun", "missing") == rules
 
 
 def test_recipes() -> None:

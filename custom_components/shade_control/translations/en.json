@@ -4,20 +4,41 @@
       "user": {
         "title": "Set up shade control",
         "data": {
-          "covers": "Covers to add",
-          "season_sensor": "Shading season sensor",
-          "season_threshold": "Threshold",
-          "wind_sensors": "Wind protection sensors",
-          "rain_sensors": "Rain protection sensors",
-          "occupancy_sensors": "Occupancy sensors"
+          "covers": "Covers to add"
         },
-        "data_description": {
-          "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
-          "wind_sensors": "Any binary sensors that should retract everything. Acts even with the master switch off. Rain has its own sensors.",
-          "rain_sensors": "Any binary sensors, on while it rains. Retracts awnings and the blinds set to protect from rain (fabric screens), and keeps them up for the hold time after the rain. Acts even with the master switch off.",
-          "occupancy_sensors": "Binary sensors, on while someone is home; any on = occupied. For rows with \"Occupied\" or \"Not occupied\". A blind can have its own instead (e.g. its room's). Unknown counts as occupied. Empty: always occupied."
-        },
-        "description": "House-wide settings, and optionally the first blinds. Everything can be changed later in the options."
+        "description": "House-wide settings, and optionally the first blinds. Everything can be changed later in the options.",
+        "sections": {
+          "season_section": {
+            "name": "Shading season",
+            "data": {
+              "season_sensor": "Shading season sensor",
+              "season_threshold": "Threshold"
+            },
+            "data_description": {
+              "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season."
+            }
+          },
+          "protection_section": {
+            "name": "Wind and rain",
+            "data": {
+              "wind_sensors": "Wind sensors",
+              "rain_sensors": "Rain sensors"
+            },
+            "data_description": {
+              "wind_sensors": "Any binary sensors that should retract everything. Acts even with the master switch off. Rain has its own sensors.",
+              "rain_sensors": "Any binary sensors, on while it rains. Retracts awnings and the blinds set to protect from rain (fabric screens), and keeps them up for the hold time after the rain. Acts even with the master switch off."
+            }
+          },
+          "occupancy_section": {
+            "name": "Presence",
+            "data": {
+              "occupancy_sensors": "Occupancy sensors"
+            },
+            "data_description": {
+              "occupancy_sensors": "Binary sensors, on while someone is home; any on = occupied. For rows with \"Occupied\" or \"Not occupied\". A blind can have its own instead (e.g. its room's). Unknown counts as occupied. Empty: always occupied."
+            }
+          }
+        }
       },
       "confirm_blinds": {
         "title": "Blinds to add",
@@ -47,32 +68,81 @@
       },
       "settings": {
         "title": "Settings",
-        "data": {
-          "season_sensor": "Shading season sensor",
-          "season_threshold": "Threshold",
-          "season_hysteresis": "Hysteresis",
-          "hot_sensor": "Hot season sensor",
-          "hot_threshold": "Hot threshold",
-          "hot_hysteresis": "Hot hysteresis",
-          "wind_sensors": "Wind protection sensors",
-          "wind_hold": "Hold time after wind",
-          "rain_sensors": "Rain protection sensors",
-          "rain_hold": "Hold time after rain",
-          "occupancy_sensors": "Occupancy sensors",
-          "shade_delay": "Shade delay",
-          "open_delay": "Open delay",
-          "command_gap": "Pause between commands"
-        },
-        "data_description": {
-          "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
-          "season_hysteresis": "Season ends below threshold − hysteresis, starts again from the threshold.",
-          "hot_sensor": "For rows in heat, such as the default Heat row (blinds fully closed where the sun shines in). A temperature with threshold and hysteresis, or any binary sensor used as is (on = hot season). Empty: the shading season sensor if it's a temperature, else never hot season.",
-          "hot_hysteresis": "Hot season ends below threshold − hysteresis, starts again from the threshold. Until the first reading it isn't hot season.",
-          "wind_sensors": "Any binary sensors that should retract everything. Acts even with the master switch off. Rain has its own sensors.",
-          "rain_sensors": "Any binary sensors, on while it rains. Retracts awnings and the blinds set to protect from rain (fabric screens), and keeps them up for the hold time after the rain. Acts even with the master switch off.",
-          "rain_hold": "Wet fabric needs time to dry.",
-          "occupancy_sensors": "Binary sensors, on while someone is home; any on = occupied. For rows with \"Occupied\" or \"Not occupied\". A blind can have its own instead (e.g. its room's). Unknown counts as occupied. Empty: always occupied.",
-          "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly)."
+        "sections": {
+          "season_section": {
+            "name": "Shading season",
+            "data": {
+              "season_sensor": "Shading season sensor",
+              "season_threshold": "Threshold",
+              "season_hysteresis": "Hysteresis"
+            },
+            "data_description": {
+              "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
+              "season_hysteresis": "Season ends below threshold − hysteresis, starts again from the threshold."
+            }
+          },
+          "hot_section": {
+            "name": "Hot season",
+            "data": {
+              "hot_sensor": "Hot season sensor",
+              "hot_threshold": "Threshold",
+              "hot_hysteresis": "Hysteresis"
+            },
+            "data_description": {
+              "hot_sensor": "For rows in heat, such as the default Heat row (blinds fully closed where the sun shines in). A temperature with threshold and hysteresis, or any binary sensor used as is (on = hot season). Empty: the shading season sensor if it's a temperature, else never hot season.",
+              "hot_hysteresis": "Hot season ends below threshold − hysteresis, starts again from the threshold. Until the first reading it isn't hot season."
+            }
+          },
+          "wind_section": {
+            "name": "Wind protection",
+            "data": {
+              "wind_sensors": "Wind sensors",
+              "wind_hold": "Hold time after wind"
+            },
+            "data_description": {
+              "wind_sensors": "Any binary sensors that should retract everything. Acts even with the master switch off. Rain has its own sensors."
+            }
+          },
+          "rain_section": {
+            "name": "Rain protection",
+            "data": {
+              "rain_sensors": "Rain sensors",
+              "rain_hold": "Hold time after rain"
+            },
+            "data_description": {
+              "rain_sensors": "Any binary sensors, on while it rains. Retracts awnings and the blinds set to protect from rain (fabric screens), and keeps them up for the hold time after the rain. Acts even with the master switch off.",
+              "rain_hold": "Wet fabric needs time to dry."
+            }
+          },
+          "occupancy_section": {
+            "name": "Presence",
+            "data": {
+              "occupancy_sensors": "Occupancy sensors"
+            },
+            "data_description": {
+              "occupancy_sensors": "Binary sensors, on while someone is home; any on = occupied. For rows with \"Occupied\" or \"Not occupied\". A blind can have its own instead (e.g. its room's). Unknown counts as occupied. Empty: always occupied."
+            }
+          },
+          "delay_section": {
+            "name": "Delays (default for every blind)",
+            "data": {
+              "shade_delay": "Shade delay",
+              "open_delay": "Open delay"
+            },
+            "data_description": {
+              "shade_delay": "How long the sun sensor must be on before a blind shades. Each blind can have its own.",
+              "open_delay": "How long the sun sensor must be off before a blind opens again. Each blind can have its own."
+            }
+          },
+          "command_section": {
+            "name": "Commands",
+            "data": {
+              "command_gap": "Pause between commands"
+            },
+            "data_description": {
+              "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly)."
+            }
+          }
         }
       },
       "shade_action": {
@@ -150,23 +220,10 @@
         "title": "Row",
         "data": {
           "go_back": "Go back without changes",
-          "name": "Name",
-          "blind_conditions": "Blind conditions",
-          "modes": "Mode is one of",
-          "conditions": "Conditions",
-          "target": "Target",
-          "blind_delays": "Wait and keep: the blind's shade and open delay",
-          "wait": "Wait before (minutes)",
-          "wait_while": "Wait only while",
-          "keep": "Keep after (minutes)",
-          "keep_while": "Keep only while",
-          "after": "Insert"
+          "name": "Name"
         },
         "data_description": {
-          "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
-          "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
-          "modes": "The blind's mode is one of these. Empty: any mode.",
-          "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+          "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept."
         },
         "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
@@ -187,6 +244,43 @@
               "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
               "lift_mode": "Follow open limit needs the blind's open-limit sensor."
             }
+          },
+          "when_section": {
+            "name": "When the row applies (all of these)",
+            "data": {
+              "blind_conditions": "Blind conditions",
+              "modes": "Mode is one of",
+              "conditions": "Conditions"
+            },
+            "data_description": {
+              "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+              "modes": "The blind's mode is one of these. Empty: any mode."
+            }
+          },
+          "then_section": {
+            "name": "Then",
+            "data": {
+              "target": "Target"
+            }
+          },
+          "timing_section": {
+            "name": "Wait and keep",
+            "data": {
+              "blind_delays": "Use the blind's delays",
+              "wait": "Wait before (minutes)",
+              "wait_while": "Wait only while",
+              "keep": "Keep after (minutes)",
+              "keep_while": "Keep only while"
+            },
+            "data_description": {
+              "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+            }
+          },
+          "place_section": {
+            "name": "Place in the list",
+            "data": {
+              "after": "Insert"
+            }
           }
         }
       },
@@ -194,9 +288,12 @@
         "title": "Move a row",
         "data": {
           "rule": "Row",
-          "direction": "Direction"
+          "to": "Move to"
         },
-        "description": "{rules}\n\n{preview}"
+        "description": "{rules}\n\n{preview}",
+        "data_description": {
+          "to": "The row goes just after the row picked here, or to the top."
+        }
       },
       "rule_delete": {
         "title": "Delete a row",
@@ -321,88 +418,172 @@
           "title": "Blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind",
-            "sun_sensor": "Sun sensor",
-            "shade_delay": "Shade delay",
-            "shade_delay_enable": "Shade delay only while …",
-            "open_delay": "Open delay",
-            "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season",
-            "extra_wind_sensors": "Extra wind sensors",
-            "rain_protect": "Protect from rain",
-            "window_sensors": "Window sensors",
-            "occupancy_sensors": "Occupancy sensors"
+            "kind": "Kind"
           },
-          "data_description": {
-            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
-            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
-            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season.",
-            "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain.",
-            "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-            "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
-          },
-          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sun",
+              "data": {
+                "sun_sensor": "Sun sensor",
+                "ignore_season": "Ignore shading season"
+              },
+              "data_description": {
+                "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+                "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
+              }
+            },
+            "delay_section": {
+              "name": "Delays",
+              "data": {
+                "shade_delay": "Shade delay",
+                "shade_delay_enable": "Shade delay only while …",
+                "open_delay": "Open delay",
+                "open_delay_enable": "Open delay only while …"
+              },
+              "data_description": {
+                "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+                "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+                "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+                "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+              }
+            },
+            "protection_section": {
+              "name": "Wind and rain",
+              "data": {
+                "extra_wind_sensors": "Extra wind sensors",
+                "rain_protect": "Protect from rain"
+              },
+              "data_description": {
+                "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain."
+              }
+            },
+            "room_section": {
+              "name": "Window and presence",
+              "data": {
+                "window_sensors": "Window sensors",
+                "occupancy_sensors": "Occupancy sensors"
+              },
+              "data_description": {
+                "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+              }
+            }
+          }
         },
         "reconfigure": {
           "title": "Edit blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind",
-            "sun_sensor": "Sun sensor",
-            "shade_delay": "Shade delay",
-            "shade_delay_enable": "Shade delay only while …",
-            "open_delay": "Open delay",
-            "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season",
-            "extra_wind_sensors": "Extra wind sensors",
-            "rain_protect": "Protect from rain",
-            "window_sensors": "Window sensors",
-            "occupancy_sensors": "Occupancy sensors"
+            "kind": "Kind"
           },
-          "data_description": {
-            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
-            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
-            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season.",
-            "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain.",
-            "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-            "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
-          },
-          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sun",
+              "data": {
+                "sun_sensor": "Sun sensor",
+                "ignore_season": "Ignore shading season"
+              },
+              "data_description": {
+                "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+                "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
+              }
+            },
+            "delay_section": {
+              "name": "Delays",
+              "data": {
+                "shade_delay": "Shade delay",
+                "shade_delay_enable": "Shade delay only while …",
+                "open_delay": "Open delay",
+                "open_delay_enable": "Open delay only while …"
+              },
+              "data_description": {
+                "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+                "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+                "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+                "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+              }
+            },
+            "protection_section": {
+              "name": "Wind and rain",
+              "data": {
+                "extra_wind_sensors": "Extra wind sensors",
+                "rain_protect": "Protect from rain"
+              },
+              "data_description": {
+                "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain."
+              }
+            },
+            "room_section": {
+              "name": "Window and presence",
+              "data": {
+                "window_sensors": "Window sensors",
+                "occupancy_sensors": "Occupancy sensors"
+              },
+              "data_description": {
+                "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+              }
+            }
+          }
         },
         "basics": {
           "title": "Blind",
           "data": {
             "cover": "Cover",
-            "kind": "Kind",
-            "sun_sensor": "Sun sensor",
-            "shade_delay": "Shade delay",
-            "shade_delay_enable": "Shade delay only while …",
-            "open_delay": "Open delay",
-            "open_delay_enable": "Open delay only while …",
-            "ignore_season": "Ignore shading season",
-            "extra_wind_sensors": "Extra wind sensors",
-            "rain_protect": "Protect from rain",
-            "window_sensors": "Window sensors",
-            "occupancy_sensors": "Occupancy sensors"
+            "kind": "Kind"
           },
-          "data_description": {
-            "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
-            "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
-            "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
-            "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
-            "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season.",
-            "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain.",
-            "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
-            "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
-          },
-          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
+          "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
+          "sections": {
+            "sun_section": {
+              "name": "Sun",
+              "data": {
+                "sun_sensor": "Sun sensor",
+                "ignore_season": "Ignore shading season"
+              },
+              "data_description": {
+                "sun_sensor": "On while the sun shines on the window (e.g. sun_exposure's Sunshine). Unknown: the blind holds.",
+                "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
+              }
+            },
+            "delay_section": {
+              "name": "Delays",
+              "data": {
+                "shade_delay": "Shade delay",
+                "shade_delay_enable": "Shade delay only while …",
+                "open_delay": "Open delay",
+                "open_delay_enable": "Open delay only while …"
+              },
+              "data_description": {
+                "shade_delay": "How long the sun sensor must be on before the blind shades. Empty: the controller's, now {shade_delay_default} min.",
+                "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
+                "open_delay": "How long the sun sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
+                "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always."
+              }
+            },
+            "protection_section": {
+              "name": "Wind and rain",
+              "data": {
+                "extra_wind_sensors": "Extra wind sensors",
+                "rain_protect": "Protect from rain"
+              },
+              "data_description": {
+                "rain_protect": "Retract in rain (rain protection on the controller). On by default for awnings; turn it on for fabric screens. Slatted blinds can stay down in rain."
+              }
+            },
+            "room_section": {
+              "name": "Window and presence",
+              "data": {
+                "window_sensors": "Window sensors",
+                "occupancy_sensors": "Occupancy sensors"
+              },
+              "data_description": {
+                "window_sensors": "Binary sensors of the window or door behind the blind (e.g. a door and a window); any on = open. For rows with \"Window open\" or \"Window closed\". Unknown: rows that need the window hold. Empty: the window counts as closed.",
+                "occupancy_sensors": "Binary sensors, on while someone is in the room; any on = occupied. For this blind they replace the controller's occupancy sensors. Unknown counts as occupied. Use occupancy or presence sensors with their own timeout (motion sensors go off seconds after the last movement), or keep the row a while. Empty: the controller's."
+              }
+            }
+          }
         },
         "shade": {
           "title": "Shade action and manual override",
@@ -512,23 +693,10 @@
           "title": "Row",
           "data": {
             "go_back": "Go back without changes",
-            "name": "Name",
-            "blind_conditions": "Blind conditions",
-            "modes": "Mode is one of",
-            "conditions": "Conditions",
-            "target": "Target",
-            "blind_delays": "Wait and keep: the blind's shade and open delay",
-            "wait": "Wait before (minutes)",
-            "wait_while": "Wait only while",
-            "keep": "Keep after (minutes)",
-            "keep_while": "Keep only while",
-            "after": "Insert"
+            "name": "Name"
           },
           "data_description": {
-            "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
-            "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
-            "modes": "The blind's mode is one of these. Empty: any mode.",
-            "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+            "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept."
           },
           "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
           "sections": {
@@ -548,6 +716,43 @@
                 "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
                 "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
                 "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+              }
+            },
+            "when_section": {
+              "name": "When the row applies (all of these)",
+              "data": {
+                "blind_conditions": "Blind conditions",
+                "modes": "Mode is one of",
+                "conditions": "Conditions"
+              },
+              "data_description": {
+                "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+                "modes": "The blind's mode is one of these. Empty: any mode."
+              }
+            },
+            "then_section": {
+              "name": "Then",
+              "data": {
+                "target": "Target"
+              }
+            },
+            "timing_section": {
+              "name": "Wait and keep",
+              "data": {
+                "blind_delays": "Use the blind's delays",
+                "wait": "Wait before (minutes)",
+                "wait_while": "Wait only while",
+                "keep": "Keep after (minutes)",
+                "keep_while": "Keep only while"
+              },
+              "data_description": {
+                "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+              }
+            },
+            "place_section": {
+              "name": "Place in the list",
+              "data": {
+                "after": "Insert"
               }
             }
           }
@@ -769,12 +974,6 @@
         "__back__": "← Back"
       }
     },
-    "direction": {
-      "options": {
-        "up": "Up",
-        "down": "Down"
-      }
-    },
     "kind": {
       "options": {
         "blind": "Blind",
@@ -822,7 +1021,9 @@
         "position": "position {position} %",
         "lift_tilt": "lift {lift} %, tilt {tilt} %",
         "lift_open_limit": "lift follows the open limit",
-        "tilt_block_sun": "tilt blocks the sun"
+        "tilt_block_sun": "tilt blocks the sun",
+        "at_top": "At the top",
+        "after": "After {row}"
       }
     },
     "stale_rules": {

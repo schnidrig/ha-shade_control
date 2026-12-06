@@ -272,15 +272,18 @@ def blind_rules(
     return rules
 
 
-def move(rules: list[dict[str, Any]], rule_id: str, step: int) -> list[dict[str, Any]]:
-    """The list with one row moved up (-1) or down (+1)."""
+def move_to(
+    rules: list[dict[str, Any]], rule_id: str, after: str
+) -> list[dict[str, Any]]:
+    """The list with one row moved to just after another ("": the top).
+    After itself or a missing row: unchanged."""
     ids = [r[RULE_ID] for r in rules]
-    if rule_id not in ids:
+    if rule_id not in ids or after == rule_id or (after and after not in ids):
         return rules
-    i = ids.index(rule_id)
-    j = min(max(i + step, 0), len(rules) - 1)
     result = list(rules)
-    result.insert(j, result.pop(i))
+    row = result.pop(ids.index(rule_id))
+    index = 0 if not after else [r[RULE_ID] for r in result].index(after) + 1
+    result.insert(index, row)
     return result
 
 
