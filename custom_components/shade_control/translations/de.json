@@ -133,7 +133,7 @@
         "title": "Zeile",
         "data": {
           "name": "Name",
-          "shortcuts": "Eingebaute Bedingungen",
+          "blind_conditions": "Store-Bedingungen",
           "conditions": "Bedingungen",
           "target": "Ziel",
           "wait": "Warten vorher (Minuten)",
@@ -143,9 +143,9 @@
           "after": "Einfügen"
         },
         "data_description": {
-          "shortcuts": "UND-verknüpft mit den Bedingungen unten."
+          "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten."
         },
-        "description": "Wenn (eingebaute Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\n{preview}\n\n{error}",
+        "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel. Eingebaute Zeilen: nur der Name lässt sich ändern.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Eigene Beschattungsaktion",
@@ -187,7 +187,7 @@
         "data": {
           "rules_yaml": "Regelliste"
         },
-        "description": "Jede Zeile: id, name, shortcuts, conditions, target, wait, wait_while, keep, keep_while. Eingebaute Zeilen behalten ihre Bedingung.\n\n{error}"
+        "description": "Jede Zeile: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while. Eingebaute Zeilen behalten ihre Bedingung.\n\n{error}"
       },
       "add_blinds": {
         "title": "Storen hinzufügen",
@@ -498,7 +498,7 @@
         "time": "Pause bis zu einer Uhrzeit"
       }
     },
-    "shortcut": {
+    "blind_condition": {
       "options": {
         "shade": "Beschattungssensor ein",
         "not_shade": "Beschattungssensor aus",

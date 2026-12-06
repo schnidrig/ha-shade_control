@@ -55,6 +55,7 @@ from .const import (
     ACTION_TILT,
     AWNING_ACTIONS,
     BLIND_ACTIONS,
+    BLIND_CONDITIONS,
     CONF_AWNING_ACTION,
     CONF_AWNING_POSITION,
     CONF_COMMAND_GAP,
@@ -108,17 +109,16 @@ from .const import (
     LIFT_FIXED,
     LIFT_OPEN_LIMIT,
     RULE_AFTER,
+    RULE_BLIND_CONDITIONS,
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
     RULE_NAME,
-    RULE_SHORTCUTS,
     RULE_TARGET,
     RULE_WAIT,
     RULE_WAIT_WHILE,
     RULE_WIND,
-    SHORTCUTS,
     SUBENTRY_BLIND,
     TARGETS,
     TILT_BLOCK_SUN,
@@ -806,7 +806,9 @@ def _rule_schema(
         return vol.Schema({_req(RULE_NAME, values, ""): TEXT})
     fields: dict[vol.Marker, Any] = {
         _req(RULE_NAME, values, ""): TEXT,
-        _opt(RULE_SHORTCUTS, values): _select(SHORTCUTS, "shortcut", multiple=True),
+        _opt(RULE_BLIND_CONDITIONS, values): _select(
+            BLIND_CONDITIONS, "blind_condition", multiple=True
+        ),
         _opt(RULE_CONDITIONS, values): CONDITIONS,
         _req(RULE_TARGET, values, "hold"): _select(TARGETS, "target"),
         _opt(RULE_WAIT, values): MINUTES,
@@ -841,7 +843,7 @@ async def _rule_from_input(
     rule: dict[str, Any] = {
         RULE_ID: base.get(RULE_ID) or new_rule_id(),
         RULE_NAME: user_input.get(RULE_NAME, ""),
-        RULE_SHORTCUTS: list(user_input.get(RULE_SHORTCUTS) or []),
+        RULE_BLIND_CONDITIONS: list(user_input.get(RULE_BLIND_CONDITIONS) or []),
         RULE_CONDITIONS: await _validate_conditions(
             hass, user_input.get(RULE_CONDITIONS)
         ),
@@ -1148,7 +1150,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_rule_form(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Edit one row: when (shortcuts and conditions) → target, timing."""
+        """Edit one row: when (blind conditions and conditions) → target, timing."""
         errors: dict[str, str] = {}
         error = ""
         is_builtin = builtin(self._draft) is not None

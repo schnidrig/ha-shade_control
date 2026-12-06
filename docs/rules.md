@@ -11,13 +11,14 @@ stores only its differences (see [Per-blind differences](#per-blind-differences)
 
 ## Conditions
 
-A row's condition is its **built-in conditions** and its **conditions**,
+A row's condition is its **blind conditions** and its **conditions**,
 all ANDed:
 
-- Built-in conditions (shortcuts): *Shade sensor on / off*, *In / outside
-  shading season*, *Wind protection on*, *Override active*, *Mode is
-  manual*, *Mode is open, closed or shade*, *Master switch off*. They refer
-  to each blind's own sensors, so one controller row works for every blind.
+- Blind conditions: *Shade sensor on / off*, *In / outside shading season*,
+  *Wind protection on*, *Override active*, *Mode is manual*, *Mode is open,
+  closed or shade*, *Master switch off*. Each is checked on the blind's own
+  sensors and state (its shade sensor, its mode, its override, and so on),
+  so one controller row works for every blind.
 - Conditions: Home Assistant's own, from the automation editor: state,
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
@@ -200,7 +201,7 @@ The YAML form takes a list of rows:
   target: closed
 - id: glare
   name: Glare
-  shortcuts: [shade]
+  blind_conditions: [shade]
   conditions:
     - condition: state
       entity_id: media_player.tv
@@ -210,7 +211,7 @@ The YAML form takes a list of rows:
   shade_action: {shade_action: tilt, shade_position: 0, shade_tilt: 40}
 ```
 
-Fields: `id`, `name`, `builtin` (built-in rows only), `shortcuts` (`shade`,
+Fields: `id`, `name`, `builtin` (built-in rows only), `blind_conditions` (`shade`,
 `not_shade`, `season`, `not_season`, `wind`, `override`, `mode_manual`,
 `mode_set`, `master_off`), `conditions`, `target`, `wait`, `wait_while`,
 `keep`, `keep_while` (minutes and conditions), `shade_action`. Rows without

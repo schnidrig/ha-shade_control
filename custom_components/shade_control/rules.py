@@ -1,4 +1,4 @@
-"""The rule list: built-in rows, shortcuts, recipes, and merging the
+"""The rule list: built-in rows, blind conditions, recipes, and merging the
 controller's list with a blind's differences.
 
 A rule is a plain dict (stored in the config entry):
@@ -6,7 +6,8 @@ A rule is a plain dict (stored in the config entry):
     id          stable id; per-blind differences refer to it
     name        shown in the trace and the options flow
     builtin     the id of a built-in row (its condition is fixed)
-    shortcuts   built-in conditions (const.SHORTCUTS), ANDed
+    blind_conditions  checked on each blind's own sensors and state
+                (const.BLIND_CONDITIONS), ANDed
     conditions  Home Assistant conditions (the automation editor's), ANDed
     target      open / closed / shade / protected / hold (mode: built-in)
     shade_action optional: the row's own shade action (see schema.py)
@@ -25,11 +26,19 @@ from typing import Any
 import uuid
 
 from .const import (
+    BC_MASTER_OFF,
+    BC_MODE_MANUAL,
+    BC_MODE_SET,
+    BC_OVERRIDE,
+    BC_SEASON,
+    BC_SHADE,
+    BC_WIND,
     CONF_IGNORE_SEASON,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
     RULE_AFTER,
+    RULE_BLIND_CONDITIONS,
     RULE_BUILTIN,
     RULE_CONDITIONS,
     RULE_DEFAULT,
@@ -41,19 +50,11 @@ from .const import (
     RULE_MODE_SET,
     RULE_NAME,
     RULE_OVERRIDE,
-    RULE_SHORTCUTS,
     RULE_SUN,
     RULE_TARGET,
     RULE_WAIT,
     RULE_WAIT_WHILE,
     RULE_WIND,
-    SC_MASTER_OFF,
-    SC_MODE_MANUAL,
-    SC_MODE_SET,
-    SC_OVERRIDE,
-    SC_SEASON,
-    SC_SHADE,
-    SC_WIND,
     TARGET_CLOSED,
     TARGET_HOLD,
     TARGET_MODE,
@@ -65,7 +66,7 @@ from .const import (
 # Fields a per-blind change may set
 CHANGEABLE = (
     RULE_NAME,
-    RULE_SHORTCUTS,
+    RULE_BLIND_CONDITIONS,
     RULE_CONDITIONS,
     RULE_TARGET,
     "shade_action",
@@ -77,13 +78,13 @@ CHANGEABLE = (
 
 
 def _builtin(
-    rule_id: str, name: str, shortcuts: list[str], target: str
+    rule_id: str, name: str, blind_conditions: list[str], target: str
 ) -> dict[str, Any]:
     return {
         RULE_ID: rule_id,
         RULE_NAME: name,
         RULE_BUILTIN: rule_id,
-        RULE_SHORTCUTS: shortcuts,
+        RULE_BLIND_CONDITIONS: blind_conditions,
         RULE_CONDITIONS: [],
         RULE_TARGET: target,
     }
@@ -92,14 +93,14 @@ def _builtin(
 BUILTIN_RULES: dict[str, dict[str, Any]] = {
     r[RULE_ID]: r
     for r in (
-        _builtin(RULE_WIND, "Wind protection", [SC_WIND], TARGET_PROTECTED),
-        _builtin(RULE_MASTER, "Master switch off", [SC_MASTER_OFF], TARGET_HOLD),
-        _builtin(RULE_OVERRIDE, "Manual override", [SC_OVERRIDE], TARGET_HOLD),
-        _builtin(RULE_MODE_MANUAL, "Mode is manual", [SC_MODE_MANUAL], TARGET_HOLD),
+        _builtin(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
+        _builtin(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
+        _builtin(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
+        _builtin(RULE_MODE_MANUAL, "Mode is manual", [BC_MODE_MANUAL], TARGET_HOLD),
         _builtin(
-            RULE_MODE_SET, "Mode is open, closed or shade", [SC_MODE_SET], TARGET_MODE
+            RULE_MODE_SET, "Mode is open, closed or shade", [BC_MODE_SET], TARGET_MODE
         ),
-        _builtin(RULE_SUN, "Sun", [SC_SHADE, SC_SEASON], TARGET_SHADE),
+        _builtin(RULE_SUN, "Sun", [BC_SHADE, BC_SEASON], TARGET_SHADE),
         _builtin(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
     )
 }
@@ -161,7 +162,7 @@ def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
     row = {
         RULE_ID: rule[RULE_ID],
         RULE_NAME: rule.get(RULE_NAME) or "",
-        RULE_SHORTCUTS: list(rule.get(RULE_SHORTCUTS) or []),
+        RULE_BLIND_CONDITIONS: list(rule.get(RULE_BLIND_CONDITIONS) or []),
         RULE_CONDITIONS: list(rule.get(RULE_CONDITIONS) or []),
         RULE_TARGET: rule.get(RULE_TARGET, TARGET_HOLD),
     }
@@ -221,8 +222,8 @@ def blind_rules(
     if blind.get(CONF_IGNORE_SEASON):
         for rule in rules:
             if builtin(rule) == RULE_SUN:
-                rule[RULE_SHORTCUTS] = [
-                    s for s in rule[RULE_SHORTCUTS] if s != SC_SEASON
+                rule[RULE_BLIND_CONDITIONS] = [
+                    s for s in rule[RULE_BLIND_CONDITIONS] if s != BC_SEASON
                 ]
     for extra in blind.get(CONF_RULES_ADDED) or []:
         if not extra.get(RULE_ID) or extra[RULE_ID] in {r[RULE_ID] for r in rules}:
@@ -295,7 +296,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "hot_morning": {
         RULE_NAME: "Hot morning",
-        RULE_SHORTCUTS: [SC_SEASON],
+        RULE_BLIND_CONDITIONS: [BC_SEASON],
         RULE_CONDITIONS: [
             {"condition": "time", "after": "05:30:00", "before": "09:00:00"}
         ],
@@ -316,7 +317,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "away_hot": {
         RULE_NAME: "Away and hot",
-        RULE_SHORTCUTS: [SC_SHADE],
+        RULE_BLIND_CONDITIONS: [BC_SHADE],
         RULE_CONDITIONS: [_state(NOBODY_HOME, "on")],
         RULE_TARGET: TARGET_CLOSED,
     },
@@ -328,13 +329,13 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "glare": {
         RULE_NAME: "Glare",
-        RULE_SHORTCUTS: [SC_SHADE],
+        RULE_BLIND_CONDITIONS: [BC_SHADE],
         RULE_CONDITIONS: [_state("media_player.tv", "on")],
         RULE_TARGET: TARGET_SHADE,
     },
     "tilt_by_time": {
         RULE_NAME: "Tilt by time",
-        RULE_SHORTCUTS: [SC_SHADE],
+        RULE_BLIND_CONDITIONS: [BC_SHADE],
         RULE_CONDITIONS: [{"condition": "time", "after": "15:00:00"}],
         RULE_TARGET: TARGET_SHADE,
         "shade_action": {"shade_action": "tilt", "shade_position": 0, "shade_tilt": 40},

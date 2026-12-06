@@ -133,7 +133,7 @@
         "title": "Row",
         "data": {
           "name": "Name",
-          "shortcuts": "Built-in conditions",
+          "blind_conditions": "Blind conditions",
           "conditions": "Conditions",
           "target": "Target",
           "wait": "Wait before (minutes)",
@@ -143,9 +143,9 @@
           "after": "Insert"
         },
         "data_description": {
-          "shortcuts": "ANDed with the conditions below."
+          "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below."
         },
-        "description": "When (built-in conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\n{preview}\n\n{error}",
+        "description": "When (blind conditions and conditions) → target. Built-in rows: only the name can change.\n\n{rules}\n\n{preview}\n\n{error}",
         "sections": {
           "shade_action_section": {
             "name": "Own shade action",
@@ -187,7 +187,7 @@
         "data": {
           "rules_yaml": "Rule list"
         },
-        "description": "Each row: id, name, shortcuts, conditions, target, wait, wait_while, keep, keep_while. Built-in rows keep their condition.\n\n{error}"
+        "description": "Each row: id, name, blind_conditions, conditions, target, wait, wait_while, keep, keep_while. Built-in rows keep their condition.\n\n{error}"
       },
       "add_blinds": {
         "title": "Add blinds",
@@ -498,7 +498,7 @@
         "time": "Pause until a time of day"
       }
     },
-    "shortcut": {
+    "blind_condition": {
       "options": {
         "shade": "Shade sensor on",
         "not_shade": "Shade sensor off",

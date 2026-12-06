@@ -128,7 +128,7 @@ async def test_row_timing_and_own_shade_action(
     row = {
         "id": "glare",
         "name": "Glare",
-        "shortcuts": ["shade"],
+        "blind_conditions": ["shade"],
         "conditions": [
             {"condition": "state", "entity_id": "media_player.tv", "state": "on"}
         ],

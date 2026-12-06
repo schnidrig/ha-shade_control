@@ -11,7 +11,7 @@ Each rule moves between four states (docs/rules.md, "State machine"):
 
 The blind's target is the first rule, top to bottom, that is Active or
 Leaving. A condition result of None (unknown, only the shade-sensor
-shortcut produces it) freezes the rule: its state stays, its timer stops,
+blind condition produces it) freezes the rule: its state stays, its timer stops,
 and while it isn't Active or Leaving it blocks the rules below it (hold).
 
 Also here: the shading season (numeric sensor with hysteresis, or a binary

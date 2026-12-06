@@ -114,7 +114,7 @@ RULE_ID: Final = "id"
 RULE_NAME: Final = "name"
 RULE_BUILTIN: Final = "builtin"
 RULE_CONDITIONS: Final = "conditions"
-RULE_SHORTCUTS: Final = "shortcuts"
+RULE_BLIND_CONDITIONS: Final = "blind_conditions"
 RULE_TARGET: Final = "target"
 RULE_WAIT: Final = "wait"
 RULE_WAIT_WHILE: Final = "wait_while"
@@ -122,26 +122,27 @@ RULE_KEEP: Final = "keep"
 RULE_KEEP_WHILE: Final = "keep_while"
 RULE_AFTER: Final = "after"  # per-blind added rows: insert after this rule id
 
-# Shortcuts (built-in conditions, usable in any row)
-SC_WIND: Final = "wind"
-SC_MASTER_OFF: Final = "master_off"
-SC_OVERRIDE: Final = "override"
-SC_MODE_MANUAL: Final = "mode_manual"
-SC_MODE_SET: Final = "mode_set"
-SC_SHADE: Final = "shade"
-SC_NOT_SHADE: Final = "not_shade"
-SC_SEASON: Final = "season"
-SC_NOT_SEASON: Final = "not_season"
-SHORTCUTS: Final = [
-    SC_SHADE,
-    SC_NOT_SHADE,
-    SC_SEASON,
-    SC_NOT_SEASON,
-    SC_WIND,
-    SC_OVERRIDE,
-    SC_MODE_MANUAL,
-    SC_MODE_SET,
-    SC_MASTER_OFF,
+# Blind conditions: checked on each blind's own sensors and state, so one
+# row works for every blind
+BC_WIND: Final = "wind"
+BC_MASTER_OFF: Final = "master_off"
+BC_OVERRIDE: Final = "override"
+BC_MODE_MANUAL: Final = "mode_manual"
+BC_MODE_SET: Final = "mode_set"
+BC_SHADE: Final = "shade"
+BC_NOT_SHADE: Final = "not_shade"
+BC_SEASON: Final = "season"
+BC_NOT_SEASON: Final = "not_season"
+BLIND_CONDITIONS: Final = [
+    BC_SHADE,
+    BC_NOT_SHADE,
+    BC_SEASON,
+    BC_NOT_SEASON,
+    BC_WIND,
+    BC_OVERRIDE,
+    BC_MODE_MANUAL,
+    BC_MODE_SET,
+    BC_MASTER_OFF,
 ]
 
 # Built-in rows (their ids)

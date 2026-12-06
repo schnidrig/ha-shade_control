@@ -37,7 +37,7 @@ def test_complete_refreshes_builtins_and_keeps_wind() -> None:
             "id": "sun",
             "builtin": "sun",
             "name": "Sonne",
-            "shortcuts": [],
+            "blind_conditions": [],
             "target": "open",
         },
         {"id": "x", "name": "Mine", "conditions": [], "target": "closed"},
@@ -45,7 +45,8 @@ def test_complete_refreshes_builtins_and_keeps_wind() -> None:
     ]
     rules = complete(stored)
     assert ids(rules) == ["wind", "sun", "x"]
-    assert rules[1]["shortcuts"] == ["shade", "season"]  # fixed condition restored
+    # fixed condition restored
+    assert rules[1]["blind_conditions"] == ["shade", "season"]
     assert rules[1]["target"] == "shade"
     assert rules[1]["name"] == "Sonne"
 
@@ -86,7 +87,7 @@ def test_blind_differences_survive_reordering() -> None:
         "default",
     ]
     sun = rules[ids(rules).index("sun")]
-    assert sun["shortcuts"] == ["shade"]
+    assert sun["blind_conditions"] == ["shade"]
     assert sun["name"] == "Sonne"
     assert sun["target"] == "shade"  # a built-in's target can't change
     reordered = move(move(controller, "sun", -1), "sun", -1)
@@ -130,5 +131,5 @@ def test_recipes() -> None:
         assert row["id"] and row["name"]
         assert row["target"] in ("open", "closed", "shade", "hold")
     assert recipe_row("door_lockout")["after"] == "wind"
-    assert recipe_row("hot_morning")["shortcuts"] == ["season"]
+    assert recipe_row("hot_morning")["blind_conditions"] == ["season"]
     assert recipe_row("hot_morning")["id"] != recipe_row("hot_morning")["id"]

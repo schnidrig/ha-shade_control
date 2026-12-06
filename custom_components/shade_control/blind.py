@@ -1,7 +1,7 @@
 """One blind at runtime: its rule list, mode, override and commands.
 
-refresh() is the heart: it evaluates every rule's condition (shortcuts and
-Home Assistant conditions), steps the rule machines (engine.py), picks the
+refresh() is the heart: it evaluates every rule's condition (blind conditions
+and Home Assistant conditions), steps the rule machines (engine.py), picks the
 target, and queues a command when the target changed, or when forced (a
 mode set, a re-send, the master switch turned on, wind cleared). While a
 blind stays in shade, the sun-following variants update only the tilt or
@@ -42,6 +42,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ACTION_POSITION,
     ACTION_TILT,
+    BC_OVERRIDE,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
     CONF_KIND,
@@ -73,16 +74,15 @@ from .const import (
     MODE_AUTO,
     MODE_MANUAL,
     MODES,
+    RULE_BLIND_CONDITIONS,
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
     RULE_NAME,
-    RULE_SHORTCUTS,
     RULE_SUN,
     RULE_WAIT,
     RULE_WAIT_WHILE,
-    SC_OVERRIDE,
     TARGET_CLOSED,
     TARGET_HOLD,
     TARGET_MODE,
@@ -314,7 +314,7 @@ class Blind:
         """Wind protection for this blind (its own copy with extra sensors)."""
         return (self.wind or self.controller.wind).active
 
-    def _shortcut(self, name: str) -> bool | None:
+    def _blind_condition(self, name: str) -> bool | None:
         match name:
             case "wind":
                 return self.wind_active()
@@ -355,7 +355,9 @@ class Blind:
         if rules is None or checkers is None:
             rules, checkers = self.rules, self._checkers
         for rule, checker in zip(rules, checkers, strict=True):
-            values = [self._shortcut(s) for s in rule.get(RULE_SHORTCUTS, [])]
+            values = [
+                self._blind_condition(s) for s in rule.get(RULE_BLIND_CONDITIONS, [])
+            ]
             if checker is not None:
                 values.append(self._check(checker))
             results.append(kleene_and(values))
@@ -417,7 +419,7 @@ class Blind:
                 self.rules,
                 self.machines,
                 self.conds,
-                skip=lambda r: SC_OVERRIDE in r.get(RULE_SHORTCUTS, []),
+                skip=lambda r: BC_OVERRIDE in r.get(RULE_BLIND_CONDITIONS, []),
             )
             if self.override.due(now, self._resolve(self.without_override.target)):
                 _LOGGER.debug("%s: manual override ended", self.name)
