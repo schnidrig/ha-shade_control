@@ -1034,14 +1034,12 @@
         "evening_home": "Abend, jemand zuhause → halten",
         "morning_workday": "Morgen, Arbeitstag → geschlossen",
         "morning_weekend": "Morgen, Wochenende oder Feiertag → geschlossen",
-        "hot_morning": "Heisser Morgen → geschlossen",
+        "dark_morning": "Früh morgens dunkel: 05:30–09:00 in der Hitzesaison → geschlossen",
         "calendar": "Kalendereintrag läuft → beschatten",
         "heat_home": "Hitze, jemand zuhause → beschatten",
         "door_lockout": "Türsperre: Fenster oder Tür offen → halten",
-        "night_cooling": "Nachtauskühlung: Hitzesaison, keine Sonne, Fenster offen → offen",
-        "heat_empty": "Hitze, niemand zuhause → beschatten, ganz geschlossen",
+        "night_cooling": "Nachtauskühlung: Hitzesaison, Nacht, keine Sonne, Fenster offen → offen",
         "glare": "Blendung → beschatten",
-        "tilt_by_time": "Lamellen nach Uhrzeit → beschatten mit 40 %",
         "__back__": "← Zurück"
       }
     },
@@ -1057,14 +1055,12 @@
         "evening_home": "Abend, jemand zuhause",
         "morning_workday": "Morgen, Arbeitstag",
         "morning_weekend": "Morgen, Wochenende oder Feiertag",
-        "hot_morning": "Heisser Morgen",
+        "dark_morning": "Früh morgens dunkel",
         "calendar": "Kalendereintrag läuft",
         "heat_home": "Hitze, jemand zuhause",
         "door_lockout": "Aussperrschutz Tür",
         "night_cooling": "Nachtauskühlung",
-        "heat_empty": "Hitze, niemand zuhause",
-        "glare": "Blendung",
-        "tilt_by_time": "Lamellen nach Uhrzeit"
+        "glare": "Blendung"
       }
     },
     "recipe_example": {

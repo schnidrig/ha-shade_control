@@ -153,8 +153,15 @@ def test_recipes() -> None:
     assert "after" not in recipe_row("door_lockout", rules=[])
     assert recipe_row("door_lockout")["blind_conditions"] == ["window_open"]
     assert recipe_row("door_lockout")["conditions"] == []
-    assert recipe_row("hot_morning")["blind_conditions"] == ["hot"]
-    assert recipe_row("hot_morning")["id"] != recipe_row("hot_morning")["id"]
+    assert recipe_row("dark_morning")["blind_conditions"] == ["hot"]
+    assert recipe_row("dark_morning")["id"] != recipe_row("dark_morning")["id"]
+    # Glare goes just below the heat row and waits the blind's delays
+    assert recipe_row("glare")["after"] == "heat"
+    assert recipe_row("glare")["blind_delays"] is True
+    no_heat = [r for r in default_rules() if r["id"] != "heat"]
+    assert "after" not in recipe_row("glare", rules=no_heat)
+    # Night cooling only at night
+    assert recipe_row("night_cooling")["conditions"][0]["below"] == 0
 
 
 def test_default_modes_and_heat_rows() -> None:

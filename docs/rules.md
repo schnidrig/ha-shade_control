@@ -192,17 +192,29 @@ everyone as home.
 | Evening, someone home | sun below −6° and occupied | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
-| Hot morning | 05:30–09:00 and in hot season | closed |
+| Dark early morning | 05:30–09:00 and in hot season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
 | Heat, someone home | sun sensor on, in hot season and occupied | shade (the blind's own shade action, not fully closed) |
-| Heat, nobody home | sun sensor on, in hot season and not occupied | shade, closed fully, slats too (the blind's delays) |
 | Door lockout | window open | hold (just below the protection rows) |
-| Night cooling | in hot season, sun sensor off and window open | open |
-| Glare | TV on and sun sensor on | shade |
-| Tilt by time | after 15:00 and sun sensor on | shade with tilt 40 % |
+| Night cooling | in hot season, sun below the horizon, sun sensor off and window open | open |
+| Glare | TV on and sun sensor on | shade (the blind's delays; just below the heat row) |
 
-Use sun below −15° instead of −6° for later evenings. Recipes for only some
-blinds (bedroom mornings) belong in those blinds' extra rows.
+Recipes for only some blinds (bedroom mornings, glare) belong in those
+blinds' extra rows: add the row there, or add it here and leave it out in
+the other blinds.
+
+- **Evening** rows apply from dusk until dawn, while the sun is below −6°.
+  At dawn they end, and the rows below them decide: without a morning row,
+  that's *Otherwise open*, so blinds open at dawn (around 05:00 in June).
+  A blind closed by hand in the evening opens then too: its manual
+  override ends because the target changes. Add the morning rows with the
+  evening rows, above them, so blinds stay closed until the wake-up time.
+  From midnight, the morning rows also close blinds that are still open.
+  Sun below −15° instead of −6° closes later in the evening, but also
+  ends earlier in the morning.
+- **Dark early morning** keeps rooms dark in summer, when the sun rises
+  long before people get up. The hot season stands for summer here; use a
+  date or a sun condition instead if you like.
 
 - **Door lockout** keeps a blind from moving while its door or window is
   open. *Hold* sends nothing, so a blind already moving when the door
@@ -213,12 +225,21 @@ blinds (bedroom mornings) belong in those blinds' extra rows.
 - **Night cooling** opens blinds in front of open windows on hot nights.
   For "only while it's cooler outside than inside", add a template
   condition with your own temperatures: shade_control has no temperature
-  inputs.
-- **Heat, nobody home** closes blinds fully in heat while nobody is there
-  (in the house, or in the room for a blind with its own occupancy
-  sensors). Use it with the default *Heat: close fully* row deleted or
-  changed, so occupied rooms shade as usual.
-- **Glare** uses a TV as the example; *Occupied* works too.
+  inputs. Put it above the evening and morning rows, or they win at night
+  and it never applies.
+- **Door lockout and Night cooling** both use *Window open*, and the
+  lockout is near the top, so it always wins: with both on the controller,
+  night cooling never applies. Give the lockout only to blinds in front of
+  doors (as their extra row, or leave it out in the others), and night
+  cooling to blinds in front of windows.
+- **Heat, someone home** keeps the blind's own shade action in occupied
+  rooms in heat; with the default *Heat: close fully* row below it, empty
+  rooms still close fully.
+- **Glare** uses a TV as the example; *Occupied* works too. It goes just
+  below the heat row, so in heat the blind still closes fully, and it
+  waits the blind's delays, so passing clouds don't move it. Its use is
+  outside shading season, when the low winter sun dazzles: in shading
+  season the sun row shades anyway.
 
 ### Day of the week
 

@@ -339,8 +339,9 @@ RECIPES: dict[str, dict[str, Any]] = {
         ],
         RULE_TARGET: TARGET_CLOSED,
     },
-    "hot_morning": {
-        RULE_NAME: "Hot morning",
+    # Summer sunrise is early: keep the rooms dark until people get up
+    "dark_morning": {
+        RULE_NAME: "Dark early morning",
         RULE_BLIND_CONDITIONS: [BC_HOT],
         RULE_CONDITIONS: [
             {"condition": "time", "after": "05:30:00", "before": "09:00:00"}
@@ -374,30 +375,22 @@ RECIPES: dict[str, dict[str, Any]] = {
         RULE_TARGET: TARGET_HOLD,
         RULE_AFTER: (RULE_RAIN, RULE_WIND),
     },
+    # Only at night: by day a window without sun may still let heat in
     "night_cooling": {
         RULE_NAME: "Night cooling",
         RULE_BLIND_CONDITIONS: [BC_HOT, BC_NOT_SUN, BC_WINDOW_OPEN],
+        RULE_CONDITIONS: [_sun_below(0)],
         RULE_TARGET: TARGET_OPEN,
     },
-    "heat_empty": {
-        RULE_NAME: "Heat, nobody home",
-        RULE_BLIND_CONDITIONS: [BC_SUN, BC_HOT, BC_NOT_OCCUPIED],
-        RULE_TARGET: TARGET_SHADE,
-        "shade_action": HEAT_ACTION,
-        RULE_BLIND_DELAYS: True,
-    },
+    # Below the heat row (in heat the blind still closes fully), with the
+    # blind's delays (passing clouds don't move it outside shading season)
     "glare": {
         RULE_NAME: "Glare",
         RULE_BLIND_CONDITIONS: [BC_SUN],
         RULE_CONDITIONS: [_state("media_player.tv", "on")],
         RULE_TARGET: TARGET_SHADE,
-    },
-    "tilt_by_time": {
-        RULE_NAME: "Tilt by time",
-        RULE_BLIND_CONDITIONS: [BC_SUN],
-        RULE_CONDITIONS: [{"condition": "time", "after": "15:00:00"}],
-        RULE_TARGET: TARGET_SHADE,
-        "shade_action": {"shade_action": "tilt", "shade_position": 0, "shade_tilt": 40},
+        RULE_BLIND_DELAYS: True,
+        RULE_AFTER: (RULE_HEAT,),
     },
 }
 

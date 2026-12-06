@@ -1034,14 +1034,12 @@
         "evening_home": "Evening, someone home → hold",
         "morning_workday": "Morning, workday → closed",
         "morning_weekend": "Morning, weekend or holiday → closed",
-        "hot_morning": "Hot morning → closed",
+        "dark_morning": "Dark early morning: 05:30–09:00 in hot season → closed",
         "calendar": "Calendar event running → shade",
         "heat_home": "Heat, someone home → shade",
         "door_lockout": "Door lockout: window or door open → hold",
-        "night_cooling": "Night cooling: hot season, no sun, window open → open",
-        "heat_empty": "Heat, nobody home → shade, closed fully",
+        "night_cooling": "Night cooling: hot season, night, no sun, window open → open",
         "glare": "Glare → shade",
-        "tilt_by_time": "Tilt by time → shade with tilt 40 %",
         "__back__": "← Back"
       }
     },
@@ -1057,14 +1055,12 @@
         "evening_home": "Evening, someone home",
         "morning_workday": "Morning, workday",
         "morning_weekend": "Morning, weekend or holiday",
-        "hot_morning": "Hot morning",
+        "dark_morning": "Dark early morning",
         "calendar": "Calendar event running",
         "heat_home": "Heat, someone home",
         "door_lockout": "Door lockout",
         "night_cooling": "Night cooling",
-        "heat_empty": "Heat, nobody home",
-        "glare": "Glare",
-        "tilt_by_time": "Tilt by time"
+        "glare": "Glare"
       }
     },
     "recipe_example": {

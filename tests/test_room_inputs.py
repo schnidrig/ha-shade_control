@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.shade_control.config_flow import suggest
 from custom_components.shade_control.rules import (
+    HEAT_ACTION,
     default_rules,
     insert_index,
     recipe_row,
@@ -114,7 +115,9 @@ async def test_window_unknown_holds(hass: HomeAssistant, covers, setup) -> None:
 
 
 async def test_night_cooling(hass: HomeAssistant, covers, setup) -> None:
+    """Opens in front of an open window on hot nights, not by day."""
     add_cover(hass, "cover.b", state="closed", current_position=0)
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -10})
     hass.states.async_set(SUN, "off")
     hass.states.async_set(HOT, "on")
     hass.states.async_set(WINDOW, "off")
@@ -133,6 +136,15 @@ async def test_night_cooling(hass: HomeAssistant, covers, setup) -> None:
     hass.states.async_set(SUN, "on")
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
+    # By day the row doesn't apply, even with the window open and no sun
+    hass.states.async_set(SUN, "off")
+    await wait_idle(hass, entry)
+    assert covers.simple()[-1] == ("open_cover", "cover.b")
+    covers.clear()
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 10})
+    await wait_idle(hass, entry)
+    assert blind_of(entry, "cover.b").decision.rule["id"] == "y"
+    assert covers.simple() == [("close_cover", "cover.b")]
 
 
 # --- occupancy -----------------------------------------------------------
@@ -149,7 +161,16 @@ async def test_heat_nobody_home(hass: HomeAssistant, covers, setup) -> None:
     hass.states.async_set(ROOM, "on")
     hass.states.async_set(HOUSE, "on")
     rows = [r for r in default_rules() if r["id"] != "heat"]
-    rows.insert(insert_index(rows, None), recipe_row("heat_empty"))
+    heat_empty = {
+        "id": "heat_empty",
+        "name": "Heat, nobody home",
+        "blind_conditions": ["sun", "hot", "not_occupied"],
+        "conditions": [],
+        "target": "shade",
+        "shade_action": HEAT_ACTION,
+        "blind_delays": True,
+    }
+    rows.insert(insert_index(rows, None), heat_empty)
     entry = await setup(
         {
             "hot_sensor": HOT,

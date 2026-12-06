@@ -102,10 +102,10 @@ async def test_time_with_weekdays_and_hot_morning(
             "season_sensor": "input_boolean.season",
             "hot_sensor": "input_boolean.hot",
         },
-        [blind("cover.b"), blind("cover.c", rules_added=[recipe_row("hot_morning")])],
+        [blind("cover.b"), blind("cover.c", rules_added=[recipe_row("dark_morning")])],
     )
     assert hass.states.get("sensor.b_target").state == "open"  # Saturday
-    assert hass.states.get("sensor.c_target").state == "closed"  # hot morning
+    assert hass.states.get("sensor.c_target").state == "closed"  # dark early morning
     hass.states.async_set("input_boolean.hot", "off")
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.c_target").state == "open"

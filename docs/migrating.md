@@ -27,7 +27,7 @@ shade_control. Adapt the names to yours.
    [rule list](rules.md). Automations per blind that check a door or
    window contact, or presence in the room, become one row for every blind:
    give each blind its [window or occupancy sensors](rules.md#window-and-occupancy)
-   and use the *Door lockout*, *Night cooling* or *Heat, nobody home* recipe.
+   and use the *Door lockout*, *Night cooling* or *Heat, someone home* recipe.
    Presence at home goes in the controller's occupancy sensors. The recipes cover the usual ones: **Configure >
    Rule list > Add a row from a recipe**, then put in your entities and
    times.

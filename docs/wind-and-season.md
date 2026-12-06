@@ -113,7 +113,7 @@ The shading season and the hot season are separate facts, each from its
 own reading. With the same temperature and a higher threshold, hot season
 is always shading season too. *Ignore shading season* doesn't affect the
 hot season. Rows can use both (*In / outside shading season*, *In / outside
-hot season*), e.g. the "Hot morning" and "Heat, someone home" recipes.
+hot season*), e.g. the "Dark early morning" and "Heat, someone home" recipes.
 
 ## Master switch
 
