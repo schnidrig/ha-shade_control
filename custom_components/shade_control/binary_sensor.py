@@ -1,5 +1,5 @@
-"""Binary sensors: each blind's override, the controller's shading season and
-wind protection."""
+"""Binary sensors: each blind's override, the controller's shading season,
+hot season and wind protection."""
 
 from __future__ import annotations
 
@@ -25,7 +25,11 @@ async def async_setup_entry(
     """The controller's sensors and one override sensor per blind."""
     controller = entry.runtime_data
     async_add_entities(
-        [ShadingSeasonSensor(controller), WindProtectionSensor(controller)]
+        [
+            ShadingSeasonSensor(controller),
+            HotSeasonSensor(controller),
+            WindProtectionSensor(controller),
+        ]
     )
     for blind in controller.blinds.values():
         async_add_entities([OverrideSensor(blind)], config_subentry_id=blind.id)
@@ -69,6 +73,19 @@ class ShadingSeasonSensor(ControllerEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether it is shading season."""
         return self.controller.season.active
+
+
+class HotSeasonSensor(ControllerEntity, BinarySensorEntity):
+    """The hot season: on in heat (for rows such as the default heat row)."""
+
+    def __init__(self, controller: ShadeController) -> None:
+        """The controller's hot season."""
+        super().__init__(controller, "binary_sensor", "hot_season")
+
+    @property
+    def is_on(self) -> bool:
+        """Whether it is hot season."""
+        return self.controller.hot.active
 
 
 class WindProtectionSensor(ControllerEntity, BinarySensorEntity):

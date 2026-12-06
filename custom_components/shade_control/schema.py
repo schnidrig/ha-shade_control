@@ -24,10 +24,14 @@ from .const import (
     ACTION_TILT,
     AWNING_ACTIONS,
     BLIND_ACTIONS,
+    BLIND_CONDITION_PAIRS,
     BLIND_CONDITIONS,
     CONF_AWNING_ACTION,
     CONF_AWNING_POSITION,
     CONF_COMMAND_GAP,
+    CONF_HOT_HYSTERESIS,
+    CONF_HOT_SENSOR,
+    CONF_HOT_THRESHOLD,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -62,6 +66,7 @@ from .const import (
     KIND_BLIND,
     LIFT_FIXED,
     LIFT_OPEN_LIMIT,
+    MODES,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
     RULE_BLIND_DELAYS,
@@ -69,6 +74,7 @@ from .const import (
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
+    RULE_MODES,
     RULE_NAME,
     RULE_TARGET,
     RULE_TARGETS,
@@ -77,6 +83,7 @@ from .const import (
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
+from .rules import upgrade_rule
 
 PERCENT = vol.All(vol.Coerce(int), vol.Range(0, 100))
 MINUTES = vol.All(vol.Coerce(float), vol.Range(0, 24 * 60))
@@ -85,6 +92,8 @@ MINUTES = vol.All(vol.Coerce(float), vol.Range(0, 24 * 60))
 CONTROLLER_ONLY_DEFAULTS: dict[str, Any] = {
     CONF_SEASON_THRESHOLD: 16.0,  # degrees C
     CONF_SEASON_HYSTERESIS: 1.0,  # K
+    CONF_HOT_THRESHOLD: 20.0,  # degrees C
+    CONF_HOT_HYSTERESIS: 1.0,  # K
     CONF_WIND_HOLD: 10,  # minutes
     CONF_COMMAND_GAP: 2.0,  # seconds
 }
@@ -152,21 +161,36 @@ def _conditions(value: Any) -> list[Any]:
     return cv.CONDITIONS_SCHEMA(value)
 
 
-RULE_SCHEMA = vol.Schema(
-    {
-        vol.Required(RULE_ID): cv.string,
-        vol.Optional(RULE_NAME, default=""): cv.string,
-        vol.Optional(RULE_BLIND_DELAYS): cv.boolean,
-        vol.Optional(RULE_BLIND_CONDITIONS, default=list): [vol.In(BLIND_CONDITIONS)],
-        vol.Optional(RULE_CONDITIONS, default=list): _conditions,
-        vol.Optional(RULE_TARGET, default="hold"): vol.In(RULE_TARGETS),
-        vol.Optional("shade_action"): SHADE_ACTION_SCHEMA,
-        vol.Optional(RULE_WAIT): MINUTES,
-        vol.Optional(RULE_WAIT_WHILE): _conditions,
-        vol.Optional(RULE_KEEP): MINUTES,
-        vol.Optional(RULE_KEEP_WHILE): _conditions,
-        vol.Optional(RULE_AFTER): vol.Any(None, cv.string),
-    }
+def validate_blind_conditions(value: Any) -> list[str]:
+    """Blind conditions: known ones, never both forms of a fact."""
+    value = vol.Schema([vol.In(BLIND_CONDITIONS)])(value or [])
+    for on, off in BLIND_CONDITION_PAIRS:
+        if on in value and off in value:
+            raise vol.Invalid(f"{on} and {off} together never apply")
+    return value
+
+
+RULE_SCHEMA = vol.All(
+    upgrade_rule,
+    vol.Schema(
+        {
+            vol.Required(RULE_ID): cv.string,
+            vol.Optional(RULE_NAME, default=""): cv.string,
+            vol.Optional(RULE_BLIND_DELAYS): cv.boolean,
+            vol.Optional(
+                RULE_BLIND_CONDITIONS, default=list
+            ): validate_blind_conditions,
+            vol.Optional(RULE_MODES, default=list): [vol.In(MODES)],
+            vol.Optional(RULE_CONDITIONS, default=list): _conditions,
+            vol.Optional(RULE_TARGET, default="hold"): vol.In(RULE_TARGETS),
+            vol.Optional("shade_action"): SHADE_ACTION_SCHEMA,
+            vol.Optional(RULE_WAIT): MINUTES,
+            vol.Optional(RULE_WAIT_WHILE): _conditions,
+            vol.Optional(RULE_KEEP): MINUTES,
+            vol.Optional(RULE_KEEP_WHILE): _conditions,
+            vol.Optional(RULE_AFTER): vol.Any(None, cv.string),
+        }
+    ),
 )
 RULES_SCHEMA = vol.All(cv.ensure_list, [RULE_SCHEMA])
 
@@ -175,6 +199,7 @@ def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:
     """The controller's settings with defaults filled in."""
     return {
         CONF_SEASON_SENSOR: None,
+        CONF_HOT_SENSOR: None,
         CONF_WIND_SENSORS: [],
         CONF_RULES: None,  # never edited: the default list
         **CONTROLLER_ONLY_DEFAULTS,

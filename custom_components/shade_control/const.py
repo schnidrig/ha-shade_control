@@ -43,6 +43,9 @@ KIND_AWNING: Final = "awning"
 CONF_SEASON_SENSOR: Final = "season_sensor"
 CONF_SEASON_THRESHOLD: Final = "season_threshold"
 CONF_SEASON_HYSTERESIS: Final = "season_hysteresis"
+CONF_HOT_SENSOR: Final = "hot_sensor"
+CONF_HOT_THRESHOLD: Final = "hot_threshold"
+CONF_HOT_HYSTERESIS: Final = "hot_hysteresis"
 CONF_WIND_SENSORS: Final = "wind_sensors"
 CONF_WIND_HOLD: Final = "wind_hold"
 CONF_SHADE_DELAY: Final = "shade_delay"
@@ -117,6 +120,7 @@ RULE_NAME: Final = "name"
 RULE_BLIND_DELAYS: Final = "blind_delays"  # wait/keep = the blind's delays
 RULE_CONDITIONS: Final = "conditions"
 RULE_BLIND_CONDITIONS: Final = "blind_conditions"
+RULE_MODES: Final = "modes"  # the blind's mode is one of these (none: any)
 RULE_TARGET: Final = "target"
 RULE_WAIT: Final = "wait"
 RULE_WAIT_WHILE: Final = "wait_while"
@@ -125,27 +129,45 @@ RULE_KEEP_WHILE: Final = "keep_while"
 RULE_AFTER: Final = "after"  # per-blind added rows: insert after this rule id
 
 # Blind conditions: checked on each blind's own sensors and state, so one
-# row works for every blind
-BC_WIND: Final = "wind"
-BC_MASTER_OFF: Final = "master_off"
-BC_OVERRIDE: Final = "override"
-BC_MODE_MANUAL: Final = "mode_manual"
-BC_MODE_SET: Final = "mode_set"
+# row works for every blind. Every fact has both forms, except the override
+# (rows below an override row only win when there is none).
 BC_SHADE: Final = "shade"
 BC_NOT_SHADE: Final = "not_shade"
 BC_SEASON: Final = "season"
 BC_NOT_SEASON: Final = "not_season"
+BC_HOT: Final = "hot"
+BC_NOT_HOT: Final = "not_hot"
+BC_WIND: Final = "wind"
+BC_NOT_WIND: Final = "not_wind"
+BC_OVERRIDE: Final = "override"
+BC_MASTER_ON: Final = "master_on"
+BC_MASTER_OFF: Final = "master_off"
 BLIND_CONDITIONS: Final = [
     BC_SHADE,
     BC_NOT_SHADE,
     BC_SEASON,
     BC_NOT_SEASON,
+    BC_HOT,
+    BC_NOT_HOT,
     BC_WIND,
+    BC_NOT_WIND,
     BC_OVERRIDE,
-    BC_MODE_MANUAL,
-    BC_MODE_SET,
+    BC_MASTER_ON,
     BC_MASTER_OFF,
 ]
+# The two forms of a fact: a row with both never applies
+BLIND_CONDITION_PAIRS: Final = [
+    (BC_SHADE, BC_NOT_SHADE),
+    (BC_SEASON, BC_NOT_SEASON),
+    (BC_HOT, BC_NOT_HOT),
+    (BC_WIND, BC_NOT_WIND),
+    (BC_MASTER_ON, BC_MASTER_OFF),
+]
+# Older blind conditions, now the row's modes (converted when read)
+LEGACY_MODE_CONDITIONS: Final = {
+    "mode_manual": [MODE_MANUAL],
+    "mode_set": [MODE_OPEN, MODE_CLOSED, MODE_SHADE],
+}
 
 # The default list's rows (their ids)
 RULE_WIND: Final = "wind"
@@ -153,6 +175,7 @@ RULE_MASTER: Final = "master_off"
 RULE_OVERRIDE: Final = "override"
 RULE_MODE_MANUAL: Final = "mode_manual"
 RULE_MODE_SET: Final = "mode_set"
+RULE_HEAT: Final = "heat"
 RULE_SUN: Final = "sun"
 RULE_DEFAULT: Final = "default"
 

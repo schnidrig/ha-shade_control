@@ -69,7 +69,7 @@ async def test_workday_morning_with_input_datetime(
     assert covers.simple() == [("open_cover", "cover.b")]
 
 
-async def test_time_with_weekdays_and_hot_morning_season(
+async def test_time_with_weekdays_and_hot_morning(
     hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
 ) -> None:
     await hass.config.async_set_time_zone("Europe/Zurich")
@@ -79,6 +79,7 @@ async def test_time_with_weekdays_and_hot_morning_season(
     add_cover(hass, "cover.b")
     add_cover(hass, "cover.c")
     hass.states.async_set("input_boolean.season", "on")
+    hass.states.async_set("input_boolean.hot", "on")
     weekday_row = {
         "id": "wd",
         "name": "Weekday mornings",
@@ -93,12 +94,16 @@ async def test_time_with_weekdays_and_hot_morning_season(
         "target": "closed",
     }
     entry = await setup(
-        {"rules": with_rows(weekday_row), "season_sensor": "input_boolean.season"},
+        {
+            "rules": with_rows(weekday_row),
+            "season_sensor": "input_boolean.season",
+            "hot_sensor": "input_boolean.hot",
+        },
         [blind("cover.b"), blind("cover.c", rules_added=[recipe_row("hot_morning")])],
     )
     assert hass.states.get("sensor.b_target").state == "open"  # Saturday
     assert hass.states.get("sensor.c_target").state == "closed"  # hot morning
-    hass.states.async_set("input_boolean.season", "off")
+    hass.states.async_set("input_boolean.hot", "off")
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.c_target").state == "open"
 

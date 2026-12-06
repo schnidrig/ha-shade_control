@@ -46,6 +46,9 @@
           "season_sensor": "Sensor für die Beschattungssaison",
           "season_threshold": "Schwelle",
           "season_hysteresis": "Hysterese",
+          "hot_sensor": "Sensor für die Hitzesaison",
+          "hot_threshold": "Schwelle Hitze",
+          "hot_hysteresis": "Hysterese Hitze",
           "wind_sensors": "Sensoren für den Windschutz",
           "wind_hold": "Haltezeit nach Wind",
           "shade_delay": "Verzögerung beim Beschatten",
@@ -55,6 +58,8 @@
         "data_description": {
           "season_sensor": "Sonnenbeschattung nur in der Beschattungssaison, damit die Sonne das Haus wärmt, wenn es kalt ist. Eine Temperatur (z. B. das 24-h-Mittel der Wärmepumpe) mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Beschattungssaison). Leer: immer Beschattungssaison.",
           "season_hysteresis": "Saison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle.",
+          "hot_sensor": "Für Zeilen bei Hitze, etwa die Standardzeile Hitze (Storen ganz zu, wo die Sonne hineinscheint). Eine Temperatur mit Schwelle und Hysterese, oder ein beliebiger Binärsensor (ein = Hitzesaison). Leer: der Sensor der Beschattungssaison, wenn er eine Temperatur ist, sonst nie Hitzesaison.",
+          "hot_hysteresis": "Hitzesaison endet unter Schwelle − Hysterese, beginnt wieder ab der Schwelle. Bis zum ersten Messwert ist keine Hitzesaison.",
           "wind_sensors": "Beliebige Binärsensoren, die alles einfahren sollen (Wind, Regen). Wirkt auch bei ausgeschaltetem Hauptschalter.",
           "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
         }
@@ -112,6 +117,7 @@
           "rule_move": "Zeile verschieben",
           "rule_delete": "Zeile löschen",
           "rule_yaml": "Liste als YAML bearbeiten",
+          "rule_defaults": "Auf die Vorgaben zurücksetzen",
           "init": "Zurück"
         }
       },
@@ -135,6 +141,7 @@
           "go_back": "Ohne Änderungen zurück",
           "name": "Name",
           "blind_conditions": "Store-Bedingungen",
+          "modes": "Modus ist einer von",
           "conditions": "Bedingungen",
           "target": "Ziel",
           "blind_delays": "Warten und Halten: Verzögerungen des Stores",
@@ -147,6 +154,7 @@
         "data_description": {
           "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
           "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+          "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus.",
           "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
         },
         "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
@@ -185,6 +193,13 @@
           "rule": "Zeile"
         },
         "description": "{rules}"
+      },
+      "rule_defaults": {
+        "title": "Regelliste auf die Vorgaben zurücksetzen",
+        "description": "Alle Zeilen werden durch die Vorgabezeilen dieser Version ersetzt: eigene Zeilen und Änderungen gehen verloren. Wie jede Änderung hier gilt es erst beim Speichern.\n\n**Jetzt:**\n{rules}\n\n**Vorgaben:**\n{defaults}",
+        "data": {
+          "reset": "Zurücksetzen?"
+        }
       },
       "rule_yaml": {
         "title": "Regelliste als YAML",
@@ -248,7 +263,7 @@
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
             "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
+            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
         },
@@ -271,7 +286,7 @@
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
             "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
+            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
         },
@@ -294,7 +309,7 @@
             "shade_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist. Leer: immer.",
             "open_delay": "So lange muss der Beschattungssensor aus sein, bevor der Store wieder öffnet. Leer: der Wert der Steuerung, zurzeit {open_delay_default} min.",
             "open_delay_enable": "Die Verzögerung gilt nur, solange dies ein ist (z. B. Clear-sky sun von sun_exposure). Leer: immer.",
-            "ignore_season": "Für diesen Store ist \"In der Beschattungssaison\" in jeder Zeile immer wahr und \"Ausserhalb der Beschattungssaison\" nie."
+            "ignore_season": "Für diesen Store brauchen Zeilen \"In der Beschattungssaison\" nicht: es gilt als erfüllt, so beschattet der Store das ganze Jahr. \"Ausserhalb der Beschattungssaison\" bleibt die echte Saison."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}"
         },
@@ -408,6 +423,7 @@
             "go_back": "Ohne Änderungen zurück",
             "name": "Name",
             "blind_conditions": "Store-Bedingungen",
+            "modes": "Modus ist einer von",
             "conditions": "Bedingungen",
             "target": "Ziel",
             "blind_delays": "Warten und Halten: Verzögerungen des Stores",
@@ -420,6 +436,7 @@
           "data_description": {
             "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
             "blind_conditions": "Geprüft an den eigenen Sensoren und dem Zustand jedes Stores, so gilt eine Zeile für alle Stores. UND-verknüpft mit den Bedingungen unten.",
+            "modes": "Der Modus des Stores ist einer davon. Leer: jeder Modus.",
             "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
           },
           "description": "Wenn (Store-Bedingungen und Bedingungen) → Ziel.\n\n{rules}\n\n{preview}\n\n{error}",
@@ -526,6 +543,9 @@
       "shading_season": {
         "name": "Beschattungssaison"
       },
+      "hot_season": {
+        "name": "Hitzesaison"
+      },
       "wind_protection": {
         "name": "Windschutz"
       }
@@ -613,10 +633,12 @@
         "not_shade": "Beschattungssensor aus",
         "season": "In der Beschattungssaison",
         "not_season": "Ausserhalb der Beschattungssaison",
+        "hot": "In der Hitzesaison",
+        "not_hot": "Ausserhalb der Hitzesaison",
         "wind": "Windschutz ein",
+        "not_wind": "Windschutz aus",
         "override": "Manuelle Bedienung aktiv",
-        "mode_manual": "Modus ist frei",
-        "mode_set": "Modus ist öffnen, schliessen oder beschatten",
+        "master_on": "Hauptschalter ein",
         "master_off": "Hauptschalter aus"
       }
     },
@@ -638,7 +660,7 @@
         "morning_weekend": "Morgen, Wochenende oder Feiertag → geschlossen",
         "hot_morning": "Heisser Morgen → geschlossen",
         "calendar": "Kalendereintrag läuft → beschatten",
-        "away_hot": "Abwesend und heiss → geschlossen",
+        "heat_home": "Hitze, jemand zuhause → beschatten",
         "door_lockout": "Türsperre → halten",
         "glare": "Blendung → beschatten",
         "tilt_by_time": "Lamellen nach Uhrzeit → beschatten mit 40 %",
@@ -665,7 +687,7 @@
         "morning_weekend": "Morgen, Wochenende oder Feiertag",
         "hot_morning": "Heisser Morgen",
         "calendar": "Kalendereintrag läuft",
-        "away_hot": "Abwesend und heiss",
+        "heat_home": "Hitze, jemand zuhause",
         "door_lockout": "Aussperrschutz Tür",
         "glare": "Blendung",
         "tilt_by_time": "Lamellen nach Uhrzeit"
@@ -707,6 +729,12 @@
     "navigation": {
       "options": {
         "back": "← Zurück"
+      }
+    },
+    "reset_defaults": {
+      "options": {
+        "__back__": "← Zurück, nichts ändern",
+        "reset": "Ja, alle Zeilen durch die Vorgaben ersetzen"
       }
     }
   },

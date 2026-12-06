@@ -1,5 +1,8 @@
 """The default list, merging blind differences, recipes."""
 
+import pytest
+import voluptuous as vol
+
 from custom_components.shade_control.rules import (
     RECIPES,
     blind_rules,
@@ -8,7 +11,9 @@ from custom_components.shade_control.rules import (
     insert_index,
     move,
     recipe_row,
+    upgrade_rule,
 )
+from custom_components.shade_control.schema import RULE_SCHEMA
 
 
 def ids(rules):
@@ -21,6 +26,7 @@ DEFAULT = [
     "override",
     "mode_manual",
     "mode_set",
+    "heat",
     "sun",
     "default",
 ]
@@ -55,11 +61,13 @@ def test_complete_keeps_every_row_as_stored() -> None:
 
 def test_insert_index() -> None:
     rules = default_rules()
-    assert insert_index(rules, None) == 5  # above the sun row
+    assert insert_index(rules, None) == 5  # above the heat row
     assert insert_index(rules, "wind") == 1
     assert insert_index(rules, "") == 0
     assert insert_index(rules, "missing") == 5
-    no_sun = [r for r in rules if r["id"] != "sun"]
+    no_heat = [r for r in rules if r["id"] != "heat"]
+    assert insert_index(no_heat, None) == 5  # above the sun row
+    no_sun = [r for r in no_heat if r["id"] != "sun"]
     assert insert_index(no_sun, None) == 5  # above "otherwise open"
 
 
@@ -83,6 +91,7 @@ def test_blind_differences_survive_reordering() -> None:
         "mode_manual",
         "mode_set",
         "eve",
+        "heat",
         "sun",
         "default",
     ]
@@ -91,16 +100,17 @@ def test_blind_differences_survive_reordering() -> None:
     assert sun["name"] == "Sonne"
     assert sun["target"] == "open"  # every field of every row can change
     assert sun["blind_delays"] is False
-    reordered = move(move(controller, "sun", -1), "sun", -1)
+    reordered = move(move(controller, "heat", -1), "heat", -1)
     rules = blind_rules(reordered, blind)
-    # An unanchored extra row stays just above the sun row
+    # An unanchored extra row stays just above the heat row
     assert ids(rules) == [
         "door",
         "override",
         "eve",
-        "sun",
+        "heat",
         "mode_manual",
         "mode_set",
+        "sun",
         "default",
     ]
 
@@ -121,7 +131,7 @@ def test_move() -> None:
     rules = default_rules()
     assert ids(move(rules, "wind", -1)) == DEFAULT
     assert ids(move(rules, "default", 1)) == DEFAULT
-    assert ids(move(rules, "sun", -1))[4:6] == ["sun", "mode_set"]
+    assert ids(move(rules, "sun", -1))[5:7] == ["sun", "heat"]
     assert move(rules, "missing", 1) == rules
 
 
@@ -131,5 +141,61 @@ def test_recipes() -> None:
         assert row["id"] and row["name"]
         assert row["target"] in ("open", "closed", "shade", "hold")
     assert recipe_row("door_lockout")["after"] == "wind"
-    assert recipe_row("hot_morning")["blind_conditions"] == ["season"]
+    assert recipe_row("hot_morning")["blind_conditions"] == ["hot"]
     assert recipe_row("hot_morning")["id"] != recipe_row("hot_morning")["id"]
+
+
+def test_default_modes_and_heat_rows() -> None:
+    rules = {r["id"]: r for r in default_rules()}
+    assert rules["mode_manual"]["modes"] == ["manual"]
+    assert rules["mode_set"]["modes"] == ["open", "closed", "shade"]
+    assert rules["mode_set"]["blind_conditions"] == []
+    heat = rules["heat"]
+    assert heat["blind_conditions"] == ["shade", "hot"]
+    assert heat["target"] == "shade" and heat["blind_delays"]
+    assert heat["shade_action"] == {
+        "shade_action": "tilt",
+        "shade_position": 0,
+        "shade_tilt": 0,
+        "awning_action": "open",
+    }
+
+
+def test_older_mode_conditions_become_modes() -> None:
+    """mode_manual and mode_set, stored by earlier releases, are read as
+    modes: in stored lists, extra rows and per-blind changes."""
+    stored = [
+        {"id": "a", "blind_conditions": ["mode_manual"], "target": "hold"},
+        {"id": "b", "blind_conditions": ["shade", "mode_set"], "target": "mode"},
+        # Both never applied: keeps the first one's meaning
+        {"id": "c", "blind_conditions": ["mode_manual", "mode_set"]},
+        {"id": "d", "blind_conditions": ["mode_set"], "modes": ["shade", "auto"]},
+    ]
+    rules = {r["id"]: r for r in complete(stored)}
+    assert (rules["a"]["blind_conditions"], rules["a"]["modes"]) == ([], ["manual"])
+    assert rules["b"]["blind_conditions"] == ["shade"]
+    assert rules["b"]["modes"] == ["open", "closed", "shade"]
+    assert rules["c"]["modes"] == ["manual"]
+    assert rules["d"]["modes"] == ["shade"]
+    assert upgrade_rule({"id": "e", "blind_conditions": ["wind"]}) == {
+        "id": "e",
+        "blind_conditions": ["wind"],
+    }
+    blind = {
+        "rules_added": [{"id": "x", "blind_conditions": ["mode_manual"]}],
+        "rules_changed": {"sun": {"blind_conditions": ["shade", "mode_set"]}},
+    }
+    rows = {r["id"]: r for r in blind_rules(default_rules(), blind)}
+    assert rows["x"]["modes"] == ["manual"]
+    assert rows["sun"]["blind_conditions"] == ["shade"]
+    assert rows["sun"]["modes"] == ["open", "closed", "shade"]
+
+
+def test_both_forms_of_a_fact_are_refused() -> None:
+    with pytest.raises(vol.Invalid):
+        RULE_SCHEMA({"id": "a", "blind_conditions": ["hot", "not_hot"]})
+    with pytest.raises(vol.Invalid):
+        RULE_SCHEMA({"id": "a", "blind_conditions": ["master_on", "master_off"]})
+    row = RULE_SCHEMA({"id": "a", "blind_conditions": ["mode_set", "not_wind"]})
+    assert row["blind_conditions"] == ["not_wind"]
+    assert row["modes"] == ["open", "closed", "shade"]

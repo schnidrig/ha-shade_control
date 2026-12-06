@@ -81,6 +81,7 @@ from .const import (
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
+    RULE_MODES,
     RULE_NAME,
     RULE_WAIT,
     RULE_WAIT_WHILE,
@@ -311,34 +312,41 @@ class Blind:
         """The shading season."""
         return self.controller.season.active
 
+    def hot_input(self) -> bool:
+        """The hot season."""
+        return self.controller.hot.active
+
     def wind_active(self) -> bool:
         """Wind protection for this blind (its own copy with extra sensors)."""
         return (self.wind or self.controller.wind).active
 
     def _blind_condition(self, name: str) -> bool | None:
         match name:
-            case "wind":
-                return self.wind_active()
-            case "master_off":
-                return not self.controller.master_on
-            case "override":
-                return self.override.active
-            case "mode_manual":
-                return self.mode == MODE_MANUAL
-            case "mode_set":
-                return self.mode not in (MODE_MANUAL, MODE_AUTO)
             case "shade":
                 return self.shade_input()
             case "not_shade":
                 shade = self.shade_input()
                 return None if shade is None else not shade
-            # A blind that ignores the shading season is always in it
+            # Ignore shading season: rows don't need the season for this
+            # blind. Outside the season is still the real season.
             case "season":
                 return self.settings.get(CONF_IGNORE_SEASON) or self.season_input()
             case "not_season":
-                return not (
-                    self.settings.get(CONF_IGNORE_SEASON) or self.season_input()
-                )
+                return not self.season_input()
+            case "hot":
+                return self.hot_input()
+            case "not_hot":
+                return not self.hot_input()
+            case "wind":
+                return self.wind_active()
+            case "not_wind":
+                return not self.wind_active()
+            case "override":
+                return self.override.active
+            case "master_on":
+                return self.controller.master_on
+            case "master_off":
+                return not self.controller.master_on
         return False  # pragma: no cover
 
     def _check(self, checker: Checker | None) -> bool:
@@ -362,6 +370,8 @@ class Blind:
             values = [
                 self._blind_condition(s) for s in rule.get(RULE_BLIND_CONDITIONS, [])
             ]
+            if modes := rule.get(RULE_MODES):
+                values.append(self.mode in modes)
             if checker is not None:
                 values.append(self._check(checker))
             results.append(kleene_and(values))

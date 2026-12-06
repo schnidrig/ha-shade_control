@@ -274,7 +274,7 @@ async def test_out_of_season_opens_at_once_and_unknown_keeps(
 ) -> None:
     add_cover(hass, "cover.b")
     hass.states.async_set("binary_sensor.shade", "on")
-    hass.states.async_set("sensor.mean_temp", "20")
+    hass.states.async_set("sensor.mean_temp", "19.5")  # in season, not hot
     entry = await setup(
         {
             "season_sensor": "sensor.mean_temp",

@@ -24,8 +24,8 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
   import from sun_exposure; every input is any entity or an HA condition.
 - Selecting a mode always re-sends, even the same one. Scenes can't force a
   re-send (HA skips unchanged selects).
-- Shade sensor unknown → hold. Season or wind sensor unknown → keep the last
-  state. Delay enables unknown → on.
+- Shade sensor unknown → hold. Season, hot season or wind sensor unknown →
+  keep the last state. Delay enables unknown → on.
 - Every rule row is an ordinary row: the default rows (wind protection
   included) can be changed in every field, moved and deleted, on the
   controller and per blind. No row is re-added, no field restored; an empty

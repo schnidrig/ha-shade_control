@@ -1,4 +1,4 @@
-# Wind, shading season and master switch
+# Wind, seasons and master switch
 
 ## Wind protection
 
@@ -49,8 +49,37 @@ stateDiagram-v2
 ```
 
 Without a sensor, it is always shading season. Unknown keeps the last state.
-A blind with *Ignore shading season* shades all year. Rows can use the
-season too (*In / outside shading season*), e.g. the "Hot morning" recipe.
+A blind with *Ignore shading season* shades all year: for it, rows don't
+need *In shading season*. *Outside shading season* is still the real
+season for every blind, so rows for the cold half of the year work for it
+too.
+
+## Hot season
+
+In heat the default list closes blinds fully, slats too, wherever the sun
+shines in (the *Heat* row, above the *Sun* row). The hot season
+(`binary_sensor.shade_control_hot_season`) says when. Its input is either:
+
+- a **numeric sensor** with its own threshold (default **20 °C**) and
+  hysteresis (default 1 K), working as for the shading season; or
+- **any binary sensor** used as it is (on = hot season), e.g. your own
+  heat-wave template.
+
+Without a sensor of its own, it uses the shading season's sensor if that is
+a temperature (with the hot threshold). A binary shading season sensor says
+nothing about heat: then it's never hot season. Until the first reading it
+isn't hot season; unknown keeps the last state.
+
+The default of 20 °C comes from a house where, measured over two summers,
+the bedrooms passed 25 °C on most days from a 24 h mean outdoor
+temperature of 19–20 °C, and on every day from 24 °C. Raise the threshold
+if you only want it in real heat waves.
+
+The shading season and the hot season are separate facts, each from its
+own reading. With the same temperature and a higher threshold, hot season
+is always shading season too. *Ignore shading season* doesn't affect the
+hot season. Rows can use both (*In / outside shading season*, *In / outside
+hot season*), e.g. the "Hot morning" and "Heat, someone home" recipes.
 
 ## Master switch
 

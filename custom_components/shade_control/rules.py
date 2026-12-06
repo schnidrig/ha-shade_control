@@ -7,6 +7,7 @@ A rule is a plain dict (stored in the config entry):
     name        shown in the trace and the options flow
     blind_conditions  checked on each blind's own sensors and state
                 (const.BLIND_CONDITIONS), ANDed
+    modes       the blind's mode is one of these (empty: any mode)
     conditions  Home Assistant conditions (the automation editor's), ANDed
     target      open / closed / shade / protected / hold / mode
     shade_action optional: the row's own shade action (see schema.py)
@@ -26,27 +27,40 @@ from typing import Any
 import uuid
 
 from .const import (
+    ACTION_OPEN,
+    ACTION_TILT,
+    BC_HOT,
     BC_MASTER_OFF,
-    BC_MODE_MANUAL,
-    BC_MODE_SET,
     BC_OVERRIDE,
     BC_SEASON,
     BC_SHADE,
     BC_WIND,
+    CONF_AWNING_ACTION,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
+    CONF_SHADE_ACTION,
+    CONF_SHADE_POSITION,
+    CONF_SHADE_TILT,
+    LEGACY_MODE_CONDITIONS,
+    MODE_CLOSED,
+    MODE_MANUAL,
+    MODE_OPEN,
+    MODE_SHADE,
+    MODES,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
     RULE_BLIND_DELAYS,
     RULE_CONDITIONS,
     RULE_DEFAULT,
+    RULE_HEAT,
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
     RULE_MASTER,
     RULE_MODE_MANUAL,
     RULE_MODE_SET,
+    RULE_MODES,
     RULE_NAME,
     RULE_OVERRIDE,
     RULE_SUN,
@@ -66,6 +80,7 @@ from .const import (
 CHANGEABLE = (
     RULE_NAME,
     RULE_BLIND_CONDITIONS,
+    RULE_MODES,
     RULE_CONDITIONS,
     RULE_TARGET,
     "shade_action",
@@ -78,33 +93,58 @@ CHANGEABLE = (
 
 
 def _default(
-    rule_id: str, name: str, blind_conditions: list[str], target: str
+    rule_id: str,
+    name: str,
+    blind_conditions: list[str],
+    target: str,
+    modes: list[str] | None = None,
 ) -> dict[str, Any]:
-    return {
+    row = {
         RULE_ID: rule_id,
         RULE_NAME: name,
         RULE_BLIND_CONDITIONS: blind_conditions,
         RULE_CONDITIONS: [],
         RULE_TARGET: target,
     }
+    if modes:
+        row[RULE_MODES] = modes
+    return row
 
+
+# Fully closed, slats too; awnings fully out
+HEAT_ACTION: dict[str, Any] = {
+    CONF_SHADE_ACTION: ACTION_TILT,
+    CONF_SHADE_POSITION: 0,
+    CONF_SHADE_TILT: 0,
+    CONF_AWNING_ACTION: ACTION_OPEN,
+}
 
 DEFAULT_RULES: list[dict[str, Any]] = [
     _default(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
     _default(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
     _default(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
-    _default(RULE_MODE_MANUAL, "Mode is manual", [BC_MODE_MANUAL], TARGET_HOLD),
+    _default(RULE_MODE_MANUAL, "Mode is manual", [], TARGET_HOLD, [MODE_MANUAL]),
     _default(
-        RULE_MODE_SET, "Mode is open, closed or shade", [BC_MODE_SET], TARGET_MODE
+        RULE_MODE_SET,
+        "Mode is open, closed or shade",
+        [],
+        TARGET_MODE,
+        [MODE_OPEN, MODE_CLOSED, MODE_SHADE],
     ),
+    {
+        **_default(RULE_HEAT, "Heat", [BC_SHADE, BC_HOT], TARGET_SHADE),
+        "shade_action": HEAT_ACTION,
+        RULE_BLIND_DELAYS: True,
+    },
     {
         **_default(RULE_SUN, "Sun", [BC_SHADE, BC_SEASON], TARGET_SHADE),
         RULE_BLIND_DELAYS: True,
     },
     _default(RULE_DEFAULT, "Otherwise open", [], TARGET_OPEN),
 ]
-# Where new rows go by default: just above the sun row
-USER_ROWS_BEFORE = RULE_SUN
+# Where new rows go by default: just above the heat row, else the sun row,
+# else "otherwise open"
+USER_ROWS_BEFORE = (RULE_HEAT, RULE_SUN, RULE_DEFAULT)
 
 
 def default_rules() -> list[dict[str, Any]]:
@@ -133,7 +173,29 @@ def complete(rules: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
     return result
 
 
+def upgrade_rule(rule: Any) -> Any:
+    """A row (or a per-blind change) with the older mode blind conditions
+    (mode_manual, mode_set) turned into modes; anything else as it is."""
+    if not isinstance(rule, Mapping):
+        return rule
+    conditions = list(rule.get(RULE_BLIND_CONDITIONS) or [])
+    legacy = [c for c in conditions if c in LEGACY_MODE_CONDITIONS]
+    if not legacy:
+        return rule
+    modes = set(rule.get(RULE_MODES) or MODES)
+    for condition in legacy:
+        modes &= set(LEGACY_MODE_CONDITIONS[condition])
+    if not modes:  # such a row never applied; keep the first one's meaning
+        modes = set(LEGACY_MODE_CONDITIONS[legacy[0]])
+    return {
+        **rule,
+        RULE_BLIND_CONDITIONS: [c for c in conditions if c not in legacy],
+        RULE_MODES: [m for m in MODES if m in modes],
+    }
+
+
 def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
+    rule = upgrade_rule(rule)
     row = {
         RULE_ID: rule[RULE_ID],
         RULE_NAME: rule.get(RULE_NAME) or "",
@@ -141,6 +203,8 @@ def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
         RULE_CONDITIONS: list(rule.get(RULE_CONDITIONS) or []),
         RULE_TARGET: rule.get(RULE_TARGET, TARGET_HOLD),
     }
+    if rule.get(RULE_MODES):
+        row[RULE_MODES] = list(rule[RULE_MODES])
     for key in (RULE_WAIT, RULE_KEEP):
         if rule.get(key):
             row[key] = rule[key]
@@ -157,15 +221,15 @@ def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
 def insert_index(rules: Sequence[Mapping[str, Any]], after: str | None) -> int:
     """Where a row inserted "after" a rule id goes.
 
-    No anchor (or a missing one): just above the sun row, else above the
-    "otherwise open" row, else at the end.
+    No anchor (or a missing one): just above the heat row, else the sun
+    row, else the "otherwise open" row, else at the end.
     """
     ids = [r[RULE_ID] for r in rules]
     if after == "":  # explicitly at the top
         return 0
     if after in ids:
         return ids.index(after) + 1
-    for anchor in (USER_ROWS_BEFORE, RULE_DEFAULT):
+    for anchor in USER_ROWS_BEFORE:
         if anchor in ids:
             return ids.index(anchor)
     return len(ids)
@@ -190,6 +254,7 @@ def blind_rules(
     for rule in rules:
         if (change := changed.get(rule[RULE_ID])) is None:
             continue
+        change = upgrade_rule(change)
         for key in CHANGEABLE:
             if key in change:
                 rule[key] = copy.deepcopy(change[key])
@@ -264,7 +329,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     },
     "hot_morning": {
         RULE_NAME: "Hot morning",
-        RULE_BLIND_CONDITIONS: [BC_SEASON],
+        RULE_BLIND_CONDITIONS: [BC_HOT],
         RULE_CONDITIONS: [
             {"condition": "time", "after": "05:30:00", "before": "09:00:00"}
         ],
@@ -283,11 +348,12 @@ RECIPES: dict[str, dict[str, Any]] = {
         ],
         RULE_TARGET: TARGET_SHADE,
     },
-    "away_hot": {
-        RULE_NAME: "Away and hot",
-        RULE_BLIND_CONDITIONS: [BC_SHADE],
-        RULE_CONDITIONS: [_state(NOBODY_HOME, "on")],
-        RULE_TARGET: TARGET_CLOSED,
+    "heat_home": {
+        RULE_NAME: "Heat, someone home",
+        RULE_BLIND_CONDITIONS: [BC_SHADE, BC_HOT],
+        RULE_CONDITIONS: [_state(NOBODY_HOME, "off")],
+        RULE_TARGET: TARGET_SHADE,
+        RULE_BLIND_DELAYS: True,
     },
     "door_lockout": {
         RULE_NAME: "Door lockout",

@@ -1,8 +1,8 @@
 """The controller: house-wide state and the one send queue for all covers.
 
-ShadeController owns the blinds (blind.py), the shading season, wind protection,
-the master switch and the store that keeps modes, last commands and
-overrides across restarts. It listens to every input entity and passes
+ShadeController owns the blinds (blind.py), the shading and hot seasons,
+wind protection, the master switch and the store that keeps modes, last
+commands and overrides across restarts. It listens to every input entity and passes
 changes on.
 
 CommandQueue sends cover commands one after another, with a configurable
@@ -44,6 +44,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_COMMAND_GAP,
+    CONF_HOT_HYSTERESIS,
+    CONF_HOT_SENSOR,
+    CONF_HOT_THRESHOLD,
     CONF_RULES,
     CONF_SEASON_HYSTERESIS,
     CONF_SEASON_SENSOR,
@@ -243,6 +246,11 @@ class ShadeController:
             float(self.options[CONF_SEASON_THRESHOLD]),
             float(self.options[CONF_SEASON_HYSTERESIS]),
         )
+        self.hot = ShadingSeason(
+            float(self.options[CONF_HOT_THRESHOLD]),
+            float(self.options[CONF_HOT_HYSTERESIS]),
+            active=False,
+        )
         self.wind = WindProtection(
             hold_time=timedelta(minutes=float(self.options[CONF_WIND_HOLD]))
         )
@@ -264,6 +272,15 @@ class ShadeController:
         return self.options.get(CONF_SEASON_SENSOR)
 
     @property
+    def hot_sensor(self) -> str | None:
+        """The hot season's input: its own sensor, else a numeric season
+        sensor (a binary one says nothing about heat)."""
+        if sensor := self.options.get(CONF_HOT_SENSOR):
+            return sensor
+        season = self.season_sensor
+        return season if season and not is_binary(season) else None
+
+    @property
     def wind_sensors(self) -> list[str]:
         """The house-wide wind sensors."""
         return list(self.options.get(CONF_WIND_SENSORS) or [])
@@ -283,7 +300,9 @@ class ShadeController:
             self.blinds[subentry.subentry_id] = blind
         self._update_season()
         self._update_wind(dt_util.utcnow())
-        watched = {e for e in (self.season_sensor, *self.wind_sensors) if e}
+        watched = {
+            e for e in (self.season_sensor, self.hot_sensor, *self.wind_sensors) if e
+        }
         for blind in self.blinds.values():
             watched |= blind.watched
         if watched:
@@ -351,16 +370,19 @@ class ShadeController:
 
     @callback
     def _update_season(self) -> bool:
-        """Read the season sensor. True if the season changed."""
-        before = self.season.active
-        sensor = self.season_sensor
-        if sensor:
-            state = self.hass.states.get(sensor)
-            if is_binary(sensor):
-                self.season.update_binary(state_on(state))
-            else:
-                self.season.update_numeric(state_float(state))
-        return self.season.active != before
+        """Read the shading and hot season sensors. True if either changed."""
+        before = (self.season.active, self.hot.active)
+        for season, sensor in (
+            (self.season, self.season_sensor),
+            (self.hot, self.hot_sensor),
+        ):
+            if sensor:
+                state = self.hass.states.get(sensor)
+                if is_binary(sensor):
+                    season.update_binary(state_on(state))
+                else:
+                    season.update_numeric(state_float(state))
+        return (self.season.active, self.hot.active) != before
 
     @callback
     def _update_wind(self, now: datetime) -> tuple[bool, bool]:
@@ -397,7 +419,7 @@ class ShadeController:
     def _on_state(self, event: Event[EventStateChangedData]) -> None:
         entity_id = event.data["entity_id"]
         now = dt_util.utcnow()
-        if entity_id == self.season_sensor and self._update_season():
+        if entity_id in (self.season_sensor, self.hot_sensor) and self._update_season():
             self.notify()
             for blind in self.blinds.values():
                 blind.refresh()

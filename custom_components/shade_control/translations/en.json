@@ -46,6 +46,9 @@
           "season_sensor": "Shading season sensor",
           "season_threshold": "Threshold",
           "season_hysteresis": "Hysteresis",
+          "hot_sensor": "Hot season sensor",
+          "hot_threshold": "Hot threshold",
+          "hot_hysteresis": "Hot hysteresis",
           "wind_sensors": "Wind protection sensors",
           "wind_hold": "Hold time after wind",
           "shade_delay": "Shade delay",
@@ -55,6 +58,8 @@
         "data_description": {
           "season_sensor": "Sun shading runs only in shading season, so the sun can warm the house when it's cold. A temperature (e.g. the heat pump's 24 h mean outdoor temperature) with threshold and hysteresis, or any binary sensor used as is (on = shading season). Empty: always shading season.",
           "season_hysteresis": "Season ends below threshold − hysteresis, starts again from the threshold.",
+          "hot_sensor": "For rows in heat, such as the default Heat row (blinds fully closed where the sun shines in). A temperature with threshold and hysteresis, or any binary sensor used as is (on = hot season). Empty: the shading season sensor if it's a temperature, else never hot season.",
+          "hot_hysteresis": "Hot season ends below threshold − hysteresis, starts again from the threshold. Until the first reading it isn't hot season.",
           "wind_sensors": "Any binary sensors that should retract everything (wind, rain). Acts even with the master switch off.",
           "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly)."
         }
@@ -112,6 +117,7 @@
           "rule_move": "Move a row",
           "rule_delete": "Delete a row",
           "rule_yaml": "Edit the list as YAML",
+          "rule_defaults": "Reset to the defaults",
           "init": "Back"
         }
       },
@@ -135,6 +141,7 @@
           "go_back": "Go back without changes",
           "name": "Name",
           "blind_conditions": "Blind conditions",
+          "modes": "Mode is one of",
           "conditions": "Conditions",
           "target": "Target",
           "blind_delays": "Wait and keep: the blind's shade and open delay",
@@ -147,6 +154,7 @@
         "data_description": {
           "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
           "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+          "modes": "The blind's mode is one of these. Empty: any mode.",
           "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
         },
         "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
@@ -185,6 +193,13 @@
           "rule": "Row"
         },
         "description": "{rules}"
+      },
+      "rule_defaults": {
+        "title": "Reset the rule list to the defaults",
+        "description": "Every row is replaced by the default rows of this release: your own rows and changes are lost. Like any change here, it takes effect when you save.\n\n**Now:**\n{rules}\n\n**Defaults:**\n{defaults}",
+        "data": {
+          "reset": "Reset?"
+        }
       },
       "rule_yaml": {
         "title": "Rule list as YAML",
@@ -248,7 +263,7 @@
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
             "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
+            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
         },
@@ -271,7 +286,7 @@
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
             "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
+            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
         },
@@ -294,7 +309,7 @@
             "shade_delay_enable": "The shade delay applies only while this is on. Empty: always.",
             "open_delay": "How long the shade sensor must be off before the blind opens again. Empty: the controller's, now {open_delay_default} min.",
             "open_delay_enable": "The open delay applies only while this is on (e.g. sun_exposure's Clear-sky sun). Empty: always.",
-            "ignore_season": "For this blind, \"In shading season\" is always true and \"Outside shading season\" never, in every row."
+            "ignore_season": "For this blind, rows don't need \"In shading season\": it counts as met, so the blind shades all year. \"Outside shading season\" is still the real season."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}"
         },
@@ -408,6 +423,7 @@
             "go_back": "Go back without changes",
             "name": "Name",
             "blind_conditions": "Blind conditions",
+            "modes": "Mode is one of",
             "conditions": "Conditions",
             "target": "Target",
             "blind_delays": "Wait and keep: the blind's shade and open delay",
@@ -420,6 +436,7 @@
           "data_description": {
             "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
             "blind_conditions": "Checked on each blind's own sensors and state, so one row works for every blind. ANDed with the conditions below.",
+            "modes": "The blind's mode is one of these. Empty: any mode.",
             "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
           },
           "description": "When (blind conditions and conditions) → target.\n\n{rules}\n\n{preview}\n\n{error}",
@@ -526,6 +543,9 @@
       "shading_season": {
         "name": "Shading season"
       },
+      "hot_season": {
+        "name": "Hot season"
+      },
       "wind_protection": {
         "name": "Wind protection"
       }
@@ -613,10 +633,12 @@
         "not_shade": "Shade sensor off",
         "season": "In shading season",
         "not_season": "Outside shading season",
+        "hot": "In hot season",
+        "not_hot": "Outside hot season",
         "wind": "Wind protection on",
+        "not_wind": "Wind protection off",
         "override": "Override active",
-        "mode_manual": "Mode is manual",
-        "mode_set": "Mode is open, closed or shade",
+        "master_on": "Master switch on",
         "master_off": "Master switch off"
       }
     },
@@ -638,7 +660,7 @@
         "morning_weekend": "Morning, weekend or holiday → closed",
         "hot_morning": "Hot morning → closed",
         "calendar": "Calendar event running → shade",
-        "away_hot": "Away and hot → closed",
+        "heat_home": "Heat, someone home → shade",
         "door_lockout": "Door lockout → hold",
         "glare": "Glare → shade",
         "tilt_by_time": "Tilt by time → shade with tilt 40 %",
@@ -665,7 +687,7 @@
         "morning_weekend": "Morning, weekend or holiday",
         "hot_morning": "Hot morning",
         "calendar": "Calendar event running",
-        "away_hot": "Away and hot",
+        "heat_home": "Heat, someone home",
         "door_lockout": "Door lockout",
         "glare": "Glare",
         "tilt_by_time": "Tilt by time"
@@ -707,6 +729,12 @@
     "navigation": {
       "options": {
         "back": "← Back"
+      }
+    },
+    "reset_defaults": {
+      "options": {
+        "__back__": "← Back, change nothing",
+        "reset": "Yes, replace all rows with the defaults"
       }
     }
   },

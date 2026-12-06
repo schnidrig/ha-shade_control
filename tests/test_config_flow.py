@@ -5,6 +5,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shade_control.config_flow import suggest, validate_rules
 from custom_components.shade_control.const import DOMAIN
+from custom_components.shade_control.rules import default_rules
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -179,7 +180,7 @@ async def test_preview_follows_the_unsaved_list(
     )
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now,")
-    assert "- B: rule 7 (Otherwise open) → Open" in preview
+    assert "- B: rule 8 (Otherwise open) → Open" in preview
 
     # Add a row, not saved yet: the preview already counts it
     await hass.config_entries.options.async_configure(
@@ -218,7 +219,7 @@ async def test_preview_numbers_rows_as_the_controller_list(
     entry = await setup(
         {},
         [
-            # Leaves out a row above the winner: still the controller's 7
+            # Leaves out a row above the winner: still the controller's 8
             blind("cover.a", title="A", rules_removed=["master_off"]),
             blind(
                 "cover.b",
@@ -239,8 +240,8 @@ async def test_preview_numbers_rows_as_the_controller_list(
     )
     lines = r["description_placeholders"]["preview"].splitlines()[1:]
     assert lines == [
-        "- A: rule 7 (Otherwise open) → Open",
-        "- B: rule 7 (Open (B), changed for this blind) → Closed",
+        "- A: rule 8 (Otherwise open) → Open",
+        "- B: rule 8 (Open (B), changed for this blind) → Closed",
         "- C: this blind's own row (Mine) → Closed",
     ]
 
@@ -356,7 +357,8 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
     names = [r["name"] for r in rules]
     assert names[0] == "Good"
     assert rules[0]["shade_action"]["shade_position"] == 30
-    assert names.index("Sun") == names.index("Evening") - 1
+    # Evening went above the heat row; the sun row moved above the heat row
+    assert names.index("Sun") == names.index("Evening") + 1
     assert entry.options["open_delay"] == 20
     await wait_idle(hass, entry)
     assert hass.states.get("sensor.b_target") is not None  # reloaded fine
@@ -668,7 +670,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
     r = await to_menu()
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now, this")
-    assert "rule 6 (X) → Hold" in preview  # the extra row, above the sun row
+    assert "rule 6 (X) → Hold" in preview  # the extra row, above the heat row
     # Edit the controller's "Otherwise open": the blind's own version
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_pick_edit"}
@@ -682,7 +684,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         {"name": "Closed here", "target": "closed", "shade_action_section": {}},
     )
     assert (
-        "8. Closed here → closed (own version)"
+        "9. Closed here → closed (own version)"
         in (r["description_placeholders"]["rules"])
     )
     assert "unsaved" in r["description_placeholders"]["preview"]
@@ -975,6 +977,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         ("rule_move", {"rule": "__back__", "direction": "up"}),
         ("rule_delete", {"rule": "__back__"}),
         ("rule_yaml", {"go_back": True, "rules_yaml": []}),
+        ("rule_yaml", {"go_back": True}),
         (
             "rule_add",
             {
@@ -984,6 +987,8 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
                 "shade_action_section": {},
             },
         ),
+        # What the frontend sends with empty fields: it leaves them out
+        ("rule_add", {"go_back": True}),
     ):
         r = await hass.config_entries.options.async_configure(
             fid, {"next_step_id": step}
@@ -1000,6 +1005,7 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         "override",
         "mode_manual",
         "mode_set",
+        "heat",
         "sun",
         "default",
     ]
@@ -1075,3 +1081,39 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
     data = entry.subentries[sub.subentry_id].data
     assert data["rules_removed"] == ["master_off"]
     assert data["open_delay"] == 7 and data["shade_action"] == "close"
+
+
+async def test_reset_rules_to_defaults(hass: HomeAssistant, covers, setup) -> None:
+    """The rule list goes back to the release's defaults, only once confirmed."""
+    entry = await setup({}, [])
+    fid = (await options(hass, entry))["flow_id"]
+    configure = hass.config_entries.options.async_configure
+    await configure(fid, {"next_step_id": "rules"})
+    await configure(fid, {"next_step_id": "rule_delete"})
+    await configure(fid, {"rule": "wind"})
+    await configure(fid, {"next_step_id": "rule_yaml"})
+    r = await configure(fid, {"go_back": True})
+    # Not confirmed (the default choice): nothing changes
+    r = await configure(fid, {"next_step_id": "rule_defaults"})
+    assert r["step_id"] == "rule_defaults"
+    assert "Wind" in r["description_placeholders"]["defaults"]
+    r = await configure(fid, {"reset": "__back__"})
+    assert r["step_id"] == "rules"
+    r = await configure(fid, {"next_step_id": "rule_defaults"})
+    r = await configure(fid, {})
+    assert r["step_id"] == "rules"
+    r = await configure(fid, {"next_step_id": "init"})
+    r = await configure(fid, {"next_step_id": "save"})
+    await hass.async_block_till_done()
+    assert "wind" not in [r["id"] for r in entry.options["rules"]]
+
+    # Confirmed: the default list, own rows gone
+    fid = (await options(hass, entry))["flow_id"]
+    await configure(fid, {"next_step_id": "rules"})
+    await configure(fid, {"next_step_id": "rule_defaults"})
+    r = await configure(fid, {"reset": "reset"})
+    assert r["step_id"] == "rules"
+    await configure(fid, {"next_step_id": "init"})
+    await configure(fid, {"next_step_id": "save"})
+    await hass.async_block_till_done()
+    assert entry.options["rules"] == default_rules()

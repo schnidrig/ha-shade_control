@@ -61,6 +61,9 @@ from .const import (
     CONF_COMMAND_GAP,
     CONF_COVER,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_HOT_HYSTERESIS,
+    CONF_HOT_SENSOR,
+    CONF_HOT_THRESHOLD,
     CONF_IGNORE_SEASON,
     CONF_KIND,
     CONF_LIFT_CHANGE,
@@ -108,6 +111,7 @@ from .const import (
     KIND_BLIND,
     LIFT_FIXED,
     LIFT_OPEN_LIMIT,
+    MODES,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
     RULE_BLIND_DELAYS,
@@ -115,6 +119,7 @@ from .const import (
     RULE_ID,
     RULE_KEEP,
     RULE_KEEP_WHILE,
+    RULE_MODES,
     RULE_NAME,
     RULE_TARGET,
     RULE_TARGETS,
@@ -129,6 +134,7 @@ from .rules import (
     RECIPES,
     blind_rules,
     complete,
+    default_rules,
     insert_index,
     move,
     new_rule_id,
@@ -145,6 +151,7 @@ from .schema import (
     blind_settings,
     controller_options,
     override_end_choices,
+    validate_blind_conditions,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -155,6 +162,7 @@ CONF_USE_SUGGESTIONS = "use_suggestions"
 CONF_RULE = "rule"
 CONF_DIRECTION = "direction"
 CONF_RECIPE = "recipe"
+CONF_RESET = "reset"
 CONF_OWN_SHADE_ACTION = "own_shade_action"
 CONF_YAML = "rules_yaml"
 
@@ -241,6 +249,14 @@ def _req(key: str, values: Mapping[str, Any], default: Any) -> vol.Required:
     """A required field with a default (the current value)."""
     value = values.get(key)
     return vol.Required(key, default=default if value is None else value)
+
+
+def _dflt(key: str, values: Mapping[str, Any], default: Any) -> vol.Optional:
+    """An optional field with a default (the current value): for forms with
+    "Go back", which the frontend won't submit while a required field is
+    empty."""
+    value = values.get(key)
+    return vol.Optional(key, default=default if value is None else value)
 
 
 # --- suggestions -----------------------------------------------------------
@@ -648,6 +664,7 @@ def _own_version(rule: Mapping[str, Any]) -> dict[str, Any]:
     version: dict[str, Any] = {key: rule.get(key) for key in CHANGEABLE}
     for key in (
         RULE_BLIND_CONDITIONS,
+        RULE_MODES,
         RULE_CONDITIONS,
         RULE_WAIT_WHILE,
         RULE_KEEP_WHILE,
@@ -684,6 +701,9 @@ def _settings_schema(values: Mapping[str, Any]) -> vol.Schema:
             _opt(CONF_SEASON_SENSOR, values): SEASON_INPUT,
             _req(CONF_SEASON_THRESHOLD, values, 16.0): _number(-30, 50, 0.5, "°C"),
             _req(CONF_SEASON_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
+            _opt(CONF_HOT_SENSOR, values): SEASON_INPUT,
+            _req(CONF_HOT_THRESHOLD, values, 20.0): _number(-30, 60, 0.5, "°C"),
+            _req(CONF_HOT_HYSTERESIS, values, 1.0): _number(0, 10, 0.1, "K"),
             _opt(CONF_WIND_SENSORS, values): BINARIES,
             _req(CONF_WIND_HOLD, values, 10): MINUTES,
             _req(CONF_SHADE_DELAY, values, 0): MINUTES,
@@ -698,21 +718,21 @@ def _shade_action_fields(
 ) -> dict[vol.Marker, Any]:
     actions = BLIND_ACTIONS if tilt else [a for a in BLIND_ACTIONS if a != "tilt"]
     return {
-        _req(CONF_SHADE_ACTION, values, ACTION_FAVOURITE): _select(
+        _dflt(CONF_SHADE_ACTION, values, ACTION_FAVOURITE): _select(
             actions, "shade_action"
         ),
-        _req(CONF_SHADE_POSITION, values, 0): PERCENT,
-        _req(CONF_SHADE_TILT, values, 50): PERCENT,
-        _req(CONF_TILT_MODE, values, TILT_FIXED): _select(
+        _dflt(CONF_SHADE_POSITION, values, 0): PERCENT,
+        _dflt(CONF_SHADE_TILT, values, 50): PERCENT,
+        _dflt(CONF_TILT_MODE, values, TILT_FIXED): _select(
             [TILT_FIXED, TILT_BLOCK_SUN], "tilt_mode"
         ),
-        _req(CONF_LIFT_MODE, values, LIFT_FIXED): _select(
+        _dflt(CONF_LIFT_MODE, values, LIFT_FIXED): _select(
             [LIFT_FIXED, LIFT_OPEN_LIMIT], "lift_mode"
         ),
-        _req(CONF_AWNING_ACTION, values, "open"): _select(
+        _dflt(CONF_AWNING_ACTION, values, "open"): _select(
             AWNING_ACTIONS, "awning_action"
         ),
-        _req(CONF_AWNING_POSITION, values, 50): PERCENT,
+        _dflt(CONF_AWNING_POSITION, values, 50): PERCENT,
     }
 
 
@@ -936,23 +956,24 @@ def _rule_schema(
     """The row form; place: ask where it goes (default: for a new row)."""
     fields: dict[vol.Marker, Any] = {
         **GO_BACK_FIELD,
-        _req(RULE_NAME, values, ""): TEXT,
+        _opt(RULE_NAME, values): TEXT,
         _opt(RULE_BLIND_CONDITIONS, values): _select(
             BLIND_CONDITIONS, "blind_condition", multiple=True
         ),
+        _opt(RULE_MODES, values): _select(MODES, "mode", multiple=True),
         _opt(RULE_CONDITIONS, values): CONDITIONS,
-        _req(RULE_TARGET, values, "hold"): _select(RULE_TARGETS, "target"),
-        _req(RULE_BLIND_DELAYS, values, False): BOOL,
+        _dflt(RULE_TARGET, values, "hold"): _select(RULE_TARGETS, "target"),
+        _dflt(RULE_BLIND_DELAYS, values, False): BOOL,
         _opt(RULE_WAIT, values): MINUTES,
         _opt(RULE_WAIT_WHILE, values): CONDITIONS,
         _opt(RULE_KEEP, values): MINUTES,
         _opt(RULE_KEEP_WHILE, values): CONDITIONS,
     }
     action = dict(values.get("shade_action") or {})
-    fields[vol.Required("shade_action_section")] = section(
+    fields[vol.Optional("shade_action_section")] = section(
         vol.Schema(
             {
-                vol.Required(CONF_OWN_SHADE_ACTION, default=bool(action)): BOOL,
+                vol.Optional(CONF_OWN_SHADE_ACTION, default=bool(action)): BOOL,
                 **_shade_action_fields(action),
             }
         ),
@@ -964,7 +985,7 @@ def _rule_schema(
         ]
         index = insert_index(rules, values.get(RULE_AFTER))
         default = rules[index - 1][RULE_ID] if index > 0 else ""
-        fields[vol.Required(RULE_AFTER, default=default)] = _labelled(options)
+        fields[vol.Optional(RULE_AFTER, default=default)] = _labelled(options)
     return vol.Schema(fields)
 
 
@@ -975,12 +996,16 @@ async def _rule_from_input(
     rule: dict[str, Any] = {
         RULE_ID: base.get(RULE_ID) or new_rule_id(),
         RULE_NAME: user_input.get(RULE_NAME, ""),
-        RULE_BLIND_CONDITIONS: list(user_input.get(RULE_BLIND_CONDITIONS) or []),
+        RULE_BLIND_CONDITIONS: validate_blind_conditions(
+            list(user_input.get(RULE_BLIND_CONDITIONS) or [])
+        ),
         RULE_CONDITIONS: await _validate_conditions(
             hass, user_input.get(RULE_CONDITIONS)
         ),
         RULE_TARGET: user_input.get(RULE_TARGET, "hold"),
     }
+    if user_input.get(RULE_MODES):
+        rule[RULE_MODES] = [m for m in MODES if m in user_input[RULE_MODES]]
     for key in (RULE_WAIT, RULE_KEEP):
         if user_input.get(key):
             rule[key] = float(user_input[key])
@@ -1123,10 +1148,15 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Shading season, wind, delays, pause between commands."""
+        """Shading and hot season, wind, delays, pause between commands."""
         if user_input is not None:
             # group_covers: an option that was removed
-            for key in (CONF_SEASON_SENSOR, CONF_WIND_SENSORS, "group_covers"):
+            for key in (
+                CONF_SEASON_SENSOR,
+                CONF_HOT_SENSOR,
+                CONF_WIND_SENSORS,
+                "group_covers",
+            ):
                 self.options.pop(key, None)
             self.options.update(
                 {k: v for k, v in user_input.items() if v not in (None, "")}
@@ -1215,6 +1245,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
                 "rule_move",
                 "rule_delete",
                 "rule_yaml",
+                "rule_defaults",
                 "init",
             ],
         )
@@ -1368,6 +1399,29 @@ class ShadeControlOptionsFlow(OptionsFlow):
             description_placeholders=await self._placeholders(),
         )
 
+    async def async_step_rule_defaults(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Replace the whole list with this release's defaults, once confirmed."""
+        if user_input is not None:
+            if user_input[CONF_RESET] == CONF_RESET:
+                self.options[CONF_RULES] = default_rules()
+            return await self.async_step_rules()
+        return self.async_show_form(
+            step_id="rule_defaults",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_RESET, default=BACK): _select(
+                        [BACK, CONF_RESET], "reset_defaults"
+                    )
+                }
+            ),
+            description_placeholders={
+                "rules": _rules_text(self.rules),
+                "defaults": _rules_text(default_rules()),
+            },
+        )
+
     async def async_step_rule_yaml(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -1390,7 +1444,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     **GO_BACK_FIELD,
-                    vol.Required(CONF_YAML, default=copy.deepcopy(self.rules)): YAML,
+                    vol.Optional(CONF_YAML, default=copy.deepcopy(self.rules)): YAML,
                 }
             ),
             errors=errors,

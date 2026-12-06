@@ -11,21 +11,36 @@ stores only its differences (see [Per-blind differences](#per-blind-differences)
 
 ## Conditions
 
-A row's condition is its **blind conditions** and its **conditions**,
-all ANDed:
+A row's condition is its **blind conditions**, its **modes** and its
+**conditions**, all ANDed:
 
-- Blind conditions: *Shade sensor on / off*, *In / outside shading season*,
-  *Wind protection on*, *Override active*, *Mode is manual*, *Mode is open,
-  closed or shade*, *Master switch off*. Each is checked on the blind's own
-  sensors and state (its shade sensor, its mode, its override, and so on),
-  so one controller row works for every blind.
+- Blind conditions, each checked on the blind's own sensors and state, so
+  one controller row works for every blind. Every fact has both forms:
+
+  | Fact | Blind conditions | YAML |
+  |---|---|---|
+  | The blind's shade sensor | *Shade sensor on / off* | `shade`, `not_shade` |
+  | [Shading season](wind-and-season.md#shading-season) | *In / outside shading season* | `season`, `not_season` |
+  | [Hot season](wind-and-season.md#hot-season) | *In / outside hot season* | `hot`, `not_hot` |
+  | Wind protection (the blind's) | *Wind protection on / off* | `wind`, `not_wind` |
+  | The master switch | *Master switch on / off* | `master_on`, `master_off` |
+  | The blind's manual override | *Override active* | `override` |
+
+  The override has only one form: rows below the override row only win
+  when there is none. A row with both forms of a fact would never apply,
+  so the forms refuse it.
+- **Mode is one of**: the blind's mode is one of those picked (*Manual*,
+  *Open*, *Closed*, *Shade*, *Sun mode*). None picked: any mode.
 - Conditions: Home Assistant's own, from the automation editor: state,
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
 An unknown or unavailable entity makes a condition false, with one
-exception: the shade sensor. While it's unknown, a row that needs it holds
-its current state, and the rows below it don't apply (the blind isn't
-commanded).
+exception: the shade sensor. While it's unknown, *Shade sensor on* and
+*Shade sensor off* are both unknown, not false: a row that needs one of
+them holds its current state, and the rows below it don't apply (the blind
+isn't commanded). If another part of the row is false, the row is simply
+false. Season, hot season and wind are never unknown: their sensors keep
+the last state.
 
 Rows are evaluated again whenever an entity they use changes, and once a
 minute (for time, sun and template conditions).
@@ -83,29 +98,35 @@ changed, and any row can be moved or deleted, wind protection included.
 | 1 | Wind protection on | protected | (the wind hold time) |
 | 2 | Master switch off | hold | |
 | 3 | Override active | hold | |
-| 4 | Mode is manual | hold | |
-| 5 | Mode is open / closed / shade | that mode | |
+| 4 | Mode is one of: manual | hold | |
+| 5 | Mode is one of: open, closed, shade | that mode | |
 | … | *your rows* | | |
-| 6 | Shade sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
-| 7 | always | open | |
+| 6 | **Heat**: shade sensor on and in hot season | shade, fully closed (lift 0 %, tilt 0 %; awnings fully out) | the blind's delays |
+| 7 | **Sun**: shade sensor on and in shading season | shade | the blind's delays: wait = shade delay (only while the blind's shade-delay enable), keep = open delay (only while its open-delay enable) |
+| 8 | always | open | |
 
 - Wind protection is above the master switch, so it acts even with
   automation off.
 - Modes set by hand (rows 4–5) are above your rows, so a mode chosen on the
   dashboard isn't overruled by an evening or calendar row.
-- New rows go just above the sun row unless you choose another place.
+- In heat, the heat row wins over the sun row: blinds close fully, slats
+  too, wherever the sun shines in. Its own shade action is an ordinary
+  row field: change it, or delete the row to shade as usual in heat.
+- New rows go just above the heat row unless you choose another place.
 - Delete wind protection or move it below the master switch and it no longer
   protects in every situation: the list does what it says.
 - An empty list stays empty: no blind is commanded. The default list is
   only used until the list is first edited.
-- **The blind's delays** (a row option, on in the sun row): the row waits
-  the blind's shade delay and keeps for its open delay, instead of its own
-  wait and keep. The delays come from the controller (default: shade 0 min,
+- **The blind's delays** (a row option, on in the heat and sun rows): the
+  row waits the blind's shade delay and keeps for its open delay, instead
+  of its own wait and keep. The delays come from the controller (default: shade 0 min,
   open 15 min), [overridable per blind](shade-actions.md#controller-defaults).
   Their "only while" sensors are the blind's *Shade delay only while …* and
   *Open delay only while …* (unknown counts as on; none: always).
-- *Ignore shading season* on a blind: for that blind, *In shading season*
-  is always true and *Outside shading season* never, in every row.
+- *Ignore shading season* on a blind: for that blind, rows don't need *In
+  shading season*: it counts as met, so the blind shades all year. *Outside
+  shading season* is still the real season, so winter rows still work for
+  it, and the hot season isn't affected.
 - Target *the mode*: the blind's mode when it's open, closed or shade (used
   by row 5).
 
@@ -121,9 +142,9 @@ house: the ones in the recipes are examples.
 | Evening, someone home | sun below −6° and `nobody_home` off | hold |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
-| Hot morning | 05:30–09:00 and in shading season | closed |
+| Hot morning | 05:30–09:00 and in hot season | closed |
 | Calendar event running | `calendar.blinds` on and its event is called "Shade" | shade |
-| Away and hot | nobody home and shade sensor on | closed |
+| Heat, someone home | shade sensor on, in hot season and `nobody_home` off | shade (the blind's own shade action, not fully closed) |
 | Door lockout | terrace door open | hold (just below wind protection) |
 | Glare | TV on and shade sensor on | shade |
 | Tilt by time | after 15:00 and shade sensor on | shade with tilt 40 % |
@@ -185,8 +206,9 @@ calendar per group.
 ## Configuring the list
 
 **Configure > Rule list**: add a row (empty or from a recipe), edit, move up
-or down, delete, or edit the whole list as YAML. The forms show the list and,
-with the sensors and entities as they are now, which row wins and which
+or down, delete, edit the whole list as YAML, or reset it to the default
+rows of the installed release (after a confirmation). The forms show the
+list and, with the sensors and entities as they are now, which row wins and which
 target each blind gets. That already counts changes you haven't saved yet
 (then without the waits: it shows where each blind is heading). Changes are
 kept until **Save and close** in the main menu.
@@ -226,11 +248,14 @@ The YAML form takes a list of rows:
 ```
 
 Fields: `id`, `name`, `blind_conditions` (`shade`, `not_shade`, `season`,
-`not_season`, `wind`, `override`, `mode_manual`, `mode_set`, `master_off`),
-`conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
+`not_season`, `hot`, `not_hot`, `wind`, `not_wind`, `override`,
+`master_on`, `master_off`), `modes` (`manual`, `open`, `closed`, `shade`,
+`auto`; empty: any), `conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
 `mode`), `wait`, `wait_while`, `keep`, `keep_while` (minutes and
 conditions), `blind_delays` (true: wait and keep are the blind's delays),
 `shade_action`. Rows without an id get one. The list is stored as written.
+The blind conditions `mode_manual` and `mode_set` of earlier releases are
+still read, as `modes: [manual]` and `modes: [open, closed, shade]`.
 
 ## Per-blind differences
 
@@ -254,7 +279,7 @@ which row wins for it right now, and a menu:
   - *Rows to leave out*.
   - *Extra rows*: rows in the list format above. `after: <rule id>` sets
     where each goes (`after: ""` = at the top); without it, just above the
-    sun row.
+    heat row.
   - *Changed rows*: `<rule id>: {fields}`. Only the fields given are the
     blind's own; the others follow the controller's row. (An own version
     from the dialog has every field.)
@@ -269,7 +294,7 @@ changes:
 | Rows moved | Stay with their rows. |
 | A field of a row changed | The blind gets the new value, unless it has its own version of the row (or, in YAML, its own value for that field). |
 | A row deleted | Leaving it out and changes to it no longer apply. |
-| The row an extra row goes after deleted | The extra row goes to the default place (above the sun row, else above *Otherwise open*, else at the end). |
+| The row an extra row goes after deleted | The extra row goes to the default place (above the heat row, else the sun row, else *Otherwise open*, else at the end). |
 | A row deleted and added again | It's a new row with a new id: the old differences don't apply. In the YAML form, keep the old `id` and they do. |
 
 **Rules of this blind** lists differences that refer to rows the
@@ -279,7 +304,7 @@ controller's list no longer has. Saving the blind removes them.
 
 The target sensor's attributes:
 
-- `rule`: the winning row ("6. Sun").
+- `rule`: the winning row ("7. Sun").
 - `trace`: every row's state ("active", "entering until 14:05",
   "leaving until 14:20", "inactive").
 - `reason`: what happened to the command ("sent", "unchanged",

@@ -24,6 +24,7 @@ Per blind (one device each, in the cover's area):
 
 For the house: `switch.shade_control_automation` (master switch),
 `binary_sensor.shade_control_shading_season`,
+`binary_sensor.shade_control_hot_season`,
 `binary_sensor.shade_control_wind_protection`, `button.shade_control_resend_all`.
 
 Actions: `shade_control.set_mode` and `shade_control.resend`, targeting blinds
@@ -68,8 +69,9 @@ Assistant.
    and what manual moves do; the last one asks only for the values those
    choices need.
 3. Leave the modes on *auto*. The default rule list works as it is: shade
-   while the shade sensor is on and it is shading season, open otherwise,
-   with a 15-minute open delay.
+   while the shade sensor is on and it is shading season, close fully
+   instead in the hot season (from a 20 °C mean), open otherwise, with a
+   15-minute open delay.
 4. Add your own rows when you need them: **Configure > Rule list > Add a row
    from a recipe** (evening, mornings, calendar, glare, …).
 
@@ -84,7 +86,7 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
   position, tilt, awnings, tilt that blocks the sun, lift that follows the
   open limit, pacing, and how blinds follow the controller's defaults.
 - [Manual override](docs/manual-override.md)
-- [Wind, shading season and master switch](docs/wind-and-season.md)
+- [Wind, seasons and master switch](docs/wind-and-season.md)
 - [With sun_exposure](docs/sun-exposure.md)
 - [Migrating from automations or a blueprint](docs/migrating.md)
 - [Development](docs/development.md)

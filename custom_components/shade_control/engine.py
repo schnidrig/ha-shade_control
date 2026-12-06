@@ -11,11 +11,11 @@ Each rule moves between four states (docs/rules.md, "State machine"):
 
 The blind's target is the first rule, top to bottom, that is Active or
 Leaving. A condition result of None (unknown, only the shade-sensor
-blind condition produces it) freezes the rule: its state stays, its timer stops,
+blind conditions produce it) freezes the rule: its state stays, its timer stops,
 and while it isn't Active or Leaving it blocks the rules below it (hold).
 
-Also here: the shading season (numeric sensor with hysteresis, or a binary
-sensor) and wind protection (any sensor on, then a hold time).
+Also here: the shading season and the hot season (numeric sensor with
+hysteresis, or a binary sensor) and wind protection (any sensor on, then a hold time).
 """
 
 from __future__ import annotations
@@ -175,16 +175,18 @@ class ShadingSeason:
     """Whether it is shading season: a numeric sensor with hysteresis, or a
     binary sensor as it is.
 
-    In season until the first reading. Numeric: out of season once T drops below
-    threshold - hysteresis, in season again once T >= threshold. Unknown keeps
-    the last state.
+    Also the hot season (another threshold, starting out of season).
+    Numeric: out of season once T drops below threshold - hysteresis, in
+    season again once T >= threshold. Unknown keeps the last state.
     """
 
-    def __init__(self, threshold: float = 16.0, hysteresis: float = 1.0) -> None:
-        """Start in season (no reading yet)."""
+    def __init__(
+        self, threshold: float = 16.0, hysteresis: float = 1.0, active: bool = True
+    ) -> None:
+        """Start in season (default) or out of it, until the first reading."""
         self.threshold = threshold
         self.hysteresis = hysteresis
-        self.active = True
+        self.active = active
 
     def update_numeric(self, value: float | None) -> bool:
         """The state after a new temperature (None: unknown)."""
