@@ -858,7 +858,7 @@
           },
           "data_description": {
             "go_back": "Ticked: Submit goes back to the menu, and nothing in this form is kept.",
-            "rules_added": "A list of rows; 'after: <rule id>' sets where each goes."
+            "rules_added": "A list of rows; 'after:' and a rule id set where each goes."
           }
         }
       },

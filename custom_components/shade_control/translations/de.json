@@ -858,7 +858,7 @@
           },
           "data_description": {
             "go_back": "Angekreuzt: Absenden führt zurück zum Menü, nichts aus diesem Formular wird übernommen.",
-            "rules_added": "Eine Liste von Zeilen; 'after: <Regel-ID>' bestimmt die Stelle."
+            "rules_added": "Eine Liste von Zeilen; 'after:' und eine Regel-ID bestimmen die Stelle."
           }
         }
       },
