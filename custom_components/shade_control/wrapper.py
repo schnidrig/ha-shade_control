@@ -179,6 +179,26 @@ def apply_hiding(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, DATA_HIDDEN: records}
         )
+    for subentry in _blinds(entry).values():
+        # Older versions left the unique ID behind when they renamed
+        cover = subentry.data.get(CONF_COVER)
+        if cover and subentry.unique_id != cover and not _cover_in_use(entry, cover):
+            hass.config_entries.async_update_subentry(entry, subentry, unique_id=cover)
+
+
+def _cover_in_use(entry: ConfigEntry, cover: str) -> bool:
+    """Another subentry has this unique ID already."""
+    return any(s.unique_id == cover for s in entry.subentries.values())
+
+
+def _set_cover(
+    hass: HomeAssistant, entry: ConfigEntry, subentry: ConfigSubentry, cover: str
+) -> None:
+    """A blind's cover setting is renamed; its unique ID follows."""
+    changes: dict[str, Any] = {"data": {**subentry.data, CONF_COVER: cover}}
+    if not _cover_in_use(entry, cover):
+        changes["unique_id"] = cover
+    hass.config_entries.async_update_subentry(entry, subentry, **changes)
 
 
 def _hide(
@@ -206,9 +226,7 @@ def _hide(
     wrapper = registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
     if wrapper is not None and wrapper != cover:
         _rename(hass, wrapper, cover)
-    hass.config_entries.async_update_subentry(
-        entry, subentry, data={**subentry.data, CONF_COVER: raw}
-    )
+    _set_cover(hass, entry, subentry, raw)
     _LOGGER.info("%s hidden as %s; its paced cover is %s now", cover, raw, cover)
     return {"original": cover, "entry": original.id, "hid": hid}
 
@@ -252,9 +270,7 @@ def _show(
     elif changes:
         registry.async_update_entity(current, **changes)
     if subentry is not None and subentry.data.get(CONF_COVER) == current:
-        hass.config_entries.async_update_subentry(
-            entry, subentry, data={**subentry.data, CONF_COVER: new_id}
-        )
+        _set_cover(hass, entry, subentry, new_id)
     _LOGGER.info("%s shown again as %s", current, new_id)
 
 
@@ -271,6 +287,4 @@ def follow_rename(hass: HomeAssistant, entry: ConfigEntry, old: str, new: str) -
     entry reloads)."""
     for subentry in _blinds(entry).values():
         if subentry.data.get(CONF_COVER) == old:
-            hass.config_entries.async_update_subentry(
-                entry, subentry, data={**subentry.data, CONF_COVER: new}
-            )
+            _set_cover(hass, entry, subentry, new)

@@ -220,6 +220,7 @@ async def test_hide_and_show_again(hass: HomeAssistant, covers, setup) -> None:
     entry = await setup({}, [blind(cover, hide_original=True)])
     raw = f"{cover}_raw"
     assert subentry_of(entry).data["cover"] == raw
+    assert subentry_of(entry).unique_id == raw
     assert reg.async_get(raw).hidden_by is er.RegistryEntryHider.INTEGRATION
     assert reg.async_get(cover).platform == DOMAIN
     assert entry.data["hidden_covers"]
@@ -229,11 +230,26 @@ async def test_hide_and_show_again(hass: HomeAssistant, covers, setup) -> None:
 
     await reload_with(hass, entry, hide_original=False)
     assert subentry_of(entry).data["cover"] == cover
+    assert subentry_of(entry).unique_id == cover
     original = reg.async_get(cover)
     assert original.platform == "demo" and original.hidden_by is None
     assert reg.async_get(f"{cover}_wrapper").platform == DOMAIN
     assert not entry.data["hidden_covers"]
     assert hass.states.get("select.living_room_mode") is not None
+
+
+async def test_a_stale_unique_id_is_repaired(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Older versions left the unique ID at the old cover ID."""
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b")])
+    sub = subentry_of(entry)
+    hass.config_entries.async_update_subentry(entry, sub, unique_id="cover.b_raw")
+    await hass.async_block_till_done()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert subentry_of(entry).unique_id == "cover.b"
 
 
 async def test_a_users_own_hiding_stays(hass: HomeAssistant, covers, setup) -> None:
@@ -279,6 +295,7 @@ async def test_follows_a_rename(hass: HomeAssistant, covers, setup) -> None:
     await hass.async_block_till_done()
     await wait_idle(hass, entry)
     assert subentry_of(entry).data["cover"] == "cover.lounge"
+    assert subentry_of(entry).unique_id == "cover.lounge"
     assert blind_of(entry, "cover.lounge") is not None
     # The paced cover keeps its ID
     assert hass.states.get(f"{cover}_wrapper").attributes["original"] == (
