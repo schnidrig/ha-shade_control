@@ -116,9 +116,15 @@ of the controller's shade action, and each blind can differ:
 - A **minimum slat angle** (default −90°: none): the slats never open
   further (against glare from the bright sky). 0° keeps them at most
   horizontal.
-- **Re-tilt** only from a change of at least 5 % and at most every 10 min: each
-  re-tilt runs the motor, and a controller that estimates the tilt from run
-  time drifts a little with each run.
+- **Re-tilt** in steps of 5 % and at most every 10 min: each re-tilt runs
+  the motor, and a controller that estimates the tilt from run time drifts
+  a little with each run. The tilt is rounded down (more closed) to a
+  multiple of the step, so between steps the slats are a little more closed
+  than needed rather than letting sun through. That matters when the sun
+  sinks while the blind shades (windows facing west, in the afternoon):
+  without it, a 5 % step near closed is about 7° with the default
+  calibration, more than the margin. More closed goes from any change, more
+  open only from a whole step.
 
 The lift goes down once (the tilt sequence); then only the tilt follows the
 sun, never the lift. Profile angle unknown: keep the
@@ -140,9 +146,11 @@ the room.
   top and at the bottom of the glass; shade_control interpolates between
   them. 100 % always opens fully (and sends no tilt).
 - Only while the blind is in `shade`. The open limit is geometry, so there
-  is nothing to wait out: the blind follows it up and down, but only from a
-  change of at least 5 % (except to fully open) and at most every 10 min. A change that comes sooner is made once the 10 min
-  have passed.
+  is nothing to wait out: the blind follows it up and down in steps of 5 %
+  and at most every 10 min. A change that comes sooner is made once the
+  10 min have passed. The position is rounded down to a multiple of the
+  step, so the blind lags on the side that keeps the sun out: down goes
+  from any change, up only from a whole step (or to fully open).
 - Sensor unknown: keep the position.
 - The sensor is set per blind; the glass positions, the change and the
   interval are [controller defaults](#controller-defaults), in the second

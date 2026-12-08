@@ -185,7 +185,7 @@
               "tilt_calibration": "Welcher Prozentwert welchen Lamellenwinkel ergibt, als Paare Winkel:Prozent. Der Winkel ist in Grad ab waagrecht, Richtung geschlossen; Lamellen, die über waagrecht hinaus öffnen, haben dort einen negativen Winkel. 0:100, 75:0 heisst: waagrecht bei 100 %, geschlossen bei 75° und 0 %. Den Winkel bei einigen Positionen mit einem Neigungsmesser (Handy-App) messen. Mehr Punkte angeben, wenn der Winkel dem Prozentwert nicht gleichmässig folgt (viele Steuerungen kippen nach Motorlaufzeit).",
               "tilt_margin": "So viele Grad kommen zum berechneten Winkel dazu, der die Sonne gerade abblockt, damit keine direkte Sonne durchkommt (gewölbte Lamellen, ungenauer Winkel). Mehr ist sicherer, aber dunkler.",
               "min_angle": "Die Lamellen öffnen nie weiter als bis zu diesem Winkel, gegen Blendung durch den hellen Himmel. −90°: kein Minimum (so weit die Kalibrierung reicht); 0°: höchstens waagrecht.",
-              "retilt_change": "Jedes Nachführen lässt den Motor laufen, darum werden kleine Änderungen ausgelassen."
+              "retilt_change": "Jedes Nachführen lässt den Motor laufen, darum ändert die Neigung in Schritten dieser Grösse, gegen geschlossen gerundet, damit zwischen den Schritten keine Sonne durchkommt."
             }
           },
           "open_limit": {
@@ -199,7 +199,7 @@
             "data_description": {
               "position_glass_top": "100 % (und 0 % unten): Der Fahrweg des Stores entspricht dem Glas.",
               "position_glass_bottom": "0 % (und 100 % oben): Der Fahrweg des Stores entspricht dem Glas.",
-              "lift_change": "Kleinere Änderungen der Öffnungsgrenze werden ausgelassen (ausser ganz offen).",
+              "lift_change": "Der Behang bewegt sich in Schritten dieser Grösse, nach unten gerundet, damit zwischen den Schritten keine Sonne hereinkommt (ganz offen immer).",
               "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter."
             }
           }
@@ -730,7 +730,7 @@
                 "open_limit_sensor": "Wie viel vom Glas, von unten, frei bleiben darf, in % (z. B. Clear-sky open limit von sun_exposure).",
                 "position_glass_top": "100 % (und 0 % unten): Der Fahrweg des Stores entspricht dem Glas. Leer: der Wert der Steuerung, jetzt {position_glass_top_default} %.",
                 "position_glass_bottom": "0 % (und 100 % oben): Der Fahrweg des Stores entspricht dem Glas. Leer: der Wert der Steuerung, jetzt {position_glass_bottom_default} %.",
-                "lift_change": "Kleinere Änderungen der Öffnungsgrenze werden ausgelassen (ausser ganz offen). Leer: der Wert der Steuerung, jetzt {lift_change_default} %.",
+                "lift_change": "Der Behang bewegt sich in Schritten dieser Grösse, nach unten gerundet, damit zwischen den Schritten keine Sonne hereinkommt (ganz offen immer). Leer: der Wert der Steuerung, jetzt {lift_change_default} %.",
                 "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter. Leer: der Wert der Steuerung, jetzt {lift_interval_default} min."
               }
             },
@@ -753,7 +753,7 @@
                 "tilt_calibration": "Welcher Prozentwert welchen Lamellenwinkel ergibt, als Paare Winkel:Prozent. Der Winkel ist in Grad ab waagrecht, Richtung geschlossen; Lamellen, die über waagrecht hinaus öffnen, haben dort einen negativen Winkel. 0:100, 75:0 heisst: waagrecht bei 100 %, geschlossen bei 75° und 0 %. Den Winkel bei einigen Positionen mit einem Neigungsmesser (Handy-App) messen. Mehr Punkte angeben, wenn der Winkel dem Prozentwert nicht gleichmässig folgt (viele Steuerungen kippen nach Motorlaufzeit). Leer: der Wert der Steuerung, jetzt {tilt_calibration_default}.",
                 "tilt_margin": "So viele Grad kommen zum berechneten Winkel dazu, der die Sonne gerade abblockt, damit keine direkte Sonne durchkommt (gewölbte Lamellen, ungenauer Winkel). Mehr ist sicherer, aber dunkler. Leer: der Wert der Steuerung, jetzt {tilt_margin_default}°.",
                 "min_angle": "Die Lamellen öffnen nie weiter als bis zu diesem Winkel, gegen Blendung durch den hellen Himmel. −90°: kein Minimum (so weit die Kalibrierung reicht); 0°: höchstens waagrecht. Leer: der Wert der Steuerung, jetzt {min_angle_default}°.",
-                "retilt_change": "Jedes Nachführen lässt den Motor laufen, darum werden kleine Änderungen ausgelassen. Leer: der Wert der Steuerung, jetzt {retilt_change_default} %.",
+                "retilt_change": "Jedes Nachführen lässt den Motor laufen, darum ändert die Neigung in Schritten dieser Grösse, gegen geschlossen gerundet, damit zwischen den Schritten keine Sonne durchkommt. Leer: der Wert der Steuerung, jetzt {retilt_change_default} %.",
                 "retilt_interval": "Leer: der Wert der Steuerung, jetzt {retilt_interval_default} min."
               }
             },

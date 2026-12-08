@@ -13,6 +13,7 @@ from custom_components.shade_control.shading import (
     open_limit_to_position,
     parse_calibration,
     should_retilt,
+    step_down,
 )
 
 T0 = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
@@ -71,6 +72,33 @@ def test_should_retilt() -> None:
     assert not should_retilt(50, 53, at(-60), T0)  # change too small
     assert not should_retilt(50, 60, at(-5), T0)  # too soon
     assert should_retilt(50, 60, at(-10), T0)
+    assert should_retilt(50, 48, at(-10), T0)  # more closed: any change
+    assert not should_retilt(50, 48, at(-5), T0)  # but not too soon
+    assert not should_retilt(50, 50, at(-60), T0)
+
+
+def test_step_down() -> None:
+    assert step_down(54.9, 5) == 50
+    assert step_down(55, 5) == 55
+    assert step_down(55.0000000001 - 1e-10, 5) == 55
+    assert step_down(2, 5) == 0
+    assert step_down(100, 3) == 100  # fully open stays
+    assert step_down(99.5, 3) == 99
+    assert step_down(54.6, None) == 55  # no step: rounded
+    assert step_down(54.6, 0) == 55
+
+
+def test_safe_side_rounding() -> None:
+    cal = parse_calibration(None)
+    plain = block_sun_tilt(20, 68, 59, cal, margin=5)
+    stepped = block_sun_tilt(20, 68, 59, cal, margin=5, step=5)
+    assert stepped.tilt % 5 == 0 and stepped.tilt <= plain.tilt
+    assert plain.tilt - stepped.tilt < 5
+    assert stepped.angle == plain.angle  # the angle asked for, before the step
+    assert block_sun_tilt(60, 68, 59, cal, step=3).tilt == 100
+    assert open_limit_to_position(47.9, step=5) == 45
+    assert open_limit_to_position(100, step=3) == 100
+    assert open_limit_to_position(50, glass_top=80, glass_bottom=10, step=10) == 40
 
 
 def test_open_limit_to_position() -> None:
@@ -97,10 +125,10 @@ def test_lift_follower() -> None:
     assert f.next_check() is None
     assert f.update(at(25), None) is None  # unknown keeps
     assert f.update(at(40), 100) == 100  # fully open
-    assert f.update(at(51), 97) is None  # too small
-    f.update(at(52), 95)  # 5 %: moves
-    assert f.position == 95
-    assert f.update(at(63), 100) == 100  # to fully open, though under 5 %
+    assert f.update(at(51), 97) == 97  # lower: any change (the safe side)
+    assert f.update(at(62), 100) == 100  # to fully open, though under 5 %
+    assert f.update(at(73), 95) == 95
+    assert f.update(at(84), 98) is None  # higher, under 5 %
 
 
 def test_block_sun_beyond_horizontal() -> None:

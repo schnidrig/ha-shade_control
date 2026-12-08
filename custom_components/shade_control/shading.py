@@ -14,6 +14,12 @@ even closed slats can't block it: close fully.
 Lift that follows the open limit: the open-limit sensor says how much of
 the glass, from the bottom, may stay uncovered (100 = nothing to cover).
 HA covers use 100 = open.
+
+Both are rounded to the safe side: down (more closed, lower) to a multiple
+of the minimum change. A blind that follows the sun in steps then lags on
+the side that keeps the sun out, rather than letting it in until the next
+step (when the sun sinks during the afternoon). Moves to the safe side are
+made from any change, moves the other way only from the minimum change.
 """
 
 from __future__ import annotations
@@ -33,6 +39,19 @@ DEFAULT_CALIBRATION: tuple[tuple[float, float], ...] = (
     (54.0, 25.0),
     (90.0, 0.0),
 )
+
+
+def step_down(value: float, step: int | None) -> int:
+    """value (%) rounded to the safe side: down to a multiple of step.
+
+    100 stays 100 (fully open, or the slats as open as they go, is only
+    asked for when it's safe). step None or below 1: rounded normally.
+    """
+    if value >= 100:
+        return 100
+    if step is None or step < 1:
+        return round(value)
+    return max(math.floor(value / step + 1e-9) * step, 0)
 
 
 def cutoff_angle(profile: float, width: float, spacing: float) -> float | None:
@@ -95,11 +114,13 @@ def block_sun_tilt(
     calibration: Sequence[tuple[float, float]],
     margin: float = 5.0,
     min_angle: float | None = None,
+    step: int | None = None,
 ) -> TiltResult:
     """The tilt % that blocks direct sun at this profile angle.
 
     The slats open as far as the calibration goes (its first angle, which
-    may be beyond horizontal: negative), or to min_angle."""
+    may be beyond horizontal: negative), or to min_angle. With step, the
+    tilt is rounded down (more closed) to a multiple of it."""
     closed_angle = calibration[-1][0]
     cutoff = cutoff_angle(profile, width, spacing)
     if cutoff is None:
@@ -109,7 +130,7 @@ def block_sun_tilt(
         if min_angle is not None:
             angle = max(angle, min_angle)
         angle = min(angle, closed_angle)
-    return TiltResult(round(angle_to_tilt(angle, calibration)), cutoff, angle)
+    return TiltResult(step_down(angle_to_tilt(angle, calibration), step), cutoff, angle)
 
 
 def should_retilt(
@@ -120,31 +141,36 @@ def should_retilt(
     min_change: float = 5,
     min_interval: timedelta = timedelta(minutes=10),
 ) -> bool:
-    """Whether to send a new tilt: it changed by at least min_change, and
-    the last re-tilt was at least min_interval ago."""
+    """Whether to send a new tilt: it is more closed (any change), or more
+    open by at least min_change, and the last re-tilt was at least
+    min_interval ago."""
     if current is None:
         return True
-    if abs(new - current) < min_change:
+    if new == current or (new > current and new - current < min_change):
         return False
     return last_at is None or now - last_at >= min_interval
 
 
 def open_limit_to_position(
-    limit: float, glass_top: float | None = None, glass_bottom: float | None = None
+    limit: float,
+    glass_top: float | None = None,
+    glass_bottom: float | None = None,
+    step: int | None = None,
 ) -> int:
     """The cover position (100 = open) for an open limit in %.
 
     Without calibration the blind's travel matches the glass, so position =
     open limit. With the positions at which the blind's bottom edge is at
     the top and the bottom of the glass, linear between them. 100 % always
-    opens fully.
+    opens fully. With step, the position is rounded down (lower) to a
+    multiple of it.
     """
     limit = min(max(limit, 0.0), 100.0)
     if limit >= 100:
         return 100
     if glass_top is None or glass_bottom is None:
-        return round(limit)
-    return round(glass_bottom + (glass_top - glass_bottom) * limit / 100)
+        return step_down(limit, step)
+    return step_down(glass_bottom + (glass_top - glass_bottom) * limit / 100, step)
 
 
 @dataclass
@@ -153,9 +179,10 @@ class LiftFollower:
     minute.
 
     The open limit is geometry, so there is nothing to wait out: a change
-    is followed in either direction, but only if it is at least min_change
-    (except to 100: fully open) and at least min_interval after the last
-    move. A change that comes too soon is made once the interval has passed.
+    is followed in either direction, at least min_interval after the last
+    move. Down (more covered), any change; up, only one of at least
+    min_change (except to 100: fully open). A change that comes too soon is
+    made once the interval has passed.
     """
 
     min_change: float = 5
@@ -175,7 +202,9 @@ class LiftFollower:
         if self.position is None:
             return self._move(now, wanted)
         change = abs(wanted - self.position)
-        if change == 0 or (change < self.min_change and wanted < 100):
+        if change == 0 or (
+            wanted > self.position and change < self.min_change and wanted < 100
+        ):
             self.pending = False
             return None
         if self.moved_at is not None and now - self.moved_at < self.min_interval:

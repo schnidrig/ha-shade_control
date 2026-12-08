@@ -894,6 +894,7 @@ class Blind:
                 value,
                 self.settings.get(CONF_POSITION_GLASS_TOP),
                 self.settings.get(CONF_POSITION_GLASS_BOTTOM),
+                int(self.settings[CONF_LIFT_CHANGE]),
             )
         )
 
@@ -926,6 +927,7 @@ class Blind:
             parse_calibration(self.settings[CONF_TILT_CALIBRATION]),
             float(self.settings[CONF_TILT_MARGIN]),
             None if min_angle in (None, "") else float(min_angle),
+            int(self.settings[CONF_RETILT_CHANGE]),
         )
         return self.tilt_info
 

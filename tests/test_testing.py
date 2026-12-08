@@ -316,7 +316,8 @@ async def test_skip_delays_also_skips_tilt_and_lift_pacing(
         tilt = await run(skip, profile_angle=30, open_limit=50)
         lift = await run(skip, profile_angle=30, open_limit=20)
         if skip:
-            assert tilt == [("set_cover_tilt_position", {"tilt_position": 61})]
+            # 61 %, rounded down to the 5 % step
+            assert tilt == [("set_cover_tilt_position", {"tilt_position": 60})]
             assert lift[0] == ("set_cover_position", {"position": 20})
         else:
             assert tilt == [] and lift == []

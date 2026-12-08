@@ -73,8 +73,8 @@ result straight away.
 The same goes for [tilt that blocks the sun and lift that follows the open
 limit](shade-actions.md): in an executed test, a new profile angle or open
 limit is followed only after the re-tilt or lift interval (default 10 min).
-With *Skip waits and keeps* it is followed at once. The minimum change
-still applies.
+With *Skip waits and keeps* it is followed at once. The step (minimum
+change) still applies: the tilt and position are rounded down to it.
 
 The test uses the saved settings and rule list. Save changes made elsewhere
 in the options before testing them.

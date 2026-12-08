@@ -185,7 +185,7 @@
               "tilt_calibration": "Which tilt % gives which slat angle, as pairs of angle:tilt. The angle is in degrees from horizontal towards closed; slats that open beyond horizontal have a negative angle. 0:100, 75:0 means horizontal at 100 % and closed at 75° and 0 %. Measure the angle with a phone inclinometer at a few tilt positions. Add more points if the angle doesn't change evenly with the % (many controllers tilt by motor run time).",
               "tilt_margin": "Degrees added to the calculated angle that just blocks the sun, so no direct sun slips through (curved slats, a tilt that isn't exact). More is safer, but darker.",
               "min_angle": "The slats never open further than this, against glare from the bright sky. −90°: no minimum (as far as the calibration goes); 0°: at most horizontal.",
-              "retilt_change": "Each re-tilt runs the motor, so small changes are skipped."
+              "retilt_change": "Each re-tilt runs the motor, so the tilt moves in steps of this size, rounded towards closed so no sun slips through between steps."
             }
           },
           "open_limit": {
@@ -199,7 +199,7 @@
             "data_description": {
               "position_glass_top": "100 % (and 0 % at the bottom): the blind's travel matches the glass.",
               "position_glass_bottom": "0 % (and 100 % at the top): the blind's travel matches the glass.",
-              "lift_change": "Smaller changes of the open limit are skipped (except to fully open).",
+              "lift_change": "The blind moves in steps of this size, rounded down so the sun stays out between steps (fully open always).",
               "lift_interval": "Minimum time since the last move before the blind follows a new open limit, up or down."
             }
           }
@@ -730,7 +730,7 @@
                 "open_limit_sensor": "How much of the glass, from the bottom, may stay uncovered, in % (e.g. sun_exposure's Clear-sky open limit).",
                 "position_glass_top": "100 % (and 0 % at the bottom): the blind's travel matches the glass. Empty: the controller's, now {position_glass_top_default} %.",
                 "position_glass_bottom": "0 % (and 100 % at the top): the blind's travel matches the glass. Empty: the controller's, now {position_glass_bottom_default} %.",
-                "lift_change": "Smaller changes of the open limit are skipped (except to fully open). Empty: the controller's, now {lift_change_default} %.",
+                "lift_change": "The blind moves in steps of this size, rounded down so the sun stays out between steps (fully open always). Empty: the controller's, now {lift_change_default} %.",
                 "lift_interval": "Minimum time since the last move before the blind follows a new open limit, up or down. Empty: the controller's, now {lift_interval_default} min."
               }
             },
@@ -753,7 +753,7 @@
                 "tilt_calibration": "Which tilt % gives which slat angle, as pairs of angle:tilt. The angle is in degrees from horizontal towards closed; slats that open beyond horizontal have a negative angle. 0:100, 75:0 means horizontal at 100 % and closed at 75° and 0 %. Measure the angle with a phone inclinometer at a few tilt positions. Add more points if the angle doesn't change evenly with the % (many controllers tilt by motor run time). Empty: the controller's, now {tilt_calibration_default}.",
                 "tilt_margin": "Degrees added to the calculated angle that just blocks the sun, so no direct sun slips through (curved slats, a tilt that isn't exact). More is safer, but darker. Empty: the controller's, now {tilt_margin_default}°.",
                 "min_angle": "The slats never open further than this, against glare from the bright sky. −90°: no minimum (as far as the calibration goes); 0°: at most horizontal. Empty: the controller's, now {min_angle_default}°.",
-                "retilt_change": "Each re-tilt runs the motor, so small changes are skipped. Empty: the controller's, now {retilt_change_default} %.",
+                "retilt_change": "Each re-tilt runs the motor, so the tilt moves in steps of this size, rounded towards closed so no sun slips through between steps. Empty: the controller's, now {retilt_change_default} %.",
                 "retilt_interval": "Empty: the controller's, now {retilt_interval_default} min."
               }
             },
