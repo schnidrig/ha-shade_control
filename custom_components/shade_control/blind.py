@@ -944,6 +944,12 @@ class Blind:
             or self.kind == KIND_AWNING
         ):
             return
+        # An executed test with "skip waits and keeps" doesn't wait out the
+        # lift and re-tilt intervals either
+        skip = self.test is not None and self.test.skip_delays
+        self.follower.min_interval = (
+            timedelta(0) if skip else _minutes(self.settings[CONF_LIFT_INTERVAL])
+        )
         if action.lift_mode == LIFT_OPEN_LIMIT:
             position = self.follower.update(now, self._open_limit_position())
             if position is not None:
@@ -970,7 +976,7 @@ class Blind:
                 self.tilt_at,
                 now,
                 float(self.settings[CONF_RETILT_CHANGE]),
-                _minutes(self.settings[CONF_RETILT_INTERVAL]),
+                timedelta(0) if skip else _minutes(self.settings[CONF_RETILT_INTERVAL]),
             )
         ):
             self.seq += 1

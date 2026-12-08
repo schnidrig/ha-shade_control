@@ -156,13 +156,13 @@ from .rules import (
     recipe_row,
 )
 from .schema import (
-    BLIND_ONLY_DEFAULTS,
+    BLOCK_SUN_DEFAULTS,
+    OPEN_LIMIT_DEFAULTS,
     OVERRIDABLE_DEFAULTS,
     OVERRIDE_DEFAULTS,
     RULES_SCHEMA,
     SHADE_ACTION_DEFAULTS,
     SHADE_ACTION_SCHEMA,
-    blind_only_differences,
     blind_settings,
     controller_options,
     override_end_choices,
@@ -1173,8 +1173,13 @@ async def _controller_defaults(
             CONF_AWNING_POSITION,
             CONF_OVERRIDE_MINUTES,
             CONF_TRAVEL_TIME,
+            *(k for k in BLOCK_SUN_DEFAULTS if k != CONF_TILT_CALIBRATION),
+            *OPEN_LIMIT_DEFAULTS,
         )
     }
+    placeholders[f"{CONF_TILT_CALIBRATION}_default"] = _calibration_text(
+        controller[CONF_TILT_CALIBRATION]
+    )
     placeholders[f"{CONF_OVERRIDE_TIME}_default"] = str(controller[CONF_OVERRIDE_TIME])[
         :5
     ]
@@ -1732,12 +1737,39 @@ class ShadeControlOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """The positions the chosen shade actions need (skipped if none)."""
         values = controller_options(self.options)
+        errors: dict[str, str] = {}
+        error = ""
+        if user_input is not None:
+            try:
+                self.options.update(_shading_input(user_input))
+            except vol.Invalid as err:
+                errors["base"] = "invalid_calibration"
+                error = str(err)
+            else:
+                return await self.async_step_init()
         fields = _position_fields(values, blinds=True, awnings=True)
-        if user_input is not None or not fields:
-            self.options.update(user_input or {})
-            return await self.async_step_init()
+        # Collapsed unless the default shade action uses them: blinds can
+        # choose them for themselves
+        for name, uses, shown in (
+            (
+                SECTION_BLOCK_SUN,
+                _tilts(values) and values.get(CONF_TILT_MODE) == TILT_BLOCK_SUN,
+                _block_sun_fields(values),
+            ),
+            (
+                SECTION_OPEN_LIMIT,
+                _lifts(values) and values.get(CONF_LIFT_MODE) == LIFT_OPEN_LIMIT,
+                _open_limit_fields(values),
+            ),
+        ):
+            fields[vol.Required(name)] = section(
+                vol.Schema(shown), {"collapsed": not uses}
+            )
         return self.async_show_form(
-            step_id="shade_action_values", data_schema=vol.Schema(fields)
+            step_id="shade_action_values",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"error": error},
         )
 
     async def async_step_override(
@@ -2084,14 +2116,9 @@ BLIND_KEYS = (
     CONF_HIGHEST_PROTECT,
 )
 LIMIT_KEYS = BLIND_KEYS[-5:]
-# Optional per-blind values without a default: empty removes them
-BLIND_OPTIONAL_KEYS = (
-    CONF_PROFILE_SENSOR,
-    CONF_MIN_ANGLE,
-    CONF_OPEN_LIMIT_SENSOR,
-    CONF_POSITION_GLASS_TOP,
-    CONF_POSITION_GLASS_BOTTOM,
-)
+# The sensors of block the sun and the open limit: per blind only, empty
+# removes them
+BLIND_OPTIONAL_KEYS = (CONF_PROFILE_SENSOR, CONF_OPEN_LIMIT_SENSOR)
 RULE_KEYS = (CONF_RULES_REMOVED, CONF_RULES_ADDED, CONF_RULES_CHANGED)
 
 
@@ -2099,7 +2126,7 @@ def _calibration_text(points: Any) -> str:
     try:
         return ", ".join(f"{a:g}:{t:g}" for a, t in points)
     except (TypeError, ValueError):
-        return "0:100, 75:0"
+        return _calibration_text(BLOCK_SUN_DEFAULTS[CONF_TILT_CALIBRATION])
 
 
 def _parse_calibration_text(text: str) -> list[list[float]]:
@@ -2118,30 +2145,80 @@ def _parse_calibration_text(text: str) -> list[list[float]]:
     return sorted(points)
 
 
-def _block_sun_fields(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
-    return {
-        _opt(CONF_PROFILE_SENSOR, values): NUMERIC,
-        _req(CONF_SLAT_WIDTH, values, 80): _number(1, 500, 1, "mm"),
-        _req(CONF_SLAT_SPACING, values, 70): _number(1, 500, 1, "mm"),
-        vol.Required(
+def _calibration_marker(
+    values: Mapping[str, Any], own: Mapping[str, Any] | None
+) -> vol.Marker:
+    """The tilt calibration as text: required for the controller, for a
+    blind optional with only its own value (empty follows the controller)."""
+    if own is None:
+        return vol.Required(
             CONF_TILT_CALIBRATION,
             default=_calibration_text(values.get(CONF_TILT_CALIBRATION)),
-        ): TEXT,
-        _req(CONF_TILT_MARGIN, values, 5): _number(0, 45, 0.5, "°"),
-        _opt(CONF_MIN_ANGLE, values): _number(0, 90, 1, "°"),
-        _req(CONF_RETILT_CHANGE, values, 5): PERCENT,
-        _req(CONF_RETILT_INTERVAL, values, 10): MINUTES,
-    }
+        )
+    if own.get(CONF_TILT_CALIBRATION) is None:
+        return vol.Optional(CONF_TILT_CALIBRATION)
+    return vol.Optional(
+        CONF_TILT_CALIBRATION,
+        description={"suggested_value": _calibration_text(own[CONF_TILT_CALIBRATION])},
+    )
 
 
-def _open_limit_fields(values: Mapping[str, Any]) -> dict[vol.Marker, Any]:
+def _block_sun_fields(
+    values: Mapping[str, Any], own: Mapping[str, Any] | None = None
+) -> dict[vol.Marker, Any]:
+    """Tilt that blocks the sun; for a blind (own given) with its sensor."""
+    sensor = {} if own is None else {_opt(CONF_PROFILE_SENSOR, values): NUMERIC}
+    d = BLOCK_SUN_DEFAULTS
     return {
-        _opt(CONF_OPEN_LIMIT_SENSOR, values): NUMERIC,
-        _opt(CONF_POSITION_GLASS_TOP, values): PERCENT,
-        _opt(CONF_POSITION_GLASS_BOTTOM, values): PERCENT,
-        _req(CONF_LIFT_CHANGE, values, 5): PERCENT,
-        _req(CONF_LIFT_INTERVAL, values, 10): MINUTES,
+        **sensor,
+        _value_marker(CONF_SLAT_WIDTH, values, d[CONF_SLAT_WIDTH], own): _number(
+            1, 500, 1, "mm"
+        ),
+        _value_marker(CONF_SLAT_SPACING, values, d[CONF_SLAT_SPACING], own): _number(
+            1, 500, 1, "mm"
+        ),
+        _calibration_marker(values, own): TEXT,
+        _value_marker(CONF_TILT_MARGIN, values, d[CONF_TILT_MARGIN], own): _number(
+            0, 45, 0.5, "°"
+        ),
+        _value_marker(CONF_MIN_ANGLE, values, d[CONF_MIN_ANGLE], own): _number(
+            -90, 90, 1, "°"
+        ),
+        _value_marker(CONF_RETILT_CHANGE, values, d[CONF_RETILT_CHANGE], own): PERCENT,
+        _value_marker(
+            CONF_RETILT_INTERVAL, values, d[CONF_RETILT_INTERVAL], own
+        ): MINUTES,
     }
+
+
+def _open_limit_fields(
+    values: Mapping[str, Any], own: Mapping[str, Any] | None = None
+) -> dict[vol.Marker, Any]:
+    """Lift that follows the open limit; for a blind (own given) with its
+    sensor."""
+    sensor = {} if own is None else {_opt(CONF_OPEN_LIMIT_SENSOR, values): NUMERIC}
+    d = OPEN_LIMIT_DEFAULTS
+    return {
+        **sensor,
+        _value_marker(
+            CONF_POSITION_GLASS_TOP, values, d[CONF_POSITION_GLASS_TOP], own
+        ): PERCENT,
+        _value_marker(
+            CONF_POSITION_GLASS_BOTTOM, values, d[CONF_POSITION_GLASS_BOTTOM], own
+        ): PERCENT,
+        _value_marker(CONF_LIFT_CHANGE, values, d[CONF_LIFT_CHANGE], own): PERCENT,
+        _value_marker(CONF_LIFT_INTERVAL, values, d[CONF_LIFT_INTERVAL], own): MINUTES,
+    }
+
+
+def _shading_input(user_input: Mapping[str, Any]) -> dict[str, Any]:
+    """A form's input with the sections flattened and the tilt calibration
+    parsed (raises vol.Invalid). An empty calibration is None."""
+    flat = _flat(user_input)
+    if CONF_TILT_CALIBRATION in flat:
+        text = str(flat[CONF_TILT_CALIBRATION] or "").strip()
+        flat[CONF_TILT_CALIBRATION] = _parse_calibration_text(text) if text else None
+    return flat
 
 
 class BlindSubentryFlow(ConfigSubentryFlow):
@@ -2279,12 +2356,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                         own[key] = user_input[key]
                 self._own = own
                 self._values = {
-                    **BLIND_ONLY_DEFAULTS,
-                    **{
-                        k: v
-                        for k, v in values.items()
-                        if v is not None and k not in OVERRIDABLE_DEFAULTS
-                    },
+                    k: v
+                    for k, v in values.items()
+                    if v is not None and k not in OVERRIDABLE_DEFAULTS
                 }
                 return await self.async_step_shade()
             # A delay left empty is missing from the input
@@ -2453,11 +2527,11 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         if not awning:
             if _lifts(values) and values.get(CONF_LIFT_MODE) == LIFT_OPEN_LIMIT:
                 fields[vol.Required(SECTION_OPEN_LIMIT)] = section(
-                    vol.Schema(_open_limit_fields(values))
+                    vol.Schema(_open_limit_fields(values, self._own))
                 )
             if _tilts(values) and values.get(CONF_TILT_MODE) == TILT_BLOCK_SUN:
                 fields[vol.Required(SECTION_BLOCK_SUN)] = section(
-                    vol.Schema(_block_sun_fields(values))
+                    vol.Schema(_block_sun_fields(values, self._own))
                 )
         if override := _override_value_fields(values, own=self._own):
             fields[vol.Required(SECTION_OVERRIDE)] = section(vol.Schema(override))
@@ -2466,34 +2540,27 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     def _apply_values(self, user_input: Mapping[str, Any]) -> None:
         """The values form into the settings (raises vol.Invalid)."""
         own_keys = [str(marker) for marker in self._own_value_fields()]
-        flat = {k: v for k, v in user_input.items() if not isinstance(v, dict)}
-        for name in (SECTION_BLOCK_SUN, SECTION_OPEN_LIMIT, SECTION_OVERRIDE):
+        sensors: dict[str, Any] = {}
+        for name, fields in (
+            (SECTION_BLOCK_SUN, _block_sun_fields({}, {})),
+            (SECTION_OPEN_LIMIT, _open_limit_fields({}, {})),
+        ):
             if name not in user_input:
                 continue
-            part = dict(user_input[name] or {})
-            # An optional field left empty is missing from the input
-            shown = (
-                _block_sun_fields({})
-                if name == SECTION_BLOCK_SUN
-                else _open_limit_fields({})
-                if name == SECTION_OPEN_LIMIT
-                else {}
-            )
-            for marker in shown:
-                if str(marker) in BLIND_OPTIONAL_KEYS:
-                    part.setdefault(str(marker), None)
-            flat.update(part)
-        if CONF_TILT_CALIBRATION in flat:
-            flat[CONF_TILT_CALIBRATION] = _parse_calibration_text(
-                str(flat[CONF_TILT_CALIBRATION])
-            )
+            for key in map(str, fields):
+                if key in BLIND_OPTIONAL_KEYS:
+                    # An optional field left empty is missing from the input
+                    sensors[key] = (user_input[name] or {}).get(key)
+                else:
+                    own_keys.append(key)
+        flat = _shading_input(user_input)
         # An own value left empty follows the controller
         for key in own_keys:
-            if (value := flat.pop(key, None)) is None:
+            if (value := flat.get(key)) is None:
                 self._own.pop(key, None)
             else:
                 self._own[key] = value
-        self._values.update(flat)
+        self._values.update(sensors)
 
     # rules: the blind's differences from the controller's list
 
@@ -2822,7 +2889,6 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         data = dict(self._basics)
         data.update({k: v for k, v in self._diffs.items() if v})
         data.update(self._own)
-        data.update(blind_only_differences(self._values))
         for key in BLIND_OPTIONAL_KEYS:
             if self._values.get(key) not in (None, ""):
                 data[key] = self._values[key]

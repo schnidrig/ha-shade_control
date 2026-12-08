@@ -53,7 +53,7 @@ def test_calibration_mapping() -> None:
 
 
 def test_block_sun_tilt() -> None:
-    cal = list(DEFAULT_CALIBRATION)
+    cal = [(0.0, 100.0), (75.0, 0.0)]
     high = block_sun_tilt(60, 80, 70, cal, margin=5)
     assert high.angle == 0 and high.tilt == 100  # margin doesn't go below 0
     assert block_sun_tilt(60, 80, 70, cal, margin=5, min_angle=15).tilt == 80
@@ -101,3 +101,14 @@ def test_lift_follower() -> None:
     f.update(at(52), 95)  # 5 %: moves
     assert f.position == 95
     assert f.update(at(63), 100) == 100  # to fully open, though under 5 %
+
+
+def test_block_sun_beyond_horizontal() -> None:
+    """Slats that open beyond horizontal (a negative angle in the
+    calibration) open that far for high sun, unless the minimum angle
+    stops them."""
+    cal = parse_calibration([[-2, 100], [15, 75], [90, 0]])
+    high = block_sun_tilt(60, 68, 59, cal, margin=5)
+    assert high.angle == -2 and high.tilt == 100
+    flat = block_sun_tilt(60, 68, 59, cal, margin=5, min_angle=0)
+    assert flat.angle == 0 and flat.tilt == 97

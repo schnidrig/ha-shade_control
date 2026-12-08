@@ -1000,18 +1000,26 @@ async def test_options_shade_action_and_override(
         fid, nest(r, {"shade_choice": "tilt", "awning_action": "position"})
     )
     assert r["step_id"] == "shade_action_values"
-    assert _fields(r) == {"shade_position", "shade_tilt", "awning_position"}
+    assert _fields(r) == {
+        "shade_position",
+        "shade_tilt",
+        "awning_position",
+        "block_sun",
+        "open_limit",
+    }
     r = await hass.config_entries.options.async_configure(
         fid, nest(r, {"shade_position": 10, "shade_tilt": 40, "awning_position": 70})
     )
     assert r["step_id"] == "init"
-    # Favourite and fully out need no values: straight back to the menu
+    # Favourite and fully out: only block the sun and the open limit
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "shade_action"}
     )
     r = await hass.config_entries.options.async_configure(
         fid, nest(r, {"shade_choice": "favourite", "awning_action": "open"})
     )
+    assert _fields(r) == {"block_sun", "open_limit"}
+    r = await hass.config_entries.options.async_configure(fid, nest(r, {}))
     assert r["step_id"] == "init"
     r = await hass.config_entries.options.async_configure(
         fid, {"next_step_id": "override"}
@@ -1031,6 +1039,100 @@ async def test_options_shade_action_and_override(
     assert opts["awning_action"] == "open" and opts["awning_position"] == 70
     assert opts["override_end"] == "time" and opts["override_time"] == "06:30:00"
     assert opts["override_enabled"] is True and opts["travel_time"] == 90
+
+
+async def test_shading_defaults_on_the_controller(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Block the sun and the open limit: everything but the sensors is a
+    controller default; a blind's empty field follows it, its own value
+    replaces it."""
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b", slat_width=60.0)])
+    sub = next(iter(entry.subentries.values()))
+    fid = (await options(hass, entry))["flow_id"]
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "shade_action"}
+    )
+    r = await hass.config_entries.options.async_configure(
+        fid, nest(r, {"shade_choice": "tilt_block_sun", "awning_action": "open"})
+    )
+    assert "profile_sensor" not in form_fields(r)
+    values = {
+        "block_sun": {
+            "slat_width": 90,
+            "slat_spacing": 75,
+            "tilt_calibration": "nonsense",
+            "tilt_margin": 4,
+            "min_angle": 10,
+            "retilt_change": 5,
+            "retilt_interval": 10,
+        },
+        "open_limit": {
+            "position_glass_top": 90,
+            "position_glass_bottom": 5,
+            "lift_change": 3,
+            "lift_interval": 10,
+        },
+        "shade_position": 0,
+    }
+    r = await hass.config_entries.options.async_configure(fid, nest(r, values))
+    assert r["errors"] == {"base": "invalid_calibration"}
+    values["block_sun"]["tilt_calibration"] = "0:100, 80:0"
+    r = await hass.config_entries.options.async_configure(fid, nest(r, values))
+    assert r["step_id"] == "init"
+    r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
+    await hass.async_block_till_done()
+    opts = entry.options
+    assert opts["tilt_calibration"] == [[0, 100], [80, 0]]
+    assert opts["min_angle"] == 10 and opts["position_glass_top"] == 90
+    settings = next(iter(entry.runtime_data.blinds.values())).settings
+    assert settings["slat_width"] == 60  # the blind's own (stored before)
+    assert settings["slat_spacing"] == 75 and settings["lift_change"] == 3
+
+    # The blind: empty fields follow the controller, a value is its own
+    r = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(
+            r,
+            {
+                "cover": "cover.b",
+                "kind": "blind",
+                "shade_delay": 0,
+                "open_delay": 15,
+                "ignore_season": False,
+            },
+        ),
+    )
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], nest(r, {"shade_choice": "default", "manual_override": "off"})
+    )
+    assert _fields(r) == {"shade_position", "block_sun"}
+    assert r["description_placeholders"]["tilt_calibration_default"] == "0:100, 80:0"
+    assert form_fields(r)["slat_width"].description == {"suggested_value": 60.0}
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"],
+        nest(
+            r,
+            {
+                "block_sun": {
+                    "profile_sensor": "sensor.profile",
+                    "tilt_margin": 8,
+                }
+            },
+        ),
+    )
+    r = await _save_blind(hass, r)
+    await hass.async_block_till_done()
+    data = entry.subentries[sub.subentry_id].data
+    assert data["profile_sensor"] == "sensor.profile"
+    assert data["tilt_margin"] == 8
+    for key in ("slat_width", "slat_spacing", "tilt_calibration", "min_angle"):
+        assert key not in data, key
+    settings = next(iter(entry.runtime_data.blinds.values())).settings
+    assert settings["slat_width"] == 90 and settings["tilt_margin"] == 8
+    assert settings["tilt_calibration"] == [[0, 100], [80, 0]]
 
 
 async def test_validate_rules_messages(hass: HomeAssistant) -> None:

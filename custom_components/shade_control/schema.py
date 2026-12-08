@@ -36,12 +36,15 @@ from .const import (
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_LIFT_MODE,
+    CONF_MIN_ANGLE,
     CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
+    CONF_POSITION_GLASS_BOTTOM,
+    CONF_POSITION_GLASS_TOP,
     CONF_RAIN_HOLD,
     CONF_RAIN_SENSORS,
     CONF_RETILT_CHANGE,
@@ -123,26 +126,31 @@ OVERRIDE_DEFAULTS: dict[str, Any] = {
     CONF_OVERRIDE_TIME: "07:00:00",
     CONF_TRAVEL_TIME: 120,  # seconds a cover may take after our command
 }
-OVERRIDABLE_DEFAULTS: dict[str, Any] = {
-    **SHADE_ACTION_DEFAULTS,
-    **DELAY_DEFAULTS,
-    **OVERRIDE_DEFAULTS,
-}
-
-# Per-blind only: block the sun, follow the open limit
+# Tilt that blocks the sun, lift that follows the open limit: everything but
+# the sensors (those are per blind)
 BLOCK_SUN_DEFAULTS: dict[str, Any] = {
-    CONF_SLAT_WIDTH: 80.0,  # mm
-    CONF_SLAT_SPACING: 70.0,  # mm
-    CONF_TILT_CALIBRATION: [[0, 100], [75, 0]],  # [angle deg, tilt %]
+    CONF_SLAT_WIDTH: 68.0,  # mm
+    CONF_SLAT_SPACING: 59.0,  # mm
+    # [angle deg from horizontal, tilt %]
+    CONF_TILT_CALIBRATION: [[-2, 100], [15, 75], [31, 50], [54, 25], [90, 0]],
     CONF_TILT_MARGIN: 5.0,  # degrees
+    CONF_MIN_ANGLE: -90,  # degrees; -90 = no minimum, 0 = at most horizontal
     CONF_RETILT_CHANGE: 5,  # %
     CONF_RETILT_INTERVAL: 10,  # minutes
 }
 OPEN_LIMIT_DEFAULTS: dict[str, Any] = {
+    CONF_POSITION_GLASS_TOP: 100,  # 100 and 0: the travel matches the glass
+    CONF_POSITION_GLASS_BOTTOM: 0,
     CONF_LIFT_CHANGE: 5,  # %
     CONF_LIFT_INTERVAL: 10,  # minutes
 }
-BLIND_ONLY_DEFAULTS: dict[str, Any] = {**BLOCK_SUN_DEFAULTS, **OPEN_LIMIT_DEFAULTS}
+OVERRIDABLE_DEFAULTS: dict[str, Any] = {
+    **SHADE_ACTION_DEFAULTS,
+    **BLOCK_SUN_DEFAULTS,
+    **OPEN_LIMIT_DEFAULTS,
+    **DELAY_DEFAULTS,
+    **OVERRIDE_DEFAULTS,
+}
 
 SHADE_ACTION_FIELDS: dict[vol.Marker, Any] = {
     vol.Optional(CONF_SHADE_ACTION): vol.In(BLIND_ACTIONS),
@@ -218,12 +226,13 @@ def blind_settings(
     controller: Mapping[str, Any], blind: Mapping[str, Any]
 ) -> dict[str, Any]:
     """A blind's settings: its own where it has them, else the controller's
-    defaults (or the per-blind defaults)."""
+    defaults."""
     merged = dict(blind)
-    for key in OVERRIDABLE_DEFAULTS:
-        merged[key] = blind.get(key, controller.get(key, OVERRIDABLE_DEFAULTS[key]))
-    for key, default in BLIND_ONLY_DEFAULTS.items():
-        merged.setdefault(key, default)
+    for key, default in OVERRIDABLE_DEFAULTS.items():
+        value = blind.get(key)
+        if value is None:
+            value = controller.get(key)
+        merged[key] = default if value is None else value
     # A blind's own occupancy sensors (its room's) replace the controller's
     merged[CONF_OCCUPANCY_SENSORS] = list(
         blind.get(CONF_OCCUPANCY_SENSORS)
@@ -232,15 +241,6 @@ def blind_settings(
     )
     merged.setdefault(CONF_KIND, KIND_BLIND)
     return merged
-
-
-def blind_only_differences(values: Mapping[str, Any]) -> dict[str, Any]:
-    """The per-blind values that differ from the built-in defaults (to store)."""
-    result = {}
-    for key, default in BLIND_ONLY_DEFAULTS.items():
-        if key in values and values[key] is not None and values[key] != default:
-            result[key] = values[key]
-    return result
 
 
 @dataclass(frozen=True)

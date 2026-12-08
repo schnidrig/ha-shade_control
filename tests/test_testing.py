@@ -283,3 +283,42 @@ async def test_angle_and_limit_without_sensors(
 
     assert {"profile_angle", "open_limit"} <= await inputs("cover.b")
     assert not {"profile_angle", "open_limit"} & await inputs("cover.a")
+
+
+async def test_skip_delays_also_skips_tilt_and_lift_pacing(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """An executed test with "skip waits and keeps" re-tilts and follows
+    the open limit at once; without it the intervals apply as usual."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set(SUN, "off")
+    entry = await setup(
+        {"shade_action": "tilt", "tilt_mode": "block_sun", "lift_mode": "open_limit"},
+        [
+            blind(
+                "cover.b",
+                sun_sensor=SUN,
+                profile_sensor="sensor.profile",
+                open_limit_sensor="sensor.limit",
+            )
+        ],
+    )
+    b = blind_of(entry, "cover.b")
+
+    async def run(skip: bool, **values: float) -> list:
+        covers.clear()
+        b.start_test(TestInputs({"sun": True, **values}, {}, True, skip))
+        await wait_idle(hass, entry)
+        return [(c.service, c.data) for c in covers.calls]
+
+    for skip in (False, True):
+        await run(skip, profile_angle=10, open_limit=50)
+        tilt = await run(skip, profile_angle=30, open_limit=50)
+        lift = await run(skip, profile_angle=30, open_limit=20)
+        if skip:
+            assert tilt == [("set_cover_tilt_position", {"tilt_position": 61})]
+            assert lift[0] == ("set_cover_position", {"position": 20})
+        else:
+            assert tilt == [] and lift == []
+        b.stop_test()
+        await wait_idle(hass, entry)

@@ -150,9 +150,9 @@ async def test_block_the_sun(
         ("close_cover", "cover.b"),
         ("set_cover_tilt_position", "cover.b"),
     ]
-    assert covers.calls[1].data == {"tilt_position": 27}
+    assert covers.calls[1].data == {"tilt_position": 25}
     attrs = hass.states.get("sensor.b_target").attributes
-    assert attrs["tilt_target"] == 27 and attrs["profile_angle"] == 10
+    assert attrs["tilt_target"] == 25 and attrs["profile_angle"] == 10
     # A small change, or too soon: nothing
     covers.clear()
     hass.states.async_set("sensor.profile", "12")

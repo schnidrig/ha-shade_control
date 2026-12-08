@@ -7,7 +7,8 @@ cut-off angle
 
     beta = arcsin((s / w) * cos e) - e      (from horizontal, degrees)
 
-High sun gives beta <= 0 (horizontal slats suffice). If (s/w)*cos e > 1,
+High sun gives beta <= 0 (horizontal slats suffice; slats that open
+beyond horizontal may open further, as far as the calibration goes). If (s/w)*cos e > 1,
 even closed slats can't block it: close fully.
 
 Lift that follows the open limit: the open-limit sensor says how much of
@@ -22,8 +23,16 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 import math
 
-# Default calibration: tilt 100 % = slats horizontal, 0 % = closed at 75 deg.
-DEFAULT_CALIBRATION: tuple[tuple[float, float], ...] = ((0.0, 100.0), (75.0, 0.0))
+# Default calibration (measured on a common blind): tilt 100 % = slats a
+# little beyond horizontal (-2 deg), 0 % = closed (vertical); the angle
+# doesn't follow the % evenly.
+DEFAULT_CALIBRATION: tuple[tuple[float, float], ...] = (
+    (-2.0, 100.0),
+    (15.0, 75.0),
+    (31.0, 50.0),
+    (54.0, 25.0),
+    (90.0, 0.0),
+)
 
 
 def cutoff_angle(profile: float, width: float, spacing: float) -> float | None:
@@ -87,13 +96,16 @@ def block_sun_tilt(
     margin: float = 5.0,
     min_angle: float | None = None,
 ) -> TiltResult:
-    """The tilt % that blocks direct sun at this profile angle."""
+    """The tilt % that blocks direct sun at this profile angle.
+
+    The slats open as far as the calibration goes (its first angle, which
+    may be beyond horizontal: negative), or to min_angle."""
     closed_angle = calibration[-1][0]
     cutoff = cutoff_angle(profile, width, spacing)
     if cutoff is None:
         angle = closed_angle
     else:
-        angle = max(cutoff + margin, 0.0)
+        angle = max(cutoff + margin, calibration[0][0])
         if min_angle is not None:
             angle = max(angle, min_angle)
         angle = min(angle, closed_angle)

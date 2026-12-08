@@ -58,7 +58,8 @@ so cover groups and area or floor targets get the pause too.
 
 ## Controller defaults
 
-The shade action, positions, shade and open delays and manual override
+The shade action, positions, the settings of block the sun and the open
+limit (all but their sensors), shade and open delays and manual override
 settings are set on the controller and can be set per blind. In a blind's
 settings, each one either follows the controller or is the blind's own:
 
@@ -84,7 +85,8 @@ cut-off angle
 
 **β = arcsin((s / w) · cos ε′) − ε′** (degrees from horizontal).
 
-High sun gives β ≤ 0: horizontal slats suffice. If (s/w) · cos ε′ > 1, even
+High sun gives β ≤ 0: horizontal slats suffice, and slats that open
+beyond horizontal open further, as far as the calibration goes. If (s/w) · cos ε′ > 1, even
 closed slats can't block it: the slats close fully. The formula assumes flat
 slats; the safety margin covers curved ones. The profile angle is defined in
 [sun_exposure's math notes](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/math.md).
@@ -93,18 +95,27 @@ Per blind (asked once the blind's shade action blocks the sun):
 
 - **Profile-angle sensor**: any numeric sensor in degrees (sun_exposure's
   *Profile angle* sensor, once it exists, or a template on `sun.sun`).
-- **Slat width and spacing** (mm).
+
+The rest is a [controller default](#controller-defaults), in the second step
+of the controller's shade action, and each blind can differ:
+
+- **Slat width and spacing** (default 68 and 59 mm).
 - **Tilt calibration**: which tilt % gives which slat angle, as
   `angle:tilt` points. The angle is in degrees from horizontal towards
-  closed. `0:100, 75:0` means horizontal at 100 % and closed at 75° and
-  0 %. With many controllers the tilt % follows motor run time, not angle:
-  measure the angle at a few tilt positions with a phone inclinometer, and
-  add points where it doesn't change evenly.
+  closed; slats that open beyond horizontal have a negative angle there.
+  `0:100, 75:0` means horizontal at 100 % and closed at 75° and 0 %. With
+  many controllers the tilt % follows motor run time, not angle: measure
+  the angle at a few tilt positions with a phone inclinometer, and add
+  points where it doesn't change evenly. The default, measured on a common
+  blind, is `-2:100, 15:75, 31:50, 54:25, 90:0`: the slats open 2° beyond
+  horizontal at 100 %. Block the sun opens them as far as the calibration
+  goes.
 - **Safety margin** (default 5°): degrees added to the cut-off angle, so no
   direct sun slips through (curved slats, a tilt that isn't exact). More is
   safer, but darker.
-- An optional **minimum slat angle**: the slats never open further (against
-  glare from the bright sky).
+- A **minimum slat angle** (default −90°: none): the slats never open
+  further (against glare from the bright sky). 0° keeps them at most
+  horizontal.
 - **Re-tilt** only from a change of at least 5 % and at most every 10 min: each
   re-tilt runs the motor, and a controller that estimates the tilt from run
   time drifts a little with each run.
@@ -123,16 +134,19 @@ the room.
   from the bottom, may stay uncovered" (100 = nothing to cover). sun_exposure
   is to provide a *Clear-sky open limit* sensor; shade_control does no window
   geometry.
-- Cover position = open limit, if the blind's travel matches the glass.
+- Cover position = open limit, if the blind's travel matches the glass
+  (the default: 100 % at the top of the glass, 0 % at the bottom).
   Otherwise give the positions at which the blind's bottom edge is at the
   top and at the bottom of the glass; shade_control interpolates between
   them. 100 % always opens fully (and sends no tilt).
 - Only while the blind is in `shade`. The open limit is geometry, so there
   is nothing to wait out: the blind follows it up and down, but only from a
-  change of at least 5 % (except to fully open) and at most every 10 min
-  (both configurable). A change that comes sooner is made once the 10 min
+  change of at least 5 % (except to fully open) and at most every 10 min. A change that comes sooner is made once the 10 min
   have passed.
 - Sensor unknown: keep the position.
+- The sensor is set per blind; the glass positions, the change and the
+  interval are [controller defaults](#controller-defaults), in the second
+  step of the controller's shade action, and each blind can differ.
 - With *Lift and tilt*, every lift move is followed by the tilt again
   (moving the lift resets the slats). Combines with "block the sun".
 
