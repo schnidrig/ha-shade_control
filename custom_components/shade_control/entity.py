@@ -11,6 +11,8 @@ device's area in front of the name (select.living_room_living_room_mode).
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
@@ -28,24 +30,26 @@ CONTROLLER_NAME = "Shade control"
 CONTROLLER_OBJECT_ID = "shade_control"
 
 
-def controller_device(entry: ConfigEntry) -> DeviceInfo:
+# The devices as device registry arguments: a plain dict, since unpacking a
+# DeviceInfo is deprecated (it became a dataclass in Home Assistant 2026.12)
+def controller_device(entry: ConfigEntry) -> dict[str, Any]:
     """The controller's device."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=CONTROLLER_NAME,
-        entry_type=DeviceEntryType.SERVICE,
-        model="Controller",
-    )
+    return {
+        "identifiers": {(DOMAIN, entry.entry_id)},
+        "name": CONTROLLER_NAME,
+        "entry_type": DeviceEntryType.SERVICE,
+        "model": "Controller",
+    }
 
 
-def blind_device(blind: Blind) -> DeviceInfo:
+def blind_device(blind: Blind) -> dict[str, Any]:
     """A blind's device (linked to the controller's when it's created)."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, blind.id)},
-        name=blind.name,
-        entry_type=DeviceEntryType.SERVICE,
-        model="Awning" if blind.kind == "awning" else "Blind",
-    )
+    return {
+        "identifiers": {(DOMAIN, blind.id)},
+        "name": blind.name,
+        "entry_type": DeviceEntryType.SERVICE,
+        "model": "Awning" if blind.kind == "awning" else "Blind",
+    }
 
 
 def cover_area(hass: HomeAssistant, cover: str) -> str | None:
