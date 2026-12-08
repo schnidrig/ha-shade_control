@@ -27,7 +27,7 @@ count.
 ## What happens
 
 The blind condition *Override active* turns on, so the row "Override
-active → hold" wins: no commands for that blind.
+active → hold" applies: no commands for that blind.
 `binary_sensor.<blind>_override` is on, with `since`, `until` and `cause`
 (`user`, `automation` or `remote`). Wind protection still acts.
 

@@ -1,13 +1,13 @@
 # Test mode
 
 Test mode shows what a blind does when some of its inputs are different. You
-set inputs by hand and see the target, the winning row, the command and the
+set inputs by hand and see the target, the row that set it, the command and the
 state of every row. Inputs you don't set keep their real values.
 
 **Shade Control > Configure > Test a blind**, then pick the blind.
 
 The form opens with the current sensor values and what the rows give
-with them: target, winning row, command and every row, before you change
+with them: target, the row that set it, command and every row, before you change
 anything.
 
 ## Simulate or execute

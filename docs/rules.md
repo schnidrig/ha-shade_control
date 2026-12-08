@@ -1,8 +1,11 @@
 # The rule list
 
-Each blind's target comes from an **ordered list of rules**, read top to
-bottom: the first rule that is active sets the target. A row reads like a
-sentence:
+Each blind's target comes from an **ordered list of rules**. The rows are
+checked from top to bottom: the first row whose condition is true sets the
+target, and the rows below it are ignored. A row with a wait or keep time
+counts from when its wait ends until its keep ends (see [Timing](#timing)).
+
+A row reads like a sentence:
 
 > **When** ‹condition› **→** ‹target› (wait ‹x› before, keep ‹y› after)
 
@@ -28,27 +31,25 @@ A row's condition is its **blind conditions**, its **modes** and its
   | [Occupancy sensors](#window-and-occupancy): the blind's, else the controller's | *Occupied / Not occupied* | `occupied`, `not_occupied` |
   | The master switch | *Master switch on / off* | `master_on`, `master_off` |
   | The blind's manual override | *Override active* | `override` |
-
-  The override has only one form: rows below the override row only win
-  when there is none. A row with both forms of a fact would never apply,
-  so the forms refuse it.
 - **Mode is one of**: the blind's mode is one of those picked (*Manual*,
   *Open*, *Closed*, *Shade*, *Auto*). None picked: any mode.
 - Conditions: Home Assistant's own, from the automation editor: state,
   numeric state, time (with weekdays), sun, zone, template, and/or/not.
 
-An unknown or unavailable entity makes a condition false, with two
-exceptions: the sun sensor and the window. While the sun sensor is
-unknown, *Sun sensor on* and *Sun sensor off* are both unknown, not false:
-a row that needs one of them holds its current state, and the rows below it
-don't apply (the blind isn't commanded). If another part of the row is
-false, the row is simply false. The window works the same way: while none
-of its sensors is on and one is unknown, *Window open* and *Window closed*
-are both unknown. That's safe either way: a lockout row that was active
-stays active, and night cooling doesn't open a blind on a guess. An
-unknown occupancy sensor counts as occupied (the cautious side: nobody is
-shut in the dark). Season, hot season, wind and rain are never unknown:
-their sensors keep the last state.
+What an unknown or unavailable input counts as:
+
+| Input | Unknown counts as |
+|---|---|
+| Sun sensor | hold |
+| Window sensors (none on, one unknown) | hold |
+| Occupancy sensors | occupied |
+| Shading season, hot season, wind, rain | the last known value |
+| *Only while …* sensors (delays, position limits) | on |
+| Entities in Home Assistant conditions | false |
+
+Hold: as *the last known value*. But if a row was false only because of
+that sensor, the rules stop at this row until the sensor is known again or
+another part of the row's condition becomes false.
 
 Rows are evaluated again whenever an entity they use changes, and once a
 minute (for time, sun and template conditions).
@@ -63,12 +64,16 @@ minute (for time, sun and template conditions).
 | `protected` | open | retract |
 | `hold` | send nothing | send nothing |
 
-A row may have its own shade action (e.g. "after 15:00 → shade with tilt
-40 %"). Flexibility comes from conditions, not from more targets.
-A row's own shade action lifts and tilts as it says: a lift or tilt that
-follows the open limit or blocks the sun only if the row sets it, never
-because the blind's own shade action does. So *Heat: close fully* closes
-a blind that otherwise follows the open limit.
+A `shade` row normally uses the blind's shade action, as it is: if the
+blind's lift follows the open limit or its tilt blocks the sun, so does the
+row.
+
+A row may instead have its own shade action (e.g. "after 15:00 → shade
+with tilt 40 %"). It replaces the blind's completely: nothing is taken from
+the blind's. That's why *Heat: close fully* closes a blind fully, even one
+whose shade action follows the open limit.
+
+Flexibility comes from conditions, not from more targets.
 
 ## Timing
 
@@ -124,7 +129,7 @@ changed, and any row can be moved or deleted, wind protection included.
   default).
 - Modes set by hand (rows 5–6) are above your rows, so a mode chosen on the
   dashboard isn't overruled by an evening or calendar row.
-- In heat, the heat row wins over the sun row: blinds close fully, slats
+- In heat, the heat row applies, not the sun row below it: blinds close fully, slats
   too, wherever the sun shines in. Its own shade action is an ordinary
   row field: change it, or delete the row to shade as usual in heat. The
   rule list shows a row's own shade action after its target, e.g.
@@ -225,10 +230,10 @@ the other blinds.
 - **Night cooling** opens blinds in front of open windows on hot nights.
   For "only while it's cooler outside than inside", add a template
   condition with your own temperatures: shade_control has no temperature
-  inputs. Put it above the evening and morning rows, or they win at night
-  and it never applies.
+  inputs. Put it above the evening and morning rows, or they apply first at
+  night and it never does.
 - **Door lockout and Night cooling** both use *Window open*, and the
-  lockout is near the top, so it always wins: with both on the controller,
+  lockout is near the top, so it always applies first: with both on the controller,
   night cooling never applies. Give the lockout only to blinds in front of
   doors (as their extra row, or leave it out in the others), and night
   cooling to blinds in front of windows.
@@ -296,7 +301,7 @@ calendar per group.
 **Configure > Rule list**: add a row (empty or from a recipe), edit, move up
 or down, delete, edit the whole list as YAML, or reset it to the default
 rows of the installed release (after a confirmation). The forms show the
-list and, with the sensors and entities as they are now, which row wins and which
+list and, with the sensors and entities as they are now, which row applies and which
 target each blind gets. That already counts changes you haven't saved yet
 (then without the waits: it shows where each blind is heading). Changes are
 kept until **Save and close** in the main menu.
@@ -348,7 +353,7 @@ still read, as `modes: [manual]` and `modes: [open, closed, shade]`.
 
 A blind uses the controller's list with its own differences. They're the
 last step of a blind's settings, **Rules of this blind**: the blind's list,
-which row wins for it right now, and a menu:
+which row applies to it right now, and a menu:
 
 - **Edit a row**: a row of the controller's list becomes this blind's **own
   version** (marked so in the list). Later changes to that row on the
@@ -391,7 +396,7 @@ controller's list no longer has. Saving the blind removes them.
 
 The target sensor's attributes:
 
-- `rule`: the winning row ("8. Sun").
+- `rule`: the row that set the target ("8. Sun").
 - `trace`: every row's state ("active", "entering until 14:05",
   "leaving until 14:20", "inactive").
 - `reason`: what happened to the command ("sent", "unchanged",

@@ -15,7 +15,7 @@ uv venv && uv pip install -r requirements_dev.txt
 
 | File | What |
 |---|---|
-| `engine.py` | Rule state machine, highest wins, shading and hot season, wind and rain protection (pure) |
+| `engine.py` | Rule state machine (first active row sets the target), shading and hot season, wind and rain protection (pure) |
 | `rules.py` | The default list, recipes, merging the controller's list with a blind's differences (pure) |
 | `shading.py` | Cut-off tilt, calibration, open-limit conversion, lift follower (pure) |
 | `override.py` | Own-command log, override end conditions (pure) |
