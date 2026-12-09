@@ -9,6 +9,11 @@ travel time after our command, heading towards its end state. Everything
 else is manual: a dashboard tap or voice (a user context), another
 automation (a parent context), or a remote press that the cover reports.
 
+A manual change starts an override only once the cover is at least
+min_move % in position, or min_tilt % in tilt, away from where it was last
+left: where our own command took it, or where the last counted move did.
+Smaller nudges add up until they reach it.
+
 Pure logic: blind.py hands it the states and contexts.
 """
 
@@ -41,7 +46,9 @@ class OwnCommand:
     """A command shade_control sent to a cover.
 
     expected: "open" or "closed" (heading), "position" (towards position),
-    "tilt" or "any" (favourite position: no known end state).
+    "tilt" or "any" (favourite position: no known end state). cause: set for
+    a paced cover's command (a person's or an automation's): the changes it
+    causes are manual moves with this cause, not ours.
     """
 
     context_id: str
@@ -49,6 +56,7 @@ class OwnCommand:
     expected: str
     position: int | None = None
     tilt: int | None = None
+    cause: str | None = None
 
 
 def _towards(old: int | None, new: int | None, goal: int | None) -> bool:
@@ -62,6 +70,11 @@ class OverrideTracker:
     """The own-command log and the override state of one blind."""
 
     travel_time: timedelta = timedelta(seconds=120)
+    min_move: int = 15  # position %
+    min_tilt: int = 50  # tilt %
+    # Where the cover was last left (own command, counted move, back from
+    # unavailable): manual moves are measured from here. None: not known yet.
+    anchor: CoverSnapshot | None = None
     commands: deque[OwnCommand] = field(default_factory=lambda: deque(maxlen=8))
     active: bool = False
     since: datetime | None = None
@@ -83,29 +96,59 @@ class OverrideTracker:
         new: CoverSnapshot,
         user_id: str | None = None,
     ) -> bool:
-        """Whether a cover change was caused by one of our commands.
+        """Whether a cover change was caused by one of our commands."""
+        found = self.sent_command(context_id, parent_id, now, old, new, user_id)
+        return found is not None
+
+    def sent_command(
+        self,
+        context_id: str | None,
+        parent_id: str | None,
+        now: datetime,
+        old: CoverSnapshot,
+        new: CoverSnapshot,
+        user_id: str | None = None,
+    ) -> OwnCommand | None:
+        """The command we sent that caused a cover change, if any.
 
         A change in a user's or another automation's context is never ours;
         only changes without one (a cover updating itself while it moves)
         are judged by the travel window.
         """
-        ids = {c.context_id for c in self.commands}
-        if context_id in ids or (parent_id is not None and parent_id in ids):
-            return True
+        for command in reversed(self.commands):
+            if command.context_id in (context_id, parent_id):
+                return command
         if user_id is not None or parent_id is not None or not self.commands:
-            return False
+            return None
         last = self.commands[-1]
         if now - last.at > self.travel_time:
-            return False
+            return None
         match last.expected:
+            # A position going the other way isn't ours, whatever the state
             case "open":
-                return new.state in ("opening", "open") or _rising(old, new)
+                heading = not _falling(old, new) and (
+                    new.state in ("opening", "open") or _rising(old, new)
+                )
             case "closed":
-                return new.state in ("closing", "closed") or _falling(old, new)
+                heading = not _rising(old, new) and (
+                    new.state in ("closing", "closed") or _falling(old, new)
+                )
             case "position":
-                return _towards(old.position, new.position, last.position)
+                heading = _towards(old.position, new.position, last.position)
             case _:  # tilt, favourite: any change during the travel time
-                return True
+                heading = True
+        return last if heading else None
+
+    def moved_enough(self, old: CoverSnapshot, new: CoverSnapshot) -> bool:
+        """Whether a manual change (old to new) takes the cover at least
+        min_move in position or min_tilt in tilt away from where it was left;
+        if so, it's left at new."""
+        if self.anchor is None:
+            self.anchor = old
+        if not moved_far(self.anchor, new, self.min_move, self.min_tilt):
+            return False
+        self.anchor = new
+        return True
 
     def start(
         self,
@@ -201,6 +244,27 @@ def cause_of(user_id: str | None, parent_id: str | None) -> str:
     if parent_id:
         return CAUSE_AUTOMATION
     return CAUSE_REMOTE
+
+
+def moved_far(
+    old: CoverSnapshot, new: CoverSnapshot, min_move: int, min_tilt: int
+) -> bool:
+    """Whether the cover moved at least min_move % in position or min_tilt %
+    in tilt. A cover without either: when it ends up open or closed after
+    being in the other state (or moving)."""
+    known = False
+    for a, b, least in (
+        (old.position, new.position, min_move),
+        (old.tilt, new.tilt, min_tilt),
+    ):
+        if a is None or b is None:
+            continue
+        known = True
+        if a != b and abs(b - a) >= least:
+            return True
+    if known:
+        return False
+    return new.state not in MOVING and new.state != old.state
 
 
 def changed(old: CoverSnapshot, new: CoverSnapshot) -> bool:

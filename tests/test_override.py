@@ -9,6 +9,7 @@ from custom_components.shade_control.override import (
     OwnCommand,
     cause_of,
     changed,
+    moved_far,
     next_time_of_day,
 )
 
@@ -86,3 +87,35 @@ def test_helpers() -> None:
     assert cause_of(None, None) == "remote"
     assert changed(snap("open", 1), snap("open", 2))
     assert not changed(snap("open", 1, 3), snap("open", 1, 3))
+
+
+def test_minimum_move() -> None:
+    t = OverrideTracker(min_move=15, min_tilt=50)
+    # Measured from where the cover was left; nudges add up
+    assert not t.moved_enough(snap("open", 100), snap("open", 90))
+    assert not t.moved_enough(snap("open", 90), snap("open", 86))
+    assert t.moved_enough(snap("open", 86), snap("open", 85))
+    assert t.anchor == snap("open", 85)
+    # Tilt has its own threshold; a moving state alone doesn't count
+    t = OverrideTracker(min_move=15, min_tilt=50)
+    assert not t.moved_enough(snap("open", 85, 50), snap("closing", 85, 20))
+    assert t.moved_enough(snap("open", 85, 20), snap("open", 85, 0))
+    assert not moved_far(snap("open", 85, 50), snap("open", 85, 70), 15, 50)
+    assert moved_far(snap("open", 85, 50), snap("open", 70, 50), 15, 50)
+    # 0: every change of that value counts, not the other's
+    assert moved_far(snap("open", 50, 10), snap("open", 51, 10), 0, 50)
+    assert not moved_far(snap("open", 50, 10), snap("open", 50, 20), 0, 50)
+    # Without position or tilt: a change between open and closed counts
+    assert not moved_far(snap("open"), snap("closing"), 15, 50)
+    assert moved_far(snap("open"), snap("closed"), 15, 50)
+    assert moved_far(snap("opening"), snap("open"), 15, 50)
+
+
+def test_position_against_the_heading_isnt_ours() -> None:
+    t = OverrideTracker(travel_time=timedelta(seconds=60))
+    t.record(OwnCommand("c1", T0, "open"))
+    later = T0 + timedelta(seconds=10)
+    assert t.is_own(None, None, later, snap("open", 50), snap("open", 60))
+    assert not t.is_own(None, None, later, snap("open", 60), snap("open", 55))
+    t.record(OwnCommand("c2", T0, "closed"))
+    assert not t.is_own(None, None, later, snap("closed", 0), snap("closed", 5))

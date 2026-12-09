@@ -115,7 +115,8 @@ class Command:
     lift updates, which don't change it). expected: the end state, for
     telling our own cover changes from manual ones. then: the next step of
     a tilt sequence. seq: the blind's sequence number when it was made; a
-    newer command cancels the rest of an older sequence.
+    newer command cancels the rest of an older sequence. manual: the cause
+    (user, automation) of a paced cover's command; None for the rules'.
     """
 
     blind: Blind
@@ -125,6 +126,7 @@ class Command:
     expected: str = "any"
     then: Command | None = None
     seq: int = 0
+    manual: str | None = None
 
 
 class CommandQueue:

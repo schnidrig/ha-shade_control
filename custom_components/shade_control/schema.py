@@ -41,6 +41,8 @@ from .const import (
     CONF_OPEN_DELAY,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
+    CONF_OVERRIDE_MIN_MOVE,
+    CONF_OVERRIDE_MIN_TILT,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
     CONF_POSITION_GLASS_BOTTOM,
@@ -125,6 +127,9 @@ OVERRIDE_DEFAULTS: dict[str, Any] = {
     CONF_OVERRIDE_MINUTES: 60,
     CONF_OVERRIDE_TIME: "07:00:00",
     CONF_TRAVEL_TIME: 120,  # seconds a cover may take after our command
+    # A manual move must cover one of these to start an override
+    CONF_OVERRIDE_MIN_MOVE: 15,  # position %
+    CONF_OVERRIDE_MIN_TILT: 50,  # tilt %
 }
 # Tilt that blocks the sun, lift that follows the open limit: everything but
 # the sensors (those are per blind)

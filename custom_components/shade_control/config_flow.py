@@ -83,6 +83,8 @@ from .const import (
     CONF_OPEN_LIMIT_SENSOR,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
+    CONF_OVERRIDE_MIN_MOVE,
+    CONF_OVERRIDE_MIN_TILT,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
     CONF_POSITION_GLASS_BOTTOM,
@@ -1109,6 +1111,8 @@ def _override_value_fields(
         fields[_value_marker(CONF_OVERRIDE_MINUTES, values, 60, own)] = MINUTES
     elif end == END_TIME:
         fields[_value_marker(CONF_OVERRIDE_TIME, values, "07:00:00", own)] = TIME
+    fields[_value_marker(CONF_OVERRIDE_MIN_MOVE, values, 15, own)] = PERCENT
+    fields[_value_marker(CONF_OVERRIDE_MIN_TILT, values, 50, own)] = PERCENT
     fields[_value_marker(CONF_TRAVEL_TIME, values, 120, own)] = _number(0, 600, 1, "s")
     return fields
 
@@ -1172,6 +1176,8 @@ async def _controller_defaults(
             CONF_SHADE_TILT,
             CONF_AWNING_POSITION,
             CONF_OVERRIDE_MINUTES,
+            CONF_OVERRIDE_MIN_MOVE,
+            CONF_OVERRIDE_MIN_TILT,
             CONF_TRAVEL_TIME,
             *(k for k in BLOCK_SUN_DEFAULTS if k != CONF_TILT_CALIBRATION),
             *OPEN_LIMIT_DEFAULTS,

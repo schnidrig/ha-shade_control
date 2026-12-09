@@ -66,7 +66,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 - A user's or another automation's context is never "our own" change; only
   context-less changes are judged by the travel window.
 - Paced covers: one per blind, commands through the send queue, stop past
-  it. A command through it starts an override (where a manual move would),
+  it. The moves its commands cause are manual moves (override where one would),
   never changes the mode. *Hide the original cover* is optional per blind
   (on for new blinds that can be hidden, off for older ones): hidden, the
   original becomes `…_raw` and the paced cover takes its ID; shown, the

@@ -563,7 +563,12 @@ async def test_blind_subentry_add_and_reconfigure(
     assert r["step_id"] == "values"
     assert _fields(r) == {"shade_position", "override"}
     override = r["data_schema"].schema["override"].schema.schema
-    assert {str(k) for k in override} == {"override_minutes", "travel_time"}
+    assert {str(k) for k in override} == {
+        "override_minutes",
+        "override_min_move",
+        "override_min_tilt",
+        "travel_time",
+    }
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
         nest(
@@ -1028,9 +1033,23 @@ async def test_options_shade_action_and_override(
     r = await hass.config_entries.options.async_configure(
         fid, nest(r, {"manual_override": "time"})
     )
-    assert _fields(r) == {"override_time", "travel_time"}
+    assert _fields(r) == {
+        "override_time",
+        "override_min_move",
+        "override_min_tilt",
+        "travel_time",
+    }
     r = await hass.config_entries.options.async_configure(
-        fid, nest(r, {"override_time": "06:30:00", "travel_time": 90})
+        fid,
+        nest(
+            r,
+            {
+                "override_time": "06:30:00",
+                "override_min_move": 10,
+                "override_min_tilt": 40,
+                "travel_time": 90,
+            },
+        ),
     )
     r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
     assert r["type"] is FlowResultType.CREATE_ENTRY
@@ -1039,6 +1058,7 @@ async def test_options_shade_action_and_override(
     assert opts["awning_action"] == "open" and opts["awning_position"] == 70
     assert opts["override_end"] == "time" and opts["override_time"] == "06:30:00"
     assert opts["override_enabled"] is True and opts["travel_time"] == 90
+    assert opts["override_min_move"] == 10 and opts["override_min_tilt"] == 40
 
 
 async def test_shading_defaults_on_the_controller(

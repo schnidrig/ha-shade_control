@@ -182,6 +182,39 @@ async def test_starts_an_override(hass: HomeAssistant, covers, setup) -> None:
     assert b.override.cause == "automation"
 
 
+async def test_close_and_stop_a_tad_starts_no_override(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b")])
+    b = blind_of(entry, "cover.b")
+    covers.update_state = False
+    covers.clear()
+
+    def report(state: str, pos: int, context: Context | None = None) -> None:
+        attrs = {"supported_features": FEATURES, "current_position": pos}
+        hass.states.async_set("cover.b", state, attrs, context=context)
+
+    user = Context(user_id="someone")
+    await close(hass, {"entity_id": "cover.b_wrapper"}, user)
+    await wait_idle(hass, entry)
+    report("closing", 100, Context(id=covers.calls[-1].context_id))
+    report("closing", 97)  # the cover updating itself
+    await hass.services.async_call(
+        "cover", "stop_cover", {"entity_id": "cover.b_wrapper"}, blocking=True
+    )
+    await wait_idle(hass, entry)
+    report("open", 95, Context(id=covers.calls[-1].context_id))
+    await wait_idle(hass, entry)
+    assert not b.override.active
+    # Further down: the move from where it was left reaches the minimum
+    await close(hass, {"entity_id": "cover.b_wrapper"}, user)
+    await wait_idle(hass, entry)
+    report("closing", 85, Context(id=covers.calls[-1].context_id))
+    await wait_idle(hass, entry)
+    assert b.override.active and b.override.cause == "user"
+
+
 async def test_manual_mode_sends_without_override(
     hass: HomeAssistant, covers, setup
 ) -> None:

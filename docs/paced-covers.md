@@ -23,12 +23,13 @@ used the original, and HA's grouping gets the pause between commands.
   close goes to the limit; with a highest one, open goes to that.
 
 A command through the paced cover is a person's or an automation's, not the
-rules'. So it starts a [manual override](manual-override.md), as a wall
-switch would, with the cause `user` or `automation`. It doesn't change the
+rules'. So the move it causes starts a [manual override](manual-override.md),
+as a wall switch would, with the cause `user` or `automation`. It doesn't change the
 blind's mode. Where a manual move wouldn't start an override (mode
 `manual`, override off for the blind, the master switch off, while
-protected), the command is still sent, and the rules' next target change
-moves the blind again.
+protected, a move smaller than the
+[minimum](manual-override.md#minimum-move)), the command is still sent,
+and the rules' next target change moves the blind again.
 
 ## Hide the original cover
 

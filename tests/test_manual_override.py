@@ -48,6 +48,37 @@ async def test_user_move_starts_override_until_target_changes(
     assert covers.simple() == [("stop_cover", "cover.b")]
 
 
+async def test_small_moves_dont_start_override(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await started(hass, covers, setup, override_min_move=20)
+    move(hass, "open", 100)
+    await wait_idle(hass, entry)
+    move(hass, "open", 90, Context(user_id="abc"))
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    # The next nudge takes it 20 % from where it was left
+    move(hass, "open", 80, Context(user_id="abc"))
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "on"
+
+
+async def test_remote_close_and_stop_a_tad(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "open", 100)
+    await wait_idle(hass, entry)
+    # A remote press: close, then stop 5 % lower, all without a context
+    for state, pos in (("closing", 100), ("closing", 97), ("open", 95)):
+        move(hass, state, pos)
+        await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    for state, pos in (("closing", 92), ("open", 84)):
+        move(hass, state, pos)
+        await wait_idle(hass, entry)
+    state = hass.states.get("binary_sensor.b_override")
+    assert state.state == "on" and state.attributes["cause"] == "remote"
+
+
 async def test_remote_and_automation_causes(hass: HomeAssistant, covers, setup) -> None:
     entry = await started(hass, covers, setup)
     move(hass, "closing", 50)  # no user, no parent: a remote press

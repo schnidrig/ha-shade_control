@@ -68,6 +68,8 @@ from .const import (
     CONF_OPEN_LIMIT_SENSOR,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
+    CONF_OVERRIDE_MIN_MOVE,
+    CONF_OVERRIDE_MIN_TILT,
     CONF_OVERRIDE_MINUTES,
     CONF_OVERRIDE_TIME,
     CONF_POSITION_GLASS_BOTTOM,
@@ -225,7 +227,9 @@ class Blind:
             else None
         )
         self.override = OverrideTracker(
-            travel_time=timedelta(seconds=float(self.settings[CONF_TRAVEL_TIME]))
+            travel_time=timedelta(seconds=float(self.settings[CONF_TRAVEL_TIME])),
+            min_move=int(self.settings[CONF_OVERRIDE_MIN_MOVE]),
+            min_tilt=int(self.settings[CONF_OVERRIDE_MIN_TILT]),
         )
         self.override.restore(stored.get("override"))
         extra_wind = list(self.settings.get(CONF_EXTRA_WIND_SENSORS) or [])
@@ -1024,6 +1028,7 @@ class Blind:
                 command.expected,
                 position=command.data.get("position"),
                 tilt=command.data.get("tilt_position"),
+                cause=command.manual,
             )
         )
 
@@ -1076,6 +1081,7 @@ class Blind:
             return
         if old is None or old.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             # Back (or first state): doesn't count as a manual move.
+            self.override.anchor = _snapshot(new)
             if self.catch_up:
                 self.refresh(force=True)
             return
@@ -1084,19 +1090,33 @@ class Blind:
             return
         now = dt_util.utcnow()
         context = new.context
-        if self.override.is_own(
+        sent = self.override.sent_command(
             context.id, context.parent_id, now, before, after, context.user_id
-        ):
+        )
+        if sent is not None and sent.cause is None:
+            self.override.anchor = after
             return
-        self._manual_move(now, context)
+        # A manual move: by hand, or by a command through the paced cover
+        if self.override.moved_enough(before, after):
+            if sent is None:
+                self._manual_move(now, context)
+            else:
+                self._manual_move(now, context, sent.cause, by_command=True)
         # Moved outside the limits by someone else (a remote can't stop
         # there): back, in every mode, also during a test.
         self._keep_within_limits()
 
     def _manual_move(
-        self, now: datetime, context: Context, cause: str | None = None
+        self,
+        now: datetime,
+        context: Context,
+        cause: str | None = None,
+        *,
+        by_command: bool = False,
     ) -> None:
-        """A cover change that wasn't ours: start an override, if one can."""
+        """A cover change that wasn't ours: start an override, if one can.
+        by_command: caused by a paced cover's command (which already dropped
+        the rules' pending command; later ones of its own stay)."""
         # During an executed test, moves by hand don't start an override.
         if (
             self.test is not None
@@ -1118,9 +1138,10 @@ class Blind:
             _parse_time(self.settings[CONF_OVERRIDE_TIME]),
             dt_util.now(),
         )
-        self.controller.queue.cancel(self.id)
+        if not by_command:
+            self.controller.queue.cancel(self.id)
+            self.seq += 1
         self.pending_key = None
-        self.seq += 1
         self.refresh()
 
     # --- user actions ----------------------------------------------------
@@ -1132,22 +1153,23 @@ class Blind:
         """A command through the paced cover (cover.py): a person's or an
         automation's, not the rules'.
 
-        It starts an override as a manual move would (only where one would
-        start), then goes into the send queue, replacing a command still
-        waiting for this blind. Stop goes out at once. The position limits
-        apply, as to the rules' commands.
+        It goes into the send queue, replacing a command still waiting for
+        this blind. Stop goes out at once. The position limits apply, as to
+        the rules' commands. The cover changes it causes are manual moves:
+        they start an override as a manual move would (only where one would
+        start, and only once the blind moved the minimum change).
         """
         context = context or Context()
         # Without a user or an automation behind it, it's still a person's
         automation = context.parent_id and not context.user_id
         cause = CAUSE_AUTOMATION if automation else CAUSE_USER
-        self._manual_move(dt_util.utcnow(), context, cause)
         self.controller.queue.cancel(self.id)
         self.seq += 1
         if self._waiter:
             self._waiter.cancel()
             self._waiter = None
         command = self._manual(service, data)
+        command.manual = cause
         _LOGGER.debug("%s: %s from its paced cover", self.cover, service)
         if service in ("stop_cover", "stop_cover_tilt"):
             self.controller.queue.send_now(command)
