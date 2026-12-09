@@ -134,15 +134,6 @@ changed, and any row can be moved or deleted, wind protection included.
   row field: change it, or delete the row to shade as usual in heat. The
   rule list shows a row's own shade action after its target, e.g.
   *Shade (own action: lift 0 %, tilt 0 %; awnings: Fully out)*.
-- New rows go just above the heat row unless you choose another place.
-- Delete wind or rain protection or move it below the master switch and it
-  no longer protects in every situation: the list does what it says.
-- The rain row came with this release. A list you have edited never gets
-  rows added: add it yourself (blind condition *Rain protection on*, target
-  *protected*, just below wind protection), or reset the list to the
-  defaults.
-- An empty list stays empty: no blind is commanded. The default list is
-  only used until the list is first edited.
 - **The blind's delays** (a row option, on in the heat and sun rows): the
   row waits the blind's shade delay and keeps for its open delay, instead
   of its own wait and keep. The delays come from the controller (default: shade 0 min,
@@ -153,29 +144,17 @@ changed, and any row can be moved or deleted, wind protection included.
   shading season*: it counts as met, so the blind shades all year. *Outside
   shading season* is still the real season, so winter rows still work for
   it, and the hot season isn't affected.
-- Target *the mode*: the blind's mode when it's open, closed or shade (used
-  by row 6).
 
 ## Window and occupancy
 
-A blind can have **window sensors** (on its basics form, optional, one or
-more binary sensors): the window or door behind the blind; a blind in front
-of a door and a window gets both. Any on = open. None: the window counts as
+A blind can have **window sensors** (optional, one or
+more). Any on = open. None: the window counts as
 closed. Unknown: see [Conditions](#conditions).
 
-**Occupancy sensors** are set on the controller (**Configure > Settings**,
-e.g. a binary sensor that is on while someone is home), and a blind can
-have its own instead (on its basics form, e.g. its room's occupancy
-sensor). A blind with its own uses only those; the others use the
-controller's. Any on = occupied. None at all: always occupied, so rows
-behave as without them. Unknown counts as occupied. Presence at home and
-in a room are the same fact here: *Evening, nobody home* closes every
-blind when the house is empty, and a blind with a room sensor closes when
-its room is.
+**Occupancy sensors** are set on the controller. A blind can
+have its own instead. A blind with its own uses only those. Any on = occupied. None at all: always occupied. Unknown counts as occupied. 
 
-With them, one controller row covers every blind, each with its own
-window or room, instead of one row per blind with that window's contact in
-a condition. When a blind is added, binary sensors with device class
+When a blind is added, binary sensors with device class
 `window`, `door` or `opening` in the cover's area (or on its device) are
 suggested as window sensors, and those with device class `occupancy` or
 `presence` in its area as occupancy sensors. Motion sensors aren't
@@ -186,7 +165,7 @@ timeout, or give the row a *keep* (e.g. keep 15 min).
 ## Recipes
 
 **Configure > Rule list > Add a row from a recipe** opens the row in the
-editor, prefilled, named in your language. Adapt the entities to your
+editor, prefilled. Adapt the entities to your
 house: the ones in the recipes are examples. The presence recipes use the
 [occupancy sensors](#window-and-occupancy); without any, they count
 everyone as home.
@@ -207,44 +186,6 @@ everyone as home.
 Recipes for only some blinds (bedroom mornings, glare) belong in those
 blinds' extra rows: add the row there, or add it here and leave it out in
 the other blinds.
-
-- **Evening** rows apply from dusk until dawn, while the sun is below −6°.
-  At dawn they end, and the rows below them decide: without a morning row,
-  that's *Otherwise open*, so blinds open at dawn (around 05:00 in June).
-  A blind closed by hand in the evening opens then too: its manual
-  override ends because the target changes. Add the morning rows with the
-  evening rows, above them, so blinds stay closed until the wake-up time.
-  From midnight, the morning rows also close blinds that are still open.
-  Sun below −15° instead of −6° closes later in the evening, but also
-  ends earlier in the morning.
-- **Early morning, hot season** keeps rooms dark in summer, when the sun rises
-  long before people get up. The hot season stands for summer here; use a
-  date or a sun condition instead if you like.
-
-- **Door lockout** keeps a blind from moving while its door or window is
-  open. *Hold* sends nothing, so a blind already moving when the door
-  opens keeps going; the blind controller's own safety applies. The row
-  is below wind and rain protection, so a blind in front of an open door
-  still retracts in wind or rain; it's above the master switch only if you
-  move it there.
-- **Night cooling** opens blinds in front of open windows on hot nights.
-  For "only while it's cooler outside than inside", add a template
-  condition with your own temperatures: shade_control has no temperature
-  inputs. Put it above the evening and morning rows, or they apply first at
-  night and it never does.
-- **Door lockout and Night cooling** both use *Window open*, and the
-  lockout is near the top, so it always applies first: with both on the controller,
-  night cooling never applies. Give the lockout only to blinds in front of
-  doors (as their extra row, or leave it out in the others), and night
-  cooling to blinds in front of windows.
-- **Heat, someone home** keeps the blind's own shade action in occupied
-  rooms in heat; with the default *Heat: close fully* row below it, empty
-  rooms still close fully.
-- **Glare** uses a TV as the example; *Occupied* works too. It goes just
-  below the heat row, so in heat the blind still closes fully, and it
-  waits the blind's delays, so passing clouds don't move it. Its use is
-  outside shading season, when the low winter sun dazzles: in shading
-  season the sun row shades anyway.
 
 ### Day of the week
 
@@ -300,15 +241,11 @@ calendar per group.
 
 **Configure > Rule list**: add a row (empty or from a recipe), edit, move up
 or down, delete, edit the whole list as YAML, or reset it to the default
-rows of the installed release (after a confirmation). The forms show the
+rows of the installed release. The forms show the
 list and, with the sensors and entities as they are now, which row applies and which
 target each blind gets. That already counts changes you haven't saved yet
 (then without the waits: it shows where each blind is heading). Changes are
 kept until **Save and close** in the main menu.
-
-Home Assistant's dialogs have no back button. Instead, every dialog that
-picks a row has a **← Back** choice, and the row and YAML forms have **Go
-back without changes**: tick it and submit to return to the menu.
 
 The YAML form takes a list of rows:
 
@@ -346,14 +283,12 @@ Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
 `mode`), `wait`, `wait_while`, `keep`, `keep_while` (minutes and
 conditions), `blind_delays` (true: wait and keep are the blind's delays),
 `shade_action`. Rows without an id get one. The list is stored as written.
-The blind conditions `mode_manual` and `mode_set` of earlier releases are
-still read, as `modes: [manual]` and `modes: [open, closed, shade]`.
 
 ## Per-blind differences
 
-A blind uses the controller's list with its own differences. They're the
-last step of a blind's settings, **Rules of this blind**: the blind's list,
-which row applies to it right now, and a menu:
+A blind uses the controller's list with its own differences. 
+
+Menu:
 
 - **Edit a row**: a row of the controller's list becomes this blind's **own
   version** (marked so in the list). Later changes to that row on the
