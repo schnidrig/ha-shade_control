@@ -1,4 +1,4 @@
-"""Test mode: a blind's inputs set by hand (docs/testing.md).
+"""Test mode: a blind's inputs set by hand (docs/testing.md, docs/internals.md).
 
 A test sets some of one blind's inputs and leaves the rest live. It runs
 either as a simulation (the blind works out what it would do, nothing is

@@ -11,6 +11,8 @@ uv venv && uv pip install -r requirements_dev.txt
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
+How it behaves in detail: [internals](internals.md).
+
 ## Layout
 
 | File | What |

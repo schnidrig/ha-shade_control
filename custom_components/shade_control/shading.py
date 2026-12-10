@@ -1,7 +1,7 @@
 """Shade-action geometry: tilt that blocks the sun, lift that follows the
 open limit. Pure functions and small state holders, no Home Assistant.
 
-Tilt that blocks the sun (docs/shade-actions.md): for horizontal slats of
+Tilt that blocks the sun (docs/internals.md): for horizontal slats of
 width w and spacing s, direct sun at profile angle e is just blocked at the
 cut-off angle
 

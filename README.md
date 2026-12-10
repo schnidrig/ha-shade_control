@@ -38,17 +38,9 @@ mode:
 - `open`, `closed`, `shade`: that position, regardless of what the sensors say.
 - `manual`: shade_control leaves the blind alone.
 
-Selecting a mode always re-sends it, even the same one. Besides the modes
-there are:
-
-- an on/off switch for the whole automation (the master switch). Off, no
-  blind is moved; on again, every blind gets its target re-sent.
-- a re-send button per blind and one for the whole house.
-
-By default, wind and rain protection act in every mode and with the switch
-off; like every rule, that can be changed. All of it works from a
-dashboard, a scene, an automation or the `shade_control.set_mode` and
-`shade_control.resend` actions.
+There is also an on/off switch for the whole automation (the master
+switch), and a re-send button per blind and for the whole house. All of it
+works from a dashboard, a script or an automation.
 
 **Rule logic** is shade_control. A sensor only states a fact, for example
 that the sun shines on the window; the rules decide what to do about it.
@@ -58,22 +50,14 @@ are ignored. Out of the box, the default rule list works with no edits:
 
 - wind and rain protection, in every mode and with the automation off
 - modes set by hand, and a pause after someone moves a blind by hand
-- sun: shade while the sun shines on the window in the shading season, with
-  shade and open delays. Shade sets the lift and, on blinds with slats,
-  the tilt. The lift can go down only as far as needed to keep direct sun
-  out of the room beyond a set depth, and the slats can tilt just enough to
-  block direct sun, so as much daylight as possible gets in.
-- heat: in hot weather, close fully where the sun shines in. Hot weather
-  is the hot season: by default from a 24 h mean outdoor temperature of
-  20 °C, or any sensor of yours, such as a heat-wave alert
+- sun: shade while the sun shines on the window in the shading season.
+  On blinds with slats, the slats can tilt just enough to block direct
+  sun, so as much daylight as possible gets in.
+- heat: in hot weather, close fully where the sun shines in
 - otherwise: open
 
-You're not limited to that. The rules are open: every row, the default ones
-included, can be changed, moved or deleted, and you add your own from any
-entity or Home Assistant condition. No logic fits every home: each
-installation has different sensors and covers, and the people who live
-there want different things. Recipes for common needs are built in, ready
-to add and adapt:
+Every row can be changed, moved or deleted, and you add your own from any
+entity or Home Assistant condition. Recipes for common needs are built in:
 
 - night, from dusk until 07:30: close when nobody is home (in hot weather
   lowered with the slats open), hold when someone is
@@ -88,25 +72,35 @@ to add and adapt:
 - night cooling: in hot weather, open at night when the window is open
 - glare: shade while the TV is on and the sun shines in
 
-Presence at home, or a blind's own room sensor, and a blind's window
-sensors are known to every row, so one row covers every blind. See
-[the rule list](docs/rules.md).
-
-To check your rules, [test mode](docs/testing.md) lets you set a blind's
-inputs by hand (sun, window, seasons, wind, presence and more) and shows
-the target, the row that set it and the command. Simulate it, with nothing
-sent, or execute it, and the blind really moves.
+One row covers every blind. See [the rule list](docs/rules.md). To check
+your rules, [test mode](docs/testing.md) lets you set a blind's inputs by
+hand and shows what it would do.
 
 **Actuators** are the blinds and awnings: covers from their own
-integrations, such as your blind controller's. shade_control sends each
-command once, paced, and re-sends when you ask. It works with any cover,
-including one-way radio motors whose controller can't confirm a command. It
-also watches the covers, so it notices when someone moves a blind by hand
-and can pause that blind.
+integrations. shade_control sends commands one after another, with a
+pause between them, and works with any cover, including one-way radio
+motors. It notices when someone moves a blind by hand and pauses that
+blind.
 
 **Status and monitoring** are shade_control's own entities: what each blind
 should do and why, overrides, the seasons, and wind and rain protection.
 Dashboards and other automations can use them.
+
+## Control or rules?
+
+Control and rules can do much the same, so there are two ways to set
+shade_control up. You can also mix them.
+
+- **Simple rules, the rest by control.** Keep the rule list to shading
+  and protection, and let your automations set the modes: when you go to
+  bed, when you are on holiday, when you sleep in. Good if you already
+  know these things in Home Assistant, or like to keep them in
+  automations.
+- **Rules only.** Leave the modes on `auto` and let the rules work it out
+  themselves: from presence, the time, dawn and dusk, and how the blinds
+  were moved by hand (for example, a blind lowered at night stays down
+  until someone raises it, so a late morning needs nothing). It takes
+  more rows to set up, but then you can forget about it.
 
 ## What you get
 
@@ -116,12 +110,12 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | Entity or action | What it is |
 |---|---|
 | **Per blind** | |
-| `select.<blind>_mode` | The mode (see *Control* above): `auto`, `open`, `closed`, `shade` or `manual`. Selecting a mode always re-sends it, even the same one. |
-| `sensor.<blind>_target` | What the rules ask for: `open`, `closed`, `shade`, `protected` or `hold`. Attributes say why: the row that set it, a trace of every row, the last command. |
+| `select.<blind>_mode` | The mode: `auto`, `open`, `closed`, `shade` or `manual`. |
+| `sensor.<blind>_target` | What the rules ask for, and in its attributes why. |
 | `binary_sensor.<blind>_override` | On while a manual move pauses the blind. |
 | `button.<blind>_resend` | Re-sends the target (and ends an override). |
 | `button.<blind>_override_reset` | Ends an override. |
-| `cover.<blind>` or `cover.<blind>_wrapper` | The [paced cover](docs/paced-covers.md): the original's state, commands through the send queue. Use it in cover groups, area and floor targets and dashboards to get the pause between commands. With *Hide the original cover* it takes the original's ID (the original becomes `…_raw`, hidden). |
+| `cover.<blind>` or `cover.<blind>_wrapper` | The [paced cover](docs/paced-covers.md): the cover, with a pause between commands. Use it in groups and dashboards. |
 | **For the house** | |
 | `switch.shade_control_automation` | The master switch: turns the whole automation on and off. |
 | `binary_sensor.shade_control_shading_season` | On in the shading season. |
@@ -129,8 +123,8 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | `binary_sensor.shade_control_wind_protection` | On while wind protection is active. |
 | `binary_sensor.shade_control_rain_protection` | On while rain protection is active. |
 | `button.shade_control_resend_all` | Re-sends every blind's target. |
-| **Actions** | Target blinds by entity, device, area, floor or label. Both re-send. |
-| `shade_control.set_mode` | Sets the mode. With `send: false` it sends nothing and takes the blinds as they are. |
+| **Actions** | Target blinds by entity, device, area, floor or label. |
+| `shade_control.set_mode` | Sets the mode. |
 | `shade_control.resend` | Re-sends the target. |
 
 ## Installation
@@ -146,10 +140,7 @@ Assistant.
 
 Settings come in two levels. The **controller** (the integration entry)
 holds the defaults and the rule list for all blinds. Each **blind** follows
-them, except where you give it its own value or its own version of a rule
-row; it keeps following later changes to everything else. See
-[controller defaults](docs/shade-actions.md#controller-defaults) and
-[per-blind differences](docs/rules.md#per-blind-differences).
+them, except where you give it its own value.
 
 1. **Settings > Devices & services > Add integration > Shade Control.**
    This sets up the controller. Pick:
@@ -180,20 +171,13 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
 
 ## Documentation
 
-- [Changing modes](docs/modes.md): dashboard, the `set_mode` action,
-  scripts for groups of blinds, setting a mode without sending.
-- [The rule list](docs/rules.md): how decisions are made, the default list,
-  window and room sensors, timing, recipes (weekdays, Workday, calendars),
-  YAML.
-- [Shade actions and commands](docs/shade-actions.md): favourite position,
-  position, tilt, awnings, tilt that blocks the sun, lift that follows the
-  open limit, position limits (e.g. a cat flap), pacing, and how
-  blinds follow the controller's defaults.
+- [Changing modes](docs/modes.md)
+- [The rule list](docs/rules.md): the default list, timing, recipes
+- [Shade actions and commands](docs/shade-actions.md): positions, tilt,
+  blocking the sun, position limits
 - [Manual override](docs/manual-override.md)
-- [Paced covers](docs/paced-covers.md): HA's cover groups, area and floor
-  targets with the pause between commands; hiding the original cover.
-- [Test mode](docs/testing.md): set a blind's inputs by hand, simulated or
-  executed on the blind.
+- [Paced covers](docs/paced-covers.md)
+- [Test mode](docs/testing.md)
 - [Wind, rain, seasons and master switch](docs/wind-and-season.md)
 - [With sun_exposure](docs/sun-exposure.md)
 - [Migrating from automations or a blueprint](docs/migrating.md)

@@ -1,5 +1,5 @@
 """Manual override: telling our own cover changes from others', and when
-an override ends (docs/manual-override.md).
+an override ends (docs/manual-override.md, docs/internals.md).
 
 shade_control records each command it sends: the context it used, the
 time, the action and the expected end state. A cover change in one of our

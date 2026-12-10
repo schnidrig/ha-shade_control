@@ -1,4 +1,4 @@
-"""The paced cover of each blind (docs/paced-covers.md).
+"""The paced cover of each blind (docs/paced-covers.md, details in docs/internals.md).
 
 It shows the original cover's state and sends its commands through the
 send queue, so HA's own grouping (cover groups, area and floor targets,

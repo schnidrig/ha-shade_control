@@ -4,7 +4,7 @@ Pure logic, no Home Assistant objects, so it can be tested with plain
 values and explicit times. blind.py feeds it the condition results and
 schedules the next deadline it reports.
 
-Each rule moves between four states (docs/rules.md, "State machine"):
+Each rule moves between four states (docs/internals.md, "State machine"):
 
     Inactive -> Entering (condition true, wait pending) -> Active
     Active -> Leaving (condition false, keep pending) -> Inactive

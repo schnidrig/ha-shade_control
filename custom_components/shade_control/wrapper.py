@@ -1,5 +1,5 @@
 """Paced covers: the entity IDs of each blind's paced cover and its
-original, and hiding the original (docs/paced-covers.md).
+original, and hiding the original (docs/paced-covers.md, details in docs/internals.md).
 
 Each blind has a paced cover (cover.py) that sends through the send queue.
 With *Hide the original cover*, the original is renamed (cover.x ->

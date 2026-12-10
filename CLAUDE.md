@@ -1,6 +1,9 @@
 # Shade Control: notes for AI assistants
 
-The docs are the spec. Where docs and code disagree, ask which one is meant.
+The docs are the spec: the user docs (README, `docs/*.md`) say what a
+normal Home Assistant user needs, short; `docs/internals.md` has every
+detail beyond that. Keep details out of the user docs and put them in
+internals. Where docs and code disagree, ask which one is meant.
 
 | Docs | Code |
 |---|---|
@@ -13,6 +16,7 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
 | `docs/testing.md` | `testing.py`, `blind.py`, `config_flow.py` |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
+| `docs/internals.md`: the details behind all of the above | everything |
 
 ## Keep in sync
 
