@@ -55,6 +55,13 @@ The docs are the spec. Where docs and code disagree, ask which one is meant.
   the blind). Moves outside them by anyone else are sent back at once, in
   every mode. "Only while" entities unknown → on. They cross: lowest wins.
 - Modes set by hand rank above time, presence and calendar rows.
+- *Keep until raised by hand* (`keep_until_raised`) is a row option, a
+  keep with no end time: only a counted hand move **up** ends it (not
+  down, not the slats, not moves while the condition holds), and that move
+  starts no override: the rules decide at once and the target is sent even
+  if unchanged. Also ended by the keep time (latest end), *keep only
+  while*, `set_mode` and a fully open cover (no latch starts then either).
+  It survives restarts, re-sends and the master switch.
 - One send queue for the controller with a pause between any two commands
   (some blind controllers lose commands that come too quickly).
 - A blind stores only the overridable settings set for it (choice ≠

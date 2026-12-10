@@ -81,6 +81,7 @@ from .const import (
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
+    RULE_KEEP_UNTIL_RAISED,
     RULE_KEEP_WHILE,
     RULE_MODES,
     RULE_NAME,
@@ -205,6 +206,7 @@ RULE_SCHEMA = vol.All(
             vol.Optional(RULE_WAIT_WHILE): _conditions,
             vol.Optional(RULE_KEEP): MINUTES,
             vol.Optional(RULE_KEEP_WHILE): _conditions,
+            vol.Optional(RULE_KEEP_UNTIL_RAISED): cv.boolean,
             vol.Optional(RULE_AFTER): vol.Any(None, cv.string),
         }
     ),

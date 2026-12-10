@@ -132,6 +132,7 @@ from .const import (
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
+    RULE_KEEP_UNTIL_RAISED,
     RULE_KEEP_WHILE,
     RULE_MODES,
     RULE_NAME,
@@ -881,6 +882,7 @@ def _own_version(rule: Mapping[str, Any]) -> dict[str, Any]:
     ):
         version[key] = list(version[key] or [])
     version[RULE_BLIND_DELAYS] = bool(version[RULE_BLIND_DELAYS])
+    version[RULE_KEEP_UNTIL_RAISED] = bool(version[RULE_KEEP_UNTIL_RAISED])
     return version
 
 
@@ -1240,7 +1242,14 @@ def _rule_schema(
         ),
         {"collapsed": not action},
     )
-    timing = (RULE_BLIND_DELAYS, RULE_WAIT, RULE_WAIT_WHILE, RULE_KEEP, RULE_KEEP_WHILE)
+    timing = (
+        RULE_BLIND_DELAYS,
+        RULE_WAIT,
+        RULE_WAIT_WHILE,
+        RULE_KEEP,
+        RULE_KEEP_WHILE,
+        RULE_KEEP_UNTIL_RAISED,
+    )
     fields[vol.Required("timing_section")] = section(
         vol.Schema(
             {
@@ -1249,6 +1258,7 @@ def _rule_schema(
                 _opt(RULE_WAIT_WHILE, values): CONDITIONS,
                 _opt(RULE_KEEP, values): MINUTES,
                 _opt(RULE_KEEP_WHILE, values): CONDITIONS,
+                _dflt(RULE_KEEP_UNTIL_RAISED, values, False): BOOL,
             }
         ),
         {"collapsed": not any(values.get(key) for key in timing)},
@@ -1286,6 +1296,8 @@ async def _rule_from_input(
     for key in (RULE_WAIT_WHILE, RULE_KEEP_WHILE):
         if user_input.get(key):
             rule[key] = await _validate_conditions(hass, user_input[key])
+    if user_input.get(RULE_KEEP_UNTIL_RAISED):
+        rule[RULE_KEEP_UNTIL_RAISED] = True
     if user_input.get(RULE_BLIND_DELAYS):
         rule[RULE_BLIND_DELAYS] = True
     action = dict(user_input.get("shade_action_section") or {})

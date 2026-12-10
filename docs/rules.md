@@ -30,6 +30,7 @@ A row's condition is its **blind conditions**, its **modes** and its
   | The blind's [window sensors](#window-and-occupancy) | *Window open / closed* | `window_open`, `window_closed` |
   | [Occupancy sensors](#window-and-occupancy): the blind's, else the controller's | *Occupied / Not occupied* | `occupied`, `not_occupied` |
   | The master switch | *Master switch on / off* | `master_on`, `master_off` |
+  | The cover's position: fully open is 100 %, or the state `open` for a cover without a position; moving isn't | *Cover fully open / not fully open* | `cover_open`, `cover_not_open` |
   | The blind's manual override | *Override active* | `override` |
 - **Mode is one of**: the blind's mode is one of those picked (*Manual*,
   *Open*, *Closed*, *Shade*, *Auto*). None picked: any mode.
@@ -41,6 +42,7 @@ What an unknown or unavailable input counts as:
 | Input | Unknown counts as |
 |---|---|
 | Sun sensor | hold |
+| The cover (*Cover fully open / not fully open*) | hold |
 | Window sensors (none on, one unknown) | hold |
 | Occupancy sensors | occupied |
 | Shading season, hot season, wind, rain | the last known value |
@@ -77,16 +79,76 @@ Flexibility comes from conditions, not from more targets.
 
 ## Timing
 
-- **Wait before:** the condition must hold this long before the row
-  applies. *Wait only while*: the wait applies only while these conditions
-  hold; when they stop holding during the wait, the row applies at once.
-- **Keep after:** the row keeps applying this long after its condition
-  ends. *Keep only while*: likewise; when they stop holding, the row ends at
-  once.
+A row can wait before it applies, and keep applying after its condition
+ends. Both are optional.
 
-A pending wait or keep is cancelled when the condition flips back. Setting
-a mode, a re-send and a restart evaluate the list **without** waits: rows
-whose condition holds apply at once.
+**Wait before (minutes):** the condition must be true this long before the
+row applies. Example: "sun on the window, wait 5 min" ignores a few
+minutes of sun between clouds.
+
+**Wait only while:** the wait is used only while these conditions are
+true. If one becomes false during the wait, the row applies at once.
+Example: wait only while the sky is clear; on a cloudy day the row
+doesn't wait.
+
+**Keep after (minutes):** the row keeps applying this long after its
+condition has become false. Example: "sun gone, keep 15 min" doesn't open
+the blind for every cloud.
+
+**Keep only while:** the keep is used only while these conditions are
+true. If one becomes false, the row ends at once. Example: keep only
+while the sun is up; at sunset the blind opens at once.
+
+**Keep until raised by hand:** the row keeps applying until someone
+raises the blind. See [below](#keep-until-raised-by-hand).
+
+If the condition changes back during a wait or a keep, the wait or keep
+is cancelled.
+
+Setting a mode, a re-send and a restart don't wait: each row applies if
+its condition is true right now, and not otherwise. A row kept until
+raised by hand stays.
+
+### Keep until raised by hand
+
+With this option, a row keeps applying after its condition ends, until
+someone raises the blind by hand.
+
+Example: "someone home, blind not fully open, at night → hold, keep until
+raised by hand". Whatever is down at dawn stays down until someone raises
+it.
+
+The row ends when:
+
+- someone raises the blind by hand, by at least the
+  [minimum position change](manual-override.md#minimum-move);
+- the blind is fully open;
+- the time in *Keep after (minutes)* is up, counted from when the
+  condition ended. Leave it empty for no limit; with e.g. 300, the row
+  ends after 5 hours at the latest, even if nobody raised the blind;
+- a condition in *Keep only while* is no longer true. Leave it empty if
+  you don't need it. With e.g. "someone is home", the row ends when
+  everyone has left;
+- a mode is set.
+
+These don't end it:
+
+- moving the blind down;
+- tilting only the slats;
+- moving it while the row's condition still holds.
+
+When someone raises the blind, the rules decide at once and the new
+target is sent. No manual override starts. So you can raise every blind
+in the morning, and each one shades if the sun shines in.
+
+The row keeps going through a restart, a re-send, the master switch, and
+wind and rain protection.
+
+This needs shade_control to notice hand moves. If the blind's
+[manual moves](manual-override.md) setting is *Ignore them*, it doesn't:
+raising the blind then doesn't end the row. It ends only when the blind is
+fully open, the time is up, a *Keep only while* condition is no longer
+true, or a mode is set.
 
 ### State machine
 
@@ -278,10 +340,11 @@ The YAML form takes a list of rows:
 Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
 `not_season`, `hot`, `not_hot`, `wind`, `not_wind`, `rain`, `not_rain`,
 `window_open`, `window_closed`, `occupied`, `not_occupied`, `override`,
-`master_on`, `master_off`), `modes` (`manual`, `open`, `closed`, `shade`,
+`master_on`, `master_off`, `cover_open`, `cover_not_open`), `modes` (`manual`, `open`, `closed`, `shade`,
 `auto`; empty: any), `conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
 `mode`), `wait`, `wait_while`, `keep`, `keep_while` (minutes and
 conditions), `blind_delays` (true: wait and keep are the blind's delays),
+`keep_until_raised` (true: keep until raised by hand),
 `shade_action`. Rows without an id get one. The list is stored as written.
 
 ## Per-blind differences
@@ -333,7 +396,7 @@ The target sensor's attributes:
 
 - `rule`: the row that set the target ("8. Sun").
 - `trace`: every row's state ("active", "entering until 14:05",
-  "leaving until 14:20", "inactive").
+  "leaving until 14:20", "leaving until raised by hand", "inactive").
 - `reason`: what happened to the command ("sent", "unchanged",
   "hold (Manual override): no command", "master switch off: no command",
   "cover unavailable: sent when it's back").

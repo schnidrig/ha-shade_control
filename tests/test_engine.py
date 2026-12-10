@@ -186,3 +186,71 @@ def test_wind_protection() -> None:
     assert wind.update(at(6), {"a": False, "b": False})
     assert not wind.update(at(16), {"a": False, "b": False})
     assert wind.state == ProtectionState.CALM
+
+
+def test_latch_leaving_until_released() -> None:
+    m = RuleMachine()
+    m.update(T0, RuleInput(True, latch=True))
+    assert m.state == RuleState.ACTIVE and not m.latched
+    m.update(at(1), RuleInput(False, latch=True))
+    assert m.state == RuleState.LEAVING and m.latched and m.until is None
+    assert m.winning
+    assert m.describe(False) == "leaving until raised by hand"
+    m.update(at(600), RuleInput(False, latch=True))
+    assert m.state == RuleState.LEAVING
+    # Immediate (restart, re-send) doesn't drop a latch
+    m.update(at(601), RuleInput(False, latch=True), immediate=True)
+    assert m.state == RuleState.LEAVING
+    assert m.release()
+    assert m.state == RuleState.INACTIVE and not m.latched
+    assert not m.release()
+
+
+def test_latch_condition_back_makes_it_active_again() -> None:
+    m = RuleMachine()
+    m.update(T0, RuleInput(True, latch=True))
+    m.update(at(1), RuleInput(False, latch=True))
+    m.update(at(2), RuleInput(True, latch=True))
+    assert m.state == RuleState.ACTIVE and not m.latched
+    assert not m.release()  # only a Leaving row is latched
+
+
+def test_latch_keep_time_is_the_latest_end() -> None:
+    m = RuleMachine()
+    inp = RuleInput(False, keep=30 * MIN, latch=True)
+    m.update(T0, RuleInput(True, keep=30 * MIN, latch=True))
+    m.update(at(1), inp)
+    assert m.latched and m.until == at(31)
+    assert "at the latest" in m.describe(False)
+    m.update(at(30), inp)
+    assert m.state == RuleState.LEAVING
+    m.update(at(31), inp)
+    assert m.state == RuleState.INACTIVE and not m.latched
+
+
+def test_latch_ends_when_keep_only_while_stops() -> None:
+    m = RuleMachine()
+    m.update(T0, RuleInput(True, latch=True))
+    m.update(at(1), RuleInput(False, latch=True))
+    m.update(at(2), RuleInput(False, latch=True, keep_enabled=False))
+    assert m.state == RuleState.INACTIVE and not m.latched
+    # Not enabled when the condition ends: no latch at all
+    m.update(at(3), RuleInput(True, latch=True))
+    m.update(at(4), RuleInput(False, latch=True, keep_enabled=False))
+    assert m.state == RuleState.INACTIVE
+
+
+def test_latch_survives_an_unknown_condition() -> None:
+    m = RuleMachine()
+    m.update(T0, RuleInput(True, keep=30 * MIN, latch=True))
+    m.update(at(1), RuleInput(False, keep=30 * MIN, latch=True))
+    m.update(at(2), RuleInput(None, keep=30 * MIN, latch=True))
+    assert m.latched and m.until == at(31)
+
+
+def test_latch_restored() -> None:
+    m = RuleMachine()
+    m.restore_latch(None)
+    assert m.state == RuleState.LEAVING and m.latched
+    m.update(T0, RuleInput(False, latch=True), immediate=True)
+    assert m.state == RuleState.LEAVING

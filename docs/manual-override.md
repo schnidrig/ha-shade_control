@@ -40,6 +40,9 @@ Remote presses and paced cover commands are judged the same way, by how far
 the blind actually moves: *close* then *stop* to lower it a tad doesn't
 start an override.
 
+A move **up** that ends a row's [latch](rules.md#keep-until-raised-by-hand)
+(*Keep until raised by hand*) starts no override: the rules decide at once.
+
 ## What happens
 
 The blind condition *Override active* turns on, so the row "Override

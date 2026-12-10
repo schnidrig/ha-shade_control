@@ -61,6 +61,7 @@ from .const import (
     RULE_HEAT,
     RULE_ID,
     RULE_KEEP,
+    RULE_KEEP_UNTIL_RAISED,
     RULE_KEEP_WHILE,
     RULE_MASTER,
     RULE_MODE_MANUAL,
@@ -94,6 +95,7 @@ CHANGEABLE = (
     RULE_WAIT_WHILE,
     RULE_KEEP,
     RULE_KEEP_WHILE,
+    RULE_KEEP_UNTIL_RAISED,
     RULE_BLIND_DELAYS,
 )
 
@@ -220,6 +222,8 @@ def _user_row(rule: Mapping[str, Any]) -> dict[str, Any]:
             row[key] = list(rule[key])
     if rule.get("shade_action"):
         row["shade_action"] = dict(rule["shade_action"])
+    if rule.get(RULE_KEEP_UNTIL_RAISED):
+        row[RULE_KEEP_UNTIL_RAISED] = True
     if rule.get(RULE_BLIND_DELAYS):
         row[RULE_BLIND_DELAYS] = True
     return row

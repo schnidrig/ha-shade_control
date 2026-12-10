@@ -48,6 +48,8 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ACTION_POSITION,
     ACTION_TILT,
+    BC_COVER_NOT_OPEN,
+    BC_COVER_OPEN,
     BC_OVERRIDE,
     BLIND_CONDITIONS,
     CONF_COVER,
@@ -97,6 +99,7 @@ from .const import (
     RULE_CONDITIONS,
     RULE_ID,
     RULE_KEEP,
+    RULE_KEEP_UNTIL_RAISED,
     RULE_KEEP_WHILE,
     RULE_MODES,
     RULE_NAME,
@@ -127,6 +130,7 @@ from .override import (
     OwnCommand,
     cause_of,
     changed,
+    raised,
 )
 from .rules import blind_rules
 from .schema import ShadeAction, blind_settings, shade_action
@@ -232,6 +236,17 @@ class Blind:
             min_tilt=int(self.settings[CONF_OVERRIDE_MIN_TILT]),
         )
         self.override.restore(stored.get("override"))
+        latches = stored.get("latches") or {}
+        for rule, machine in zip(self.rules, self.machines, strict=True):
+            if rule.get(RULE_KEEP_UNTIL_RAISED) and rule[RULE_ID] in latches:
+                until = latches[rule[RULE_ID]]
+                machine.restore_latch(dt_util.parse_datetime(until) if until else None)
+        # Rows with the cover's own state as a blind condition: evaluated
+        # again on every cover change
+        self.cover_rows = any(
+            {BC_COVER_OPEN, BC_COVER_NOT_OPEN} & set(r.get(RULE_BLIND_CONDITIONS, []))
+            for r in self.rules
+        )
         extra_wind = list(self.settings.get(CONF_EXTRA_WIND_SENSORS) or [])
         self.wind_sensors = [*controller.wind_sensors, *extra_wind]
         self.wind: Protection | None = (
@@ -314,6 +329,14 @@ class Blind:
                 rule.get(RULE_KEEP_WHILE), f"{label} (keep only while)", watched
             )
         self.watched = watched
+        if not self.settings[CONF_OVERRIDE_ENABLED] and any(
+            r.get(RULE_KEEP_UNTIL_RAISED) for r in self.rules
+        ):
+            _LOGGER.warning(
+                "%s: manual moves are ignored, so a row kept until raised by hand"
+                " ends only by its keep time or 'keep only while'",
+                self.name,
+            )
 
     async def _compile(
         self,
@@ -368,6 +391,11 @@ class Blind:
             if self.last_command_at
             else None,
             "override": self.override.as_dict(),
+            "latches": {
+                rule[RULE_ID]: machine.until.isoformat() if machine.until else None
+                for rule, machine in zip(self.rules, self.machines, strict=True)
+                if machine.latched
+            },
         }
 
     @callback
@@ -580,7 +608,25 @@ class Blind:
                 return self.master_on()
             case "master_off":
                 return not self.master_on()
+            case "cover_open":
+                return self.cover_open()
+            case "cover_not_open":
+                cover_open = self.cover_open()
+                return None if cover_open is None else not cover_open
         return False  # pragma: no cover
+
+    def cover_open(self) -> bool | None:
+        """Whether the cover is fully open: position 100 %, or without a
+        position the state open. Moving: not open. Unknown: None."""
+        state = self.cover_state()
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        if state.state in ("opening", "closing"):
+            return False
+        position = state.attributes.get("current_position")
+        if position is not None:
+            return position >= 100
+        return state.state == "open"
 
     def _check(self, checker: Checker | None) -> bool:
         if checker is None:
@@ -615,6 +661,8 @@ class Blind:
 
     def _input(self, i: int, cond: bool | None) -> RuleInput:
         rule = self.rules[i]
+        # A fully open blind can't be raised: no latch starts, and one ends
+        latch = bool(rule.get(RULE_KEEP_UNTIL_RAISED)) and self.cover_open() is not True
         if rule.get(RULE_BLIND_DELAYS):
             return RuleInput(
                 cond,
@@ -622,6 +670,7 @@ class Blind:
                 wait_enabled=self._on(CONF_SHADE_DELAY_ENABLE, True) is not False,
                 keep=_minutes(self.settings[CONF_OPEN_DELAY]),
                 keep_enabled=self._on(CONF_OPEN_DELAY_ENABLE, True) is not False,
+                latch=latch,
             )
         return RuleInput(
             cond,
@@ -629,6 +678,7 @@ class Blind:
             wait_enabled=self._check(self._wait_checkers[i]),
             keep=_minutes(rule.get(RULE_KEEP)),
             keep_enabled=self._check(self._keep_checkers[i]),
+            latch=latch,
         )
 
     def cover_state(self) -> State | None:
@@ -1086,6 +1136,8 @@ class Blind:
         """An input changed (the controller filters for watched entities)."""
         if event.data["entity_id"] == self.cover:
             self._on_cover(event)
+            if self.cover_rows:
+                self.refresh()
             return
         self.refresh()
 
@@ -1112,14 +1164,48 @@ class Blind:
             self.override.anchor = after
             return
         # A manual move: by hand, or by a command through the paced cover
+        anchor = self.override.anchor or before
         if self.override.moved_enough(before, after):
-            if sent is None:
+            if raised(anchor, after, self.override.min_move) and self._end_latches(
+                by_command=sent is not None
+            ):
+                pass
+            elif sent is None:
                 self._manual_move(now, context)
             else:
                 self._manual_move(now, context, sent.cause, by_command=True)
         # Moved outside the limits by someone else (a remote can't stop
         # there): back, in every mode, also during a test.
         self._keep_within_limits()
+
+    def _end_latches(self, *, by_command: bool = False) -> bool:
+        """A hand move up ends the latched rows. Then the rules decide at
+        once: no override (an active one ends) and the new target is sent.
+        Whether a latch ended. Counts as a manual move does (not during a
+        test, with manual moves ignored, in mode manual, while protected or
+        with the master switch off)."""
+        if (
+            self.test is not None
+            or not self.settings[CONF_OVERRIDE_ENABLED]
+            or self.mode == MODE_MANUAL
+            or self.target == TARGET_PROTECTED
+            or not self.master_on()
+        ):
+            return False
+        ended = [machine.release() for machine in self.machines]
+        if not any(ended):
+            return False
+        _LOGGER.debug("%s raised by hand: latch ended", self.cover)
+        self.override.end()
+        if not by_command:
+            self.controller.queue.cancel(self.id)
+            self.seq += 1
+        self.pending_key = None
+        # The blind isn't where the last command left it: send the next
+        # target even if it's the same as that command
+        self.last_command = None
+        self.refresh(force=True)
+        return True
 
     def _manual_move(
         self,
@@ -1224,6 +1310,8 @@ class Blind:
         the target is sent as usual."""
         self.mode = mode
         self.override.end()
+        for machine in self.machines:
+            machine.release()
         if send:
             self.refresh(force=True, immediate=True)
             return

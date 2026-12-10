@@ -267,6 +267,15 @@ def moved_far(
     return new.state not in MOVING and new.state != old.state
 
 
+def raised(old: CoverSnapshot, new: CoverSnapshot, min_move: int) -> bool:
+    """Whether the cover went up (towards open) by at least min_move %
+    from old. Without a position: it ended up open after closed. The tilt
+    doesn't count."""
+    if old.position is not None and new.position is not None:
+        return new.position > old.position and new.position - old.position >= min_move
+    return old.state == "closed" and new.state == "open"
+
+
 def changed(old: CoverSnapshot, new: CoverSnapshot) -> bool:
     """Whether the state or position changed (other attributes don't count)."""
     return (old.state, old.position, old.tilt) != (new.state, new.position, new.tilt)

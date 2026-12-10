@@ -312,10 +312,12 @@
               "wait": "Wait before (minutes)",
               "wait_while": "Wait only while",
               "keep": "Keep after (minutes)",
-              "keep_while": "Keep only while"
+              "keep_while": "Keep only while",
+              "keep_until_raised": "Keep until raised by hand"
             },
             "data_description": {
-              "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+              "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used.",
+              "keep_until_raised": "On: when the condition ends, the row keeps applying until the blind is moved up by hand (moving it down or tilting the slats doesn't count). A time in Keep after (minutes) is then a limit: the row ends after that time even if nobody raised the blind (empty: no limit). It also ends when a condition in Keep only while is no longer true (e.g. \"someone is home\": it ends when everyone has left). Raising it ends the row at once and the rules decide: no manual override."
             }
           },
           "place_section": {
@@ -856,10 +858,12 @@
                 "wait": "Wait before (minutes)",
                 "wait_while": "Wait only while",
                 "keep": "Keep after (minutes)",
-                "keep_while": "Keep only while"
+                "keep_while": "Keep only while",
+                "keep_until_raised": "Keep until raised by hand"
               },
               "data_description": {
-                "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used."
+                "blind_delays": "On: the row waits the blind's shade delay and keeps for its open delay, each only while its \"only while\" sensor is on (like the default Sun row). The wait and keep fields below are then not used.",
+                "keep_until_raised": "On: when the condition ends, the row keeps applying until the blind is moved up by hand (moving it down or tilting the slats doesn't count). A time in Keep after (minutes) is then a limit: the row ends after that time even if nobody raised the blind (empty: no limit). It also ends when a condition in Keep only while is no longer true (e.g. \"someone is home\": it ends when everyone has left). Raising it ends the row at once and the rules decide: no manual override."
               }
             },
             "place_section": {
@@ -1063,7 +1067,9 @@
         "not_occupied": "Not occupied",
         "override": "Override active",
         "master_on": "Master switch on",
-        "master_off": "Master switch off"
+        "master_off": "Master switch off",
+        "cover_open": "Cover fully open",
+        "cover_not_open": "Cover not fully open"
       }
     },
     "target": {

@@ -312,10 +312,12 @@
               "wait": "Warten vorher (Minuten)",
               "wait_while": "Warten nur während",
               "keep": "Halten danach (Minuten)",
-              "keep_while": "Halten nur während"
+              "keep_while": "Halten nur während",
+              "keep_until_raised": "Halten, bis von Hand hochgefahren"
             },
             "data_description": {
-              "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+              "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht.",
+              "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Bedienung."
             }
           },
           "place_section": {
@@ -856,10 +858,12 @@
                 "wait": "Warten vorher (Minuten)",
                 "wait_while": "Warten nur während",
                 "keep": "Halten danach (Minuten)",
-                "keep_while": "Halten nur während"
+                "keep_while": "Halten nur während",
+                "keep_until_raised": "Halten, bis von Hand hochgefahren"
               },
               "data_description": {
-                "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht."
+                "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht.",
+                "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Bedienung."
               }
             },
             "place_section": {
@@ -1063,7 +1067,9 @@
         "not_occupied": "Nicht belegt",
         "override": "Manuelle Bedienung aktiv",
         "master_on": "Hauptschalter ein",
-        "master_off": "Hauptschalter aus"
+        "master_off": "Hauptschalter aus",
+        "cover_open": "Store ganz offen",
+        "cover_not_open": "Store nicht ganz offen"
       }
     },
     "target": {

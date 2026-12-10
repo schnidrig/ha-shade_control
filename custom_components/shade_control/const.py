@@ -145,6 +145,7 @@ RULE_WAIT: Final = "wait"
 RULE_WAIT_WHILE: Final = "wait_while"
 RULE_KEEP: Final = "keep"
 RULE_KEEP_WHILE: Final = "keep_while"
+RULE_KEEP_UNTIL_RAISED: Final = "keep_until_raised"  # the latch
 RULE_AFTER: Final = "after"  # per-blind added rows: insert after this rule id
 
 # Blind conditions: checked on each blind's own sensors and state, so one
@@ -167,6 +168,8 @@ BC_NOT_OCCUPIED: Final = "not_occupied"
 BC_OVERRIDE: Final = "override"
 BC_MASTER_ON: Final = "master_on"
 BC_MASTER_OFF: Final = "master_off"
+BC_COVER_OPEN: Final = "cover_open"  # fully open
+BC_COVER_NOT_OPEN: Final = "cover_not_open"
 BLIND_CONDITIONS: Final = [
     BC_SUN,
     BC_NOT_SUN,
@@ -185,6 +188,8 @@ BLIND_CONDITIONS: Final = [
     BC_OVERRIDE,
     BC_MASTER_ON,
     BC_MASTER_OFF,
+    BC_COVER_OPEN,
+    BC_COVER_NOT_OPEN,
 ]
 # The two forms of a fact: a row with both never applies
 BLIND_CONDITION_PAIRS: Final = [
@@ -196,6 +201,7 @@ BLIND_CONDITION_PAIRS: Final = [
     (BC_WINDOW_OPEN, BC_WINDOW_CLOSED),
     (BC_OCCUPIED, BC_NOT_OCCUPIED),
     (BC_MASTER_ON, BC_MASTER_OFF),
+    (BC_COVER_OPEN, BC_COVER_NOT_OPEN),
 ]
 # Older blind conditions, now the row's modes (converted when read)
 LEGACY_MODE_CONDITIONS: Final = {

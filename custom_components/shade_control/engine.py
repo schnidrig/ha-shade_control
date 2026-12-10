@@ -14,6 +14,12 @@ Leaving. A condition result of None (unknown, only the sun sensor and
 window blind conditions produce it) freezes the rule: its state stays, its timer stops,
 and while it isn't Active or Leaving it blocks the rules below it (hold).
 
+A row with *keep until raised by hand* (latch) goes from Active to Leaving
+without an end time (or its keep time as the latest end) and stays there
+until release() (a hand move up, set_mode), its "keep only while"
+conditions stop holding, or the keep time ends. Unlike a timed keep, a
+latch isn't dropped by an immediate update (restart, re-send).
+
 Also here: the shading season and the hot season (numeric sensor with
 hysteresis, or a binary sensor) and wind and rain protection (any sensor
 on, then a hold time).
@@ -46,6 +52,7 @@ class RuleInput:
     cond: the rule's condition (None: unknown, freeze).
     wait/keep: the delays; wait_enabled/keep_enabled: their "only while"
     conditions (a delay applies only while its condition holds).
+    latch: keep until raised by hand (keep, if any, is the latest end).
     """
 
     cond: bool | None
@@ -53,6 +60,7 @@ class RuleInput:
     wait_enabled: bool = True
     keep: timedelta = timedelta(0)
     keep_enabled: bool = True
+    latch: bool = False
 
 
 @dataclass
@@ -61,6 +69,8 @@ class RuleMachine:
 
     state: RuleState = RuleState.INACTIVE
     until: datetime | None = None
+    # Leaving because of a latch (until: its latest end, or None)
+    latched: bool = False
 
     @property
     def winning(self) -> bool:
@@ -75,7 +85,8 @@ class RuleMachine:
         Inactive.
         """
         if inp.cond is None:
-            self.until = None
+            if not self.latched:
+                self.until = None
             return
         # Loop: one call may pass through several states (e.g. Inactive,
         # Entering with no wait, Active).
@@ -106,13 +117,24 @@ class RuleMachine:
                     self.state, self.until = RuleState.ACTIVE, None
             case RuleState.ACTIVE:
                 if not inp.cond:
-                    if keep:
+                    if inp.latch and inp.keep_enabled:
+                        self.state, self.latched = RuleState.LEAVING, True
+                        self.until = now + inp.keep if inp.keep > timedelta(0) else None
+                    elif keep:
                         self.state, self.until = RuleState.LEAVING, now + inp.keep
                     else:
                         self.state, self.until = RuleState.INACTIVE, None
             case RuleState.LEAVING:
                 if inp.cond:
                     self.state, self.until = RuleState.ACTIVE, None
+                    self.latched = False
+                elif self.latched:
+                    if (
+                        not inp.latch
+                        or not inp.keep_enabled
+                        or (self.until is not None and now >= self.until)
+                    ):
+                        self.release()
                 elif not keep:
                     self.state, self.until = RuleState.INACTIVE, None
                 elif self.until is None:
@@ -120,8 +142,25 @@ class RuleMachine:
                 elif now >= self.until:
                     self.state, self.until = RuleState.INACTIVE, None
 
+    def restore_latch(self, until: datetime | None) -> None:
+        """A latch saved before a restart."""
+        self.state, self.until, self.latched = RuleState.LEAVING, until, True
+
+    def release(self) -> bool:
+        """End a latch (a hand move up, set_mode): Leaving → Inactive.
+        Whether there was one."""
+        if not self.latched:
+            return False
+        self.state, self.until, self.latched = RuleState.INACTIVE, None, False
+        return True
+
     def describe(self, cond: bool | None) -> str:
         """One line for the target sensor's trace."""
+        if self.latched:
+            if self.until:
+                latest = self.until.isoformat(timespec="seconds")
+                return f"leaving until raised by hand (at the latest {latest})"
+            return "leaving until raised by hand"
         if self.state in (RuleState.ENTERING, RuleState.LEAVING) and self.until:
             return f"{self.state} until {self.until.isoformat(timespec='seconds')}"
         if cond is None and not self.winning:

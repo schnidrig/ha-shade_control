@@ -1,0 +1,251 @@
+"""Keep until raised by hand (the latch) and the cover's own state as a
+blind condition, in Home Assistant."""
+
+from homeassistant.core import Context, HomeAssistant
+
+from .conftest import FEATURES, add_cover, blind, blind_of, wait_idle
+from .test_recipes import with_rows
+
+USER = Context(user_id="abc")
+
+
+def keep_down_row(**fields):
+    """Someone home and the blind not fully open at night: hold; latched
+    from dawn until raised by hand."""
+    return {
+        "id": "keep_down",
+        "name": "Keep down",
+        "blind_conditions": ["occupied", "cover_not_open"],
+        "conditions": [
+            {
+                "condition": "numeric_state",
+                "entity_id": "sun.sun",
+                "attribute": "elevation",
+                "below": -6,
+            }
+        ],
+        "target": "hold",
+        "keep_until_raised": True,
+        **fields,
+    }
+
+
+def move(hass, pos, state="open", tilt=None, context=USER):
+    attributes = {"supported_features": FEATURES, "current_position": pos}
+    if tilt is not None:
+        attributes["current_tilt_position"] = tilt
+    hass.states.async_set("cover.b", state, attributes, context=context)
+
+
+def sun(hass, elevation):
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": elevation})
+
+
+def target(hass):
+    return hass.states.get("sensor.b_target")
+
+
+def trace(hass, row):
+    """A row's line in the trace, without its label."""
+    prefix = f"{row}: "
+    return next(
+        line[len(prefix) :]
+        for line in target(hass).attributes["trace"]
+        if line.startswith(prefix)
+    )
+
+
+async def night(hass, covers, setup, options=None, **row_fields):
+    add_cover(hass, "cover.b")
+    sun(hass, -10)
+    hass.states.async_set("binary_sensor.shade", "off")
+    hass.states.async_set("binary_sensor.someone_home", "on")
+    entry = await setup(
+        {
+            "rules": with_rows(keep_down_row(**row_fields)),
+            "occupancy_sensors": ["binary_sensor.someone_home"],
+            "open_delay": 0,
+            **(options or {}),
+        },
+        [blind("cover.b", sun_sensor="binary_sensor.shade")],
+    )
+    covers.clear()
+    return entry
+
+
+async def test_lowered_at_night_stays_until_raised(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await night(hass, covers, setup)
+    # Lowered partly at night: the row applies (below the override the
+    # move started), nothing is sent
+    move(hass, 40)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "active"
+    # Dawn: the row's condition ends, the latch holds it
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert target(hass).state == "hold"
+    assert trace(hass, "7. Keep down") == ("leaving until raised by hand")
+    # The sun comes: still held
+    hass.states.async_set("binary_sensor.shade", "on")
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    # Lowered further and the slats tilted: the latch stays
+    move(hass, 20)
+    await wait_idle(hass, entry)
+    move(hass, 20, tilt=80)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "leaving until raised by hand"
+    assert target(hass).state == "hold"
+    # Raised: the latch ends, no override, the rules decide at once
+    move(hass, 60)
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert target(hass).state == "shade"
+    assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_raised_without_sun_opens_even_if_open_was_sent_last(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await night(hass, covers, setup)
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    move(hass, 40)
+    await wait_idle(hass, entry)
+    # The last command before the night was "open"; it's sent again
+    assert covers.simple() == [("open_cover", "cover.b")]
+
+
+async def test_fully_open_at_dawn_isnt_latched(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await night(hass, covers, setup)
+    move(hass, 40)
+    await wait_idle(hass, entry)
+    move(hass, 100)  # raised again at night: fully open, no latch
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "inactive"
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "inactive"
+
+
+async def test_latch_survives_a_restart_and_a_resend(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await night(hass, covers, setup)
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_idle(hass, entry)
+    assert target(hass).attributes["rule"] == "7. Keep down"
+    blind_of(entry, "cover.b").resend()
+    await wait_idle(hass, entry)
+    assert target(hass).attributes["rule"] == "7. Keep down"
+    assert covers.simple() == []
+
+
+async def test_set_mode_ends_the_latch(hass: HomeAssistant, covers, setup) -> None:
+    entry = await night(hass, covers, setup)
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    blind_of(entry, "cover.b").set_mode("auto")
+    await wait_idle(hass, entry)
+    assert target(hass).state == "open"
+    assert covers.simple() == [("open_cover", "cover.b")]
+
+
+async def test_keep_only_while_ends_the_latch(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await night(
+        hass,
+        covers,
+        setup,
+        keep_while=[
+            {
+                "condition": "state",
+                "entity_id": "binary_sensor.someone_home",
+                "state": "on",
+            }
+        ],
+    )
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert target(hass).state == "hold"
+    hass.states.async_set("binary_sensor.someone_home", "off")
+    await wait_idle(hass, entry)
+    assert target(hass).state == "open"
+
+
+async def test_ignored_manual_moves_dont_end_the_latch(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    add_cover(hass, "cover.b")
+    sun(hass, -10)
+    hass.states.async_set("binary_sensor.someone_home", "on")
+    entry = await setup(
+        {
+            "rules": with_rows(keep_down_row()),
+            "occupancy_sensors": ["binary_sensor.someone_home"],
+            "override_enabled": False,
+        },
+        [blind("cover.b")],
+    )
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    move(hass, 60)
+    await wait_idle(hass, entry)
+    assert target(hass).attributes["rule"] == "7. Keep down"
+
+
+async def test_cover_open_condition(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup(
+        {
+            "rules": [
+                {
+                    "id": "down",
+                    "blind_conditions": ["cover_not_open"],
+                    "target": "hold",
+                },
+                {"id": "up", "blind_conditions": ["cover_open"], "target": "hold"},
+            ]
+        },
+        [blind("cover.b")],
+    )
+    assert target(hass).attributes["rule"] == "2. up"
+    move(hass, 50)
+    await wait_idle(hass, entry)
+    assert target(hass).attributes["rule"] == "1. down"
+    move(hass, 50, "opening")
+    await wait_idle(hass, entry)
+    assert target(hass).attributes["rule"] == "1. down"
+    hass.states.async_set("cover.b", "unavailable")
+    await wait_idle(hass, entry)
+    assert blind_of(entry, "cover.b").conds[:2] == [None, None]
+
+
+async def test_latch_ends_when_fully_open(hass: HomeAssistant, covers, setup) -> None:
+    entry = await night(hass, covers, setup, {"override_enabled": False})
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert target(hass).state == "hold"
+    # Manual moves are ignored, but fully open: the latch ends
+    move(hass, 100)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "inactive"

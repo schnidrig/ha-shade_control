@@ -1323,3 +1323,35 @@ async def test_reset_rules_to_defaults(hass: HomeAssistant, covers, setup) -> No
     await configure(fid, {"next_step_id": "save"})
     await hass.async_block_till_done()
     assert entry.options["rules"] == default_rules()
+
+
+async def test_rule_form_keeps_until_raised(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b")])
+    fid = (await options(hass, entry))["flow_id"]
+    await hass.config_entries.options.async_configure(fid, {"next_step_id": "rules"})
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "rule_pick_edit"}
+    )
+    r = await hass.config_entries.options.async_configure(fid, nest(r, {"rule": "sun"}))
+    assert "keep_until_raised" in form_fields(r)
+    r = await hass.config_entries.options.async_configure(
+        fid,
+        nest(
+            r,
+            {
+                "name": "Down",
+                "blind_conditions": ["cover_not_open"],
+                "target": "hold",
+                "keep_until_raised": True,
+                "shade_action_section": {"own_shade_action": False},
+            },
+        ),
+    )
+    assert r["step_id"] == "rules"
+    r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "init"})
+    r = await hass.config_entries.options.async_configure(fid, {"next_step_id": "save"})
+    await hass.async_block_till_done()
+    row = next(r for r in entry.options["rules"] if r["id"] == "sun")
+    assert row["keep_until_raised"] is True
+    assert row["blind_conditions"] == ["cover_not_open"]

@@ -11,6 +11,7 @@ from custom_components.shade_control.override import (
     changed,
     moved_far,
     next_time_of_day,
+    raised,
 )
 
 T0 = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
@@ -119,3 +120,15 @@ def test_position_against_the_heading_isnt_ours() -> None:
     assert not t.is_own(None, None, later, snap("open", 60), snap("open", 55))
     t.record(OwnCommand("c2", T0, "closed"))
     assert not t.is_own(None, None, later, snap("closed", 0), snap("closed", 5))
+
+
+def test_raised_needs_the_minimum_move_up() -> None:
+    assert raised(snap("open", 20), snap("open", 40), 15)
+    assert not raised(snap("open", 20), snap("open", 30), 15)
+    assert not raised(snap("open", 60), snap("open", 20), 15)  # down
+    # The slats alone don't count
+    assert not raised(snap("closed", 0, 0), snap("closed", 0, 100), 15)
+    assert raised(snap("open", 20), snap("open", 21), 0)
+    # Without a position: open after closed
+    assert raised(snap("closed"), snap("open"), 15)
+    assert not raised(snap("open"), snap("closed"), 15)
