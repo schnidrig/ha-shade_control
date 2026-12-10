@@ -55,11 +55,6 @@ hold time included (house-wide, whichever blinds it acts on). Like wind's,
 it has no device class; its `state` attribute is `calm`, `raining` or
 `hold`.
 
-**Rain in the wind sensors:** earlier releases had no rain protection, so
-rain sensors went into the wind sensors. That still works, but every blind
-opens in rain and the rain shares wind's hold time. Move them to the rain
-sensors. An edited rule list doesn't get the rain row by itself: add it, or
-reset the list to the defaults (see [the default list](rules.md#the-default-list)).
 
 ## Shading season
 
