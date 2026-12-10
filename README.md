@@ -174,18 +174,32 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
 
 ## Documentation
 
-- [Changing modes](docs/modes.md)
+Setting up:
+
+- [With sun_exposure](docs/sun-exposure.md): the sun sensors for each window
+- [Migrating from automations or a blueprint](docs/migrating.md)
+- [Example: set and forget](docs/example-set-and-forget.md): a whole
+  house, and why each row is there
+
+How it works:
+
 - [The rule list](docs/rules.md): the default list, timing, recipes
-- [Example: set and forget](docs/example-set-and-forget.md)
 - [Shade actions and commands](docs/shade-actions.md): positions, tilt,
   blocking the sun, position limits
-- [Manual override](docs/manual-override.md)
-- [Paced covers](docs/paced-covers.md)
-- [Test mode](docs/testing.md)
 - [Wind, rain, seasons and master switch](docs/wind-and-season.md)
-- [With sun_exposure](docs/sun-exposure.md)
-- [Migrating from automations or a blueprint](docs/migrating.md)
-- [Development](docs/development.md)
+- [Manual override](docs/manual-override.md)
+- [Changing modes](docs/modes.md): from a dashboard, a script or an
+  automation
+- [Paced covers](docs/paced-covers.md)
+
+Troubleshooting:
+
+- [Why did my blind do that?](docs/rules.md#why-did-my-blind-do-that):
+  the target sensor shows which row decided, and why
+- [Test mode](docs/testing.md): set a blind's inputs by hand and see what
+  it would do
+
+For developers: [Development](docs/development.md)
 
 ## License
 
