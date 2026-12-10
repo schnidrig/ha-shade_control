@@ -102,6 +102,9 @@ shade_control up. You can also mix them.
   until someone raises it, so a late morning needs nothing). It takes
   more rows to set up, but then you can forget about it.
 
+[Example: set and forget](docs/example-set-and-forget.md) shows a real
+house set up with rules only, and why each row is there.
+
 ## What you get
 
 Each blind is a device in its cover's area. `<blind>` is the cover's object
@@ -173,6 +176,7 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
 
 - [Changing modes](docs/modes.md)
 - [The rule list](docs/rules.md): the default list, timing, recipes
+- [Example: set and forget](docs/example-set-and-forget.md)
 - [Shade actions and commands](docs/shade-actions.md): positions, tilt,
   blocking the sun, position limits
 - [Manual override](docs/manual-override.md)
