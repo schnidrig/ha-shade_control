@@ -43,9 +43,9 @@ class ModeSelect(BlindEntity, SelectEntity):
         """Set the mode and re-send."""
         self.blind.set_mode(option)
 
-    async def async_set_mode_service(self, mode: str) -> None:
+    async def async_set_mode_service(self, mode: str, send: bool = True) -> None:
         """shade_control.set_mode."""
-        self.blind.set_mode(mode)
+        self.blind.set_mode(mode, send)
 
     async def async_resend_service(self) -> None:
         """shade_control.resend."""

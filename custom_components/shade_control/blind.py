@@ -649,8 +649,12 @@ class Blind:
     # --- decisions -------------------------------------------------------
 
     @callback
-    def refresh(self, *, force: bool = False, immediate: bool = False) -> None:
-        """Evaluate the rules and send what's needed."""
+    def refresh(
+        self, *, force: bool = False, immediate: bool = False, send: bool = True
+    ) -> None:
+        """Evaluate the rules and send what's needed. send=False: send
+        nothing now and count the target as sent (the blind is taken as it
+        is)."""
         if not self.controller.started:
             return
         if self.test is not None and self.test.skip_delays:
@@ -684,7 +688,7 @@ class Blind:
             break
         target = self._resolve(self.decision.target)
         self.target = target
-        self._act(target, self.decision.rule, force, now)
+        self._act(target, self.decision.rule, force, now, send)
         limits = (self.lowest_position(), self.highest_position(target))
         if limits != self._limits_seen:
             self._keep_within_limits()
@@ -754,9 +758,20 @@ class Blind:
         return "send", ("sent" if force is False else "re-sent") + limit, action, key
 
     def _act(
-        self, target: str, rule: dict[str, Any] | None, force: bool, now: datetime
+        self,
+        target: str,
+        rule: dict[str, Any] | None,
+        force: bool,
+        now: datetime,
+        send: bool = True,
     ) -> None:
         step, self.reason, action, key = self._plan(target, rule, force)
+        if not send and step in ("send", "unavailable"):
+            # Taken as it is: later commands compare with this target
+            self.last_command = key
+            self.catch_up = False
+            self.reason = "mode set without sending: blind taken as it is"
+            return
         match step:
             case "unavailable":
                 self.catch_up = True
@@ -1202,12 +1217,23 @@ class Blind:
         return self._cmd(service, None, "any")
 
     @callback
-    def set_mode(self, mode: str) -> None:
-        """Set the mode: always re-sends, even the same mode, and ends an
-        override."""
+    def set_mode(self, mode: str, send: bool = True) -> None:
+        """Set the mode and end an override. send: re-send the target, even
+        for the same mode. Without: send nothing now and take the blind as
+        it is (a command still waiting for it is dropped); a later change of
+        the target is sent as usual."""
         self.mode = mode
         self.override.end()
-        self.refresh(force=True, immediate=True)
+        if send:
+            self.refresh(force=True, immediate=True)
+            return
+        self.controller.queue.cancel(self.id)
+        self.seq += 1
+        self.pending_key = None
+        if self._waiter:
+            self._waiter.cancel()
+            self._waiter = None
+        self.refresh(immediate=True, send=False)
 
     @callback
     def resend(self) -> None:

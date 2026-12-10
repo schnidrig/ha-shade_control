@@ -62,7 +62,8 @@ A controller setting, [overridable per blind](shade-actions.md#controller-defaul
   sent.
 - **After N minutes**, or **at a time of day** (e.g. 07:00 the next
   morning). The target is then re-sent.
-- Always: `set_mode`, `resend`, the re-send buttons and
+- Always: `set_mode` (also with `send: false`, which ends the override
+  without moving the blind), `resend`, the re-send buttons and
   `button.<blind>_override_reset`.
 
 An override survives a restart, with its end condition. Detection can be

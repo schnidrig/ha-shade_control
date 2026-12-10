@@ -189,3 +189,72 @@ async def test_override_off_per_blind(hass: HomeAssistant, covers, setup) -> Non
     move(hass, "closed", 0, Context(user_id="abc"))
     await wait_idle(hass, entry)
     assert hass.states.get("binary_sensor.b_override").state == "off"
+
+
+async def test_set_mode_without_sending_takes_the_blind_as_it_is(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "closed", 0, Context(user_id="abc"))
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "on"
+    await hass.services.async_call(
+        "shade_control",
+        "set_mode",
+        {"entity_id": "select.b_mode", "mode": "closed", "send": False},
+        blocking=True,
+    )
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert hass.states.get("select.b_mode").state == "closed"
+    target = hass.states.get("sensor.b_target")
+    assert target.state == "closed"
+    assert "without sending" in target.attributes["reason"]
+    assert target.attributes["last_command"] == ["closed"]
+    # The same target again isn't sent
+    blind_of(entry, "cover.b").refresh()
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    # Setting a mode as usual still re-sends
+    await hass.services.async_call(
+        "shade_control",
+        "set_mode",
+        {"entity_id": "select.b_mode", "mode": "closed"},
+        blocking=True,
+    )
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]
+
+
+async def test_set_mode_without_sending_then_target_changes(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "closed", 0, Context(user_id="abc"))
+    await wait_idle(hass, entry)
+    blind_of(entry, "cover.b").set_mode("auto", send=False)
+    await wait_idle(hass, entry)
+    # Target open counts as sent, though the blind is closed
+    assert covers.simple() == []
+    assert hass.states.get("sensor.b_target").state == "open"
+    # A later change of the target is sent as usual
+    hass.states.async_set("binary_sensor.shade", "on")
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_set_mode_without_sending_drops_a_waiting_command(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    add_cover(hass, "cover.a")
+    add_cover(hass, "cover.b")
+    entry = await setup({"command_gap": 0.2}, [blind("cover.a"), blind("cover.b")])
+    await wait_idle(hass, entry)
+    covers.clear()
+    blind_of(entry, "cover.a").set_mode("closed")
+    blind_of(entry, "cover.b").set_mode("closed")
+    # cover.b's close still waits behind cover.a's
+    blind_of(entry, "cover.b").set_mode("closed", send=False)
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.a")]

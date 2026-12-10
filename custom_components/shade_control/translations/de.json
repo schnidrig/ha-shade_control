@@ -1210,11 +1210,15 @@
   "services": {
     "set_mode": {
       "name": "Modus setzen",
-      "description": "Setzt den Modus von Storen und sendet ihn immer, auch denselben Modus; beendet eine manuelle Bedienung.",
+      "description": "Setzt den Modus von Storen und beendet eine manuelle Bedienung. Sendet das Ziel erneut, auch beim selben Modus, ausser Senden ist aus.",
       "fields": {
         "mode": {
           "name": "Modus",
           "description": "Der neue Modus."
+        },
+        "send": {
+          "name": "Senden",
+          "description": "Aus: jetzt nichts senden und die Storen so nehmen, wie sie sind; eine spätere Änderung des Ziels wird wie üblich gesendet."
         }
       }
     },

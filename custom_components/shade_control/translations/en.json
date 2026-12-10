@@ -1210,11 +1210,15 @@
   "services": {
     "set_mode": {
       "name": "Set mode",
-      "description": "Sets the mode of blinds and always re-sends it, even the same mode; ends a manual override.",
+      "description": "Sets the mode of blinds and ends a manual override. Re-sends the target, even for the same mode, unless Send is off.",
       "fields": {
         "mode": {
           "name": "Mode",
           "description": "The new mode."
+        },
+        "send": {
+          "name": "Send",
+          "description": "Off: send nothing now and take the blinds as they are; a later change of the target is sent as usual."
         }
       }
     },

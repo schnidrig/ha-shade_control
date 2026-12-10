@@ -15,6 +15,10 @@ set_mode:
             - closed
             - shade
             - auto
+    send:
+      default: true
+      selector:
+        boolean:
 resend:
   target:
     entity:

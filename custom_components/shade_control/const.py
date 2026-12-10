@@ -222,3 +222,4 @@ SERVICE_TIMEOUT: Final = 15  # seconds, for one cover action
 SERVICE_SET_MODE: Final = "set_mode"
 SERVICE_RESEND: Final = "resend"
 ATTR_MODE: Final = "mode"
+ATTR_SEND: Final = "send"

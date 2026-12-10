@@ -126,8 +126,8 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | `binary_sensor.shade_control_wind_protection` | On while wind protection is active. |
 | `binary_sensor.shade_control_rain_protection` | On while rain protection is active. |
 | `button.shade_control_resend_all` | Re-sends every blind's target. |
-| **Actions** | Target blinds by entity, device, area, floor or label. Both always re-send. |
-| `shade_control.set_mode` | Sets the mode. |
+| **Actions** | Target blinds by entity, device, area, floor or label. Both re-send. |
+| `shade_control.set_mode` | Sets the mode. With `send: false` it sends nothing and takes the blinds as they are. |
 | `shade_control.resend` | Re-sends the target. |
 
 ## Installation
@@ -177,6 +177,8 @@ Wondering why a blind did something? Look at its target sensor's `rule` and
 
 ## Documentation
 
+- [Changing modes](docs/modes.md): dashboard, the `set_mode` action,
+  scripts for groups of blinds, setting a mode without sending.
 - [The rule list](docs/rules.md): how decisions are made, the default list,
   window and room sensors, timing, recipes (weekdays, Workday, calendars),
   YAML.

@@ -30,7 +30,7 @@ from homeassistant.helpers.entity_registry import (
 )
 from homeassistant.helpers.typing import ConfigType
 
-from .const import ATTR_MODE, DOMAIN, MODES, SERVICE_RESEND, SERVICE_SET_MODE
+from .const import ATTR_MODE, ATTR_SEND, DOMAIN, MODES, SERVICE_RESEND, SERVICE_SET_MODE
 from .controller import ShadeController
 from .entity import create_devices
 from .wrapper import apply_hiding, follow_rename, restore_all
@@ -56,7 +56,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN,
         SERVICE_SET_MODE,
         entity_domain=SELECT_DOMAIN,
-        schema={vol.Required(ATTR_MODE): vol.In(MODES)},
+        schema={
+            vol.Required(ATTR_MODE): vol.In(MODES),
+            vol.Optional(ATTR_SEND, default=True): cv.boolean,
+        },
         func="async_set_mode_service",
     )
     service.async_register_platform_entity_service(

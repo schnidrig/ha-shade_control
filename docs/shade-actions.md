@@ -39,6 +39,9 @@ other two.
   one), call `set_mode` or `resend`, press a re-send button, turn the master
   switch on, or when wind or rain protection clears. One-way covers can't confirm a
   command, so the re-send is the safety net.
+- `set_mode` with `send: false` sends nothing: the blind is taken as it
+  is, and its new target counts as sent. See
+  [modes](modes.md#without-sending-send-false).
 - After a restart, a command is sent only if the target differs from the
   last command before it. shade_control decides only once Home Assistant has
   started (all entities exist).
