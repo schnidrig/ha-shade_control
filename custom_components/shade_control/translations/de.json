@@ -1084,8 +1084,11 @@
     },
     "recipe": {
       "options": {
-        "evening_away": "Abend, niemand zuhause → geschlossen",
-        "evening_home": "Abend, jemand zuhause → halten",
+        "night_away_hot": "Nacht, niemand zuhause, Hitzesaison → unten, Lamellen offen",
+        "night_away": "Nacht (bis 07:30), niemand zuhause → geschlossen",
+        "night_home": "Nacht (bis 07:30), jemand zuhause → halten",
+        "keep_down_at_dawn": "Unten bei Dämmerung, jemand zuhause → halten, bis von Hand hochgefahren",
+        "bedroom_dawn": "Schlafzimmer bei Dämmerung vor 07:30, jemand zuhause → geschlossen, bis von Hand hochgefahren",
         "morning_workday": "Morgen, Arbeitstag → geschlossen",
         "morning_weekend": "Morgen, Wochenende oder Feiertag → geschlossen",
         "early_morning": "Früher Morgen, Hitzesaison → geschlossen",
@@ -1105,8 +1108,11 @@
     },
     "recipe_name": {
       "options": {
-        "evening_away": "Abend, niemand zuhause",
-        "evening_home": "Abend, jemand zuhause",
+        "night_away_hot": "Nacht, niemand zuhause, Hitzesaison",
+        "night_away": "Nacht, niemand zuhause",
+        "night_home": "Nacht, jemand zuhause",
+        "keep_down_at_dawn": "Unten bei Dämmerung: halten bis hochgefahren",
+        "bedroom_dawn": "Schlafzimmer bei Dämmerung: schliessen bis hochgefahren",
         "morning_workday": "Morgen, Arbeitstag",
         "morning_weekend": "Morgen, Wochenende oder Feiertag",
         "early_morning": "Früher Morgen, Hitzesaison",

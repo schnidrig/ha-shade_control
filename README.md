@@ -75,7 +75,10 @@ installation has different sensors and covers, and the people who live
 there want different things. Recipes for common needs are built in, ready
 to add and adapt:
 
-- evening: close when nobody is home, hold when someone is
+- night, from dusk until 07:30: close when nobody is home (in hot weather
+  lowered with the slats open), hold when someone is
+- dawn: what someone lowered stays down until they raise it; bedrooms
+  close fully at dawn and stay closed until raised
 - morning: stay closed until the wake-up time, on workdays and at weekends
 - early morning in hot weather: stay closed to keep the cool in
 - calendar: shade while a calendar event runs

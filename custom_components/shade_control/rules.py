@@ -28,7 +28,9 @@ import uuid
 
 from .const import (
     ACTION_OPEN,
+    ACTION_POSITION,
     ACTION_TILT,
+    BC_COVER_NOT_OPEN,
     BC_HOT,
     BC_MASTER_OFF,
     BC_NOT_OCCUPIED,
@@ -41,6 +43,7 @@ from .const import (
     BC_WIND,
     BC_WINDOW_OPEN,
     CONF_AWNING_ACTION,
+    CONF_AWNING_POSITION,
     CONF_RULES_ADDED,
     CONF_RULES_CHANGED,
     CONF_RULES_REMOVED,
@@ -295,6 +298,25 @@ def _state(entity_id: str, state: str) -> dict[str, Any]:
     return {"condition": "state", "entity_id": entity_id, "state": state}
 
 
+def _night(until: str = "07:30:00") -> dict[str, Any]:
+    """From dusk until a morning time or dawn, whichever is later."""
+    return {
+        "condition": "or",
+        "conditions": [_sun_below(-6), {"condition": "time", "before": until}],
+    }
+
+
+# Someone home, as a Home Assistant condition (for "keep only while", which
+# takes no blind conditions): people in the home zone
+SOMEONE_HOME: dict[str, Any] = {
+    "condition": "numeric_state",
+    "entity_id": "zone.home",
+    "above": 0,
+}
+# How long a latch lasts at most if a move up is never seen
+LATCH_FALLBACK: dict[str, Any] = {"condition": "time", "before": "12:00:00"}
+
+
 def _sun_below(elevation: float) -> dict[str, Any]:
     return {
         "condition": "numeric_state",
@@ -315,17 +337,65 @@ WORKDAY = "binary_sensor.workday_sensor"
 CALENDAR = "calendar.blinds"
 CALENDAR_EVENT = "Shade"
 RECIPES: dict[str, dict[str, Any]] = {
-    "evening_away": {
-        RULE_NAME: "Evening, nobody home",
+    # The night, with and without people home: from dusk until 07:30 (or
+    # dawn, if later). In heat an empty house keeps the slats open; at the
+    # top, so it wins over the other rows of the night.
+    "night_away_hot": {
+        RULE_NAME: "Night, nobody home, hot season",
+        RULE_BLIND_CONDITIONS: [BC_NOT_OCCUPIED, BC_HOT],
+        RULE_CONDITIONS: [_night()],
+        RULE_TARGET: TARGET_SHADE,
+        "shade_action": {
+            CONF_SHADE_ACTION: ACTION_TILT,
+            CONF_SHADE_POSITION: 0,
+            CONF_SHADE_TILT: 100,
+            CONF_AWNING_ACTION: ACTION_POSITION,
+            CONF_AWNING_POSITION: 0,
+        },
+        RULE_AFTER: (RULE_MODE_SET,),
+    },
+    "night_away": {
+        RULE_NAME: "Night, nobody home",
         RULE_BLIND_CONDITIONS: [BC_NOT_OCCUPIED],
-        RULE_CONDITIONS: [_sun_below(-6)],
+        RULE_CONDITIONS: [_night()],
         RULE_TARGET: TARGET_CLOSED,
     },
-    "evening_home": {
-        RULE_NAME: "Evening, someone home",
+    "night_home": {
+        RULE_NAME: "Night, someone home",
         RULE_BLIND_CONDITIONS: [BC_OCCUPIED],
+        RULE_CONDITIONS: [_night()],
+        RULE_TARGET: TARGET_HOLD,
+    },
+    # What's down at dawn (partly or fully) stays as it is until someone
+    # raises it; moves during the night don't matter
+    "keep_down_at_dawn": {
+        RULE_NAME: "Down at dawn: keep until raised",
+        RULE_BLIND_CONDITIONS: [BC_OCCUPIED, BC_COVER_NOT_OPEN],
         RULE_CONDITIONS: [_sun_below(-6)],
         RULE_TARGET: TARGET_HOLD,
+        RULE_KEEP_UNTIL_RAISED: True,
+        RULE_KEEP_WHILE: [SOMEONE_HOME, LATCH_FALLBACK],
+    },
+    # For bedrooms: dawn before 07:30 closes them fully, then they stay
+    # closed until raised. Only the first minutes after dawn, so a blind
+    # raised before 07:30 isn't closed again.
+    "bedroom_dawn": {
+        RULE_NAME: "Bedroom at dawn: close until raised",
+        RULE_BLIND_CONDITIONS: [BC_OCCUPIED],
+        RULE_CONDITIONS: [
+            {
+                "condition": "numeric_state",
+                "entity_id": "sun.sun",
+                "attribute": "elevation",
+                "above": -6,
+                "below": -4,
+            },
+            {"condition": "time", "before": "07:30:00"},
+        ],
+        RULE_TARGET: TARGET_CLOSED,
+        RULE_KEEP_UNTIL_RAISED: True,
+        RULE_KEEP_WHILE: [SOMEONE_HOME, LATCH_FALLBACK],
+        RULE_AFTER: (RULE_MODE_SET,),
     },
     "morning_workday": {
         RULE_NAME: "Morning, workday",

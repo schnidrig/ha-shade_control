@@ -23,11 +23,17 @@ def with_rows(*rows):
     return rules
 
 
-async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
+async def test_night_presence(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Zurich")
+    freezer.move_to(
+        datetime(2026, 12, 7, 17, 0, tzinfo=dt_util.get_default_time_zone())
+    )
     add_cover(hass, "cover.b")
-    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 20})
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 2})
     hass.states.async_set("binary_sensor.someone_home", "on")
-    rules = with_rows(recipe_row("evening_away"), recipe_row("evening_home"))
+    rules = with_rows(recipe_row("night_away"), recipe_row("night_home"))
     entry = await setup(
         {"rules": rules, "occupancy_sensors": ["binary_sensor.someone_home"]},
         [blind("cover.b")],
@@ -38,16 +44,22 @@ async def test_evening_presence(hass: HomeAssistant, covers, setup) -> None:
     assert hass.states.get("sensor.b_target").state == "hold"
     assert (
         hass.states.get("sensor.b_target").attributes["rule"]
-        == "8. Evening, someone home"
+        == "8. Night, someone home"
     )
     hass.states.async_set("binary_sensor.someone_home", "off")
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
-    # A mode chosen by hand wins over the evening rows
+    # A mode chosen by hand wins over the night rows
     covers.clear()
     blind_of(entry, "cover.b").set_mode("open")
     await wait_idle(hass, entry)
     assert covers.simple() == [("open_cover", "cover.b")]
+    # Next morning, nobody home: closed until 07:30, though the sun is up
+    blind_of(entry, "cover.b").set_mode("auto")
+    freezer.move_to(datetime(2026, 12, 8, 7, 0, tzinfo=dt_util.get_default_time_zone()))
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 1})
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "closed"
 
 
 async def test_workday_morning_with_input_datetime(
@@ -220,3 +232,67 @@ async def test_set_mode_by_area(hass: HomeAssistant, covers, setup) -> None:
     )
     await wait_idle(hass, entry)
     assert covers.simple() == [("close_cover", "cover.b")]
+
+
+async def test_night_recipes(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    """The night recipes together: an empty house closes (slats open in
+    heat), someone home holds, and what's down at dawn stays until raised."""
+    from homeassistant.core import Context
+
+    from .conftest import FEATURES
+
+    await hass.config.async_set_time_zone("Europe/Zurich")
+    freezer.move_to(datetime(2026, 7, 1, 22, 0, tzinfo=dt_util.get_default_time_zone()))
+    add_cover(hass, "cover.b")
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -10})
+    hass.states.async_set("zone.home", "0")
+    hass.states.async_set("binary_sensor.someone_home", "off")
+    hass.states.async_set("sensor.outdoor", "25")
+    rules = with_rows(
+        *(
+            recipe_row(r)
+            for r in (
+                "night_away_hot",
+                "night_away",
+                "keep_down_at_dawn",
+                "night_home",
+            )
+        )
+    )
+    entry = await setup(
+        {
+            "rules": rules,
+            "occupancy_sensors": ["binary_sensor.someone_home"],
+            "hot_sensor": "sensor.outdoor",
+        },
+        [blind("cover.b")],
+    )
+    target = hass.states.get("sensor.b_target")
+    assert target.attributes["rule"] == "7. Night, nobody home, hot season"
+    assert covers.simple() == [
+        ("close_cover", "cover.b"),
+        ("set_cover_tilt_position", "cover.b"),
+    ]
+    assert covers.calls[1].data == {"tilt_position": 100}
+    # Someone comes home: hold; lowered by hand, it stays at dawn
+    hass.states.async_set("zone.home", "1")
+    hass.states.async_set("binary_sensor.someone_home", "on")
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "hold"
+    covers.clear()
+    hass.states.async_set(
+        "cover.b",
+        "open",
+        {"supported_features": FEATURES, "current_position": 30},
+        context=Context(user_id="abc"),
+    )
+    await wait_idle(hass, entry)
+    freezer.move_to(datetime(2026, 7, 2, 8, 0, tzinfo=dt_util.get_default_time_zone()))
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 10})
+    await wait_idle(hass, entry)
+    target = hass.states.get("sensor.b_target")
+    assert target.state == "hold"
+    assert "leaving until raised by hand" in target.attributes["trace"][8]
+    assert covers.simple() == []

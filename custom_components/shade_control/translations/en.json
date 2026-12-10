@@ -1084,8 +1084,11 @@
     },
     "recipe": {
       "options": {
-        "evening_away": "Evening, nobody home → closed",
-        "evening_home": "Evening, someone home → hold",
+        "night_away_hot": "Night, nobody home, hot season → down, slats open",
+        "night_away": "Night (until 07:30), nobody home → closed",
+        "night_home": "Night (until 07:30), someone home → hold",
+        "keep_down_at_dawn": "Down at dawn, someone home → hold until raised by hand",
+        "bedroom_dawn": "Bedroom at dawn before 07:30, someone home → closed until raised by hand",
         "morning_workday": "Morning, workday → closed",
         "morning_weekend": "Morning, weekend or holiday → closed",
         "early_morning": "Early morning, hot season → closed",
@@ -1105,8 +1108,11 @@
     },
     "recipe_name": {
       "options": {
-        "evening_away": "Evening, nobody home",
-        "evening_home": "Evening, someone home",
+        "night_away_hot": "Night, nobody home, hot season",
+        "night_away": "Night, nobody home",
+        "night_home": "Night, someone home",
+        "keep_down_at_dawn": "Down at dawn: keep until raised",
+        "bedroom_dawn": "Bedroom at dawn: close until raised",
         "morning_workday": "Morning, workday",
         "morning_weekend": "Morning, weekend or holiday",
         "early_morning": "Early morning, hot season",

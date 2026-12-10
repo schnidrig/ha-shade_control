@@ -234,8 +234,11 @@ everyone as home.
 
 | Recipe | When | → |
 |---|---|---|
-| Evening, nobody home | sun below −6° and not occupied | closed |
-| Evening, someone home | sun below −6° and occupied | hold |
+| Night, nobody home, hot season | from dusk until 07:30 (or dawn, if later), not occupied, in hot season | shade with its own action: lowered, slats open (lift 0 %, tilt 100 %; awnings retracted). At the top, below the mode rows |
+| Night, nobody home | from dusk until 07:30 (or dawn, if later) and not occupied | closed |
+| Night, someone home | from dusk until 07:30 (or dawn, if later) and occupied | hold |
+| Down at dawn: keep until raised | sun below −6°, occupied and the blind not fully open | hold, [kept until raised by hand](#keep-until-raised-by-hand), only while someone is in `zone.home` and before 12:00 |
+| Bedroom at dawn: close until raised | the first minutes after dawn (sun −6° to −4°), before 07:30, occupied | closed, kept until raised by hand, as above. At the top, below the mode rows |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
 | Early morning, hot season | 05:30–09:00 and in hot season | closed |
@@ -244,6 +247,14 @@ everyone as home.
 | Door lockout | window open | hold (just below the protection rows) |
 | Night cooling | in hot season, sun below the horizon, sun sensor off and window open | open |
 | Glare | TV on and sun sensor on | shade (the blind's delays; just below the heat row) |
+
+The five night recipes work together. Add them in the order of the table:
+the night rows decide while it's dark; at dawn, a blind that someone has
+lowered stays as it is until they raise it, and then the rules decide at
+once (it shades if the sun shines in). Blinds left fully open follow the
+rules from 07:30. *Before 12:00* in the keep-until-raised rows is a
+safety limit, in case a move up is never seen (a remote the cover doesn't
+report).
 
 Recipes for only some blinds (bedroom mornings, glare) belong in those
 blinds' extra rows: add the row there, or add it here and leave it out in

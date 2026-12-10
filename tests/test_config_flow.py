@@ -288,7 +288,7 @@ async def test_options_menu_and_rules(hass: HomeAssistant, covers, setup) -> Non
         fid, {"next_step_id": "rule_recipe"}
     )
     r = await hass.config_entries.options.async_configure(
-        fid, nest(r, {"recipe": "evening_away"})
+        fid, nest(r, {"recipe": "night_away"})
     )
     assert r["step_id"] == "rule_form"
     assert "Otherwise open" in r["description_placeholders"]["rules"]
