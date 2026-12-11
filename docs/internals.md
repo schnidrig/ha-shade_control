@@ -482,8 +482,8 @@ area if any has one).
   45° of north, east, south, west; only facades with blinds).
 - Several blinds at once: `cover.open_cover`, `stop_cover`,
   `close_cover` on the group's paced covers by entity ID (not by area,
-  which would reach hidden originals too, past the queue); open and close
-  ask for confirmation.
+  which would reach hidden originals too, past the queue); no
+  confirmation.
 - What the rules look at: the master switch's `rule_inputs`, without the
   blinds' sun sensors and entities without a state.
 - Per blind: a heading with the sun sensor as a badge, the paced cover
@@ -495,6 +495,19 @@ area if any has one).
   (`close_cover`) for all awnings' paced covers, and per awning the same
   card as a blind's, its mode offering only `manual`, `closed`, `shade`
   and `auto` (`open` retracts as `closed` does).
+- Decisions page: the house card of the Blinds page, with a banner
+  while wind or rain protection is on giving its `until`, then per blind (blinds
+  first, then awnings) a heading with the target as a badge, and a
+  markdown card rendered by Home Assistant from the target sensor: the
+  `trace` as a table (a list would turn the row numbers into an ordered
+  list), the row named by `rule` bold with "➜" and "(simulated)" while a
+  `simulation` applies, the rows below it grey; then `reason`,
+  `pending_until`, `last_command`, the slats (`profile_angle` →
+  `tilt_target`), each of `inputs` with its name and state, and `errors`.
+  Below it a 24 h history graph (target, sun sensor, clear sky), a 24 h
+  logbook (cover, override, mode) and a tile that presses *Re-send*. A
+  blind card's heading on the other pages navigates here (no scrolling to
+  the blind).
 - Labels in English and German (by the user's language); entity states
   are translated by Home Assistant.
 

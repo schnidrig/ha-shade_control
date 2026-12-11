@@ -27,6 +27,13 @@
  *   mode and target have their own translation keys (awning_mode,
  *   awning_target), so they say in and out.
  *
+ * Page "Decisions", for whoever looks after the rules: the house's
+ * protection and seasons, then per blind and awning why it has its target
+ * (every row's state, the winning one marked), the reason, what's pending,
+ * the last command, the inputs and any errors; the last 24 hours of
+ * target, sun sensor and clear-sky sun; the logbook; Re-send. A blind's
+ * name on the Blinds and Awnings pages leads there.
+ *
  * Awnings aren't on the Blinds page. Blinds are grouped by the floor or the area
  * of their device, and ordered the way the sun goes round the house when
  * their sun sensor is a sun_exposure window, else by name. It reads the
@@ -79,6 +86,33 @@ const TEXT = {
     retract: "Retract",
     windIn: "**Wind protection** is on: the awnings are retracted.",
     rainIn: "**Rain protection** is on: the awnings are retracted.",
+    windOn: "**Wind protection** is on",
+    rainOn: "**Rain protection** is on",
+    until: "until",
+    decisions: "Decisions",
+    why: "Why",
+    row: "Row and its state",
+    reason: "Reason",
+    pending: "Pending until",
+    lastCommand: "Last command",
+    inputs_: "Inputs",
+    simulated: "simulated",
+    tilt: "Slats",
+    history: "Last 24 hours",
+    logbook: "Logbook",
+    resend: "Re-send",
+    inputNames: {
+      sun_sensor: "Sun sensor",
+      shade_delay_enable: "Shade delay only while",
+      open_delay_enable: "Open delay only while",
+      profile_sensor: "Profile angle",
+      open_limit_sensor: "Open limit",
+      lowest_position_while: "Lowest position only while",
+      highest_position_while: "Highest position only while",
+      extra_wind_sensors: "Extra wind sensors",
+      window_sensors: "Window sensors",
+      occupancy_sensors: "Occupancy sensors",
+    },
     noBlinds:
       "No blinds yet. Add one under **Settings → Devices & services → " +
       "Shade Control → Add blind**.",
@@ -115,6 +149,33 @@ const TEXT = {
     retract: "Einfahren",
     windIn: "**Windschutz** ist an: die Markisen sind eingefahren.",
     rainIn: "**Regenschutz** ist an: die Markisen sind eingefahren.",
+    windOn: "**Windschutz** ist an",
+    rainOn: "**Regenschutz** ist an",
+    until: "bis",
+    decisions: "Entscheide",
+    why: "Warum",
+    row: "Zeile und ihr Zustand",
+    reason: "Grund",
+    pending: "Ausstehend bis",
+    lastCommand: "Letzter Befehl",
+    inputs_: "Eingänge",
+    simulated: "simuliert",
+    tilt: "Lamellen",
+    history: "Letzte 24 Stunden",
+    logbook: "Logbuch",
+    resend: "Erneut senden",
+    inputNames: {
+      sun_sensor: "Sonnensensor",
+      shade_delay_enable: "Beschattungsverzögerung nur solange",
+      open_delay_enable: "Öffnungsverzögerung nur solange",
+      profile_sensor: "Profilwinkel",
+      open_limit_sensor: "Öffnungsgrenze",
+      lowest_position_while: "Tiefste Position nur solange",
+      highest_position_while: "Höchste Position nur solange",
+      extra_wind_sensors: "Zusätzliche Windsensoren",
+      window_sensors: "Fenstersensoren",
+      occupancy_sensors: "Anwesenheitssensoren",
+    },
     noBlinds:
       "Noch keine Storen. Unter **Einstellungen → Geräte & Dienste → " +
       "Shade Control → Store hinzufügen** einen hinzufügen.",
@@ -221,6 +282,7 @@ function collect(entities, hass, windowEntities) {
     const window =
       blind.sun && windowEntities ? windowEntities(blind.sun, entities, hass) : null;
     blind.orientation = window?.orientation ?? null;
+    blind.clearSky = window?.clearSky ?? null;
   }
   return { controller, blinds: [...blinds.values()].filter((b) => b.cover) };
 }
@@ -407,7 +469,7 @@ function coverFeatures(state) {
  * One blind: its name with the sun sensor as a badge, the cover, the target
  * and the row that set it, the mode, and the pause while there is one.
  */
-function blindCard(blind, hass, t) {
+function blindCard(blind, hass, t, decisionsPath) {
   const sun =
     blind.sun && hass.states?.[blind.sun]
       ? [
@@ -421,7 +483,13 @@ function blindCard(blind, hass, t) {
         ]
       : [];
   const cards = [
-    { type: "heading", heading: blind.name, heading_style: "title", badges: sun },
+    {
+      type: "heading",
+      heading: blind.name,
+      heading_style: "title",
+      badges: sun,
+      ...(decisionsPath ? { tap_action: { action: "navigate", navigation_path: decisionsPath } } : {}),
+    },
     tile(blind.cover, {
       name: t.position,
       features: coverFeatures(hass.states?.[blind.cover]),
@@ -467,18 +535,18 @@ function blindCard(blind, hass, t) {
 }
 
 /** One section per group of blinds, as wide as its blinds (up to columns). */
-function blindSections(grouped, hass, t, columns) {
+function blindSections(grouped, hass, t, columns, decisionsPath) {
   return grouped.map((group) => ({
     type: "grid",
     column_span: Math.min(group.blinds.length, columns),
     cards: [
       ...(group.name ? [{ type: "heading", heading: group.name }] : []),
-      ...group.blinds.map((blind) => blindCard(blind, hass, t)),
+      ...group.blinds.map((blind) => blindCard(blind, hass, t, decisionsPath)),
     ],
   }));
 }
 
-function blindsView(found, hass, t, config) {
+function blindsView(found, hass, t, config, decisionsPath) {
   const columns = config.columns || DEFAULT_COLUMNS;
   // No icons: the tabs show the pages' names
   const base = { title: t.blinds, path: "blinds" };
@@ -498,7 +566,7 @@ function blindsView(found, hass, t, config) {
       houseSection(found.controller, t, columns),
       severalSection(blinds, grouped, t),
       inputsSection(found.controller, blinds, hass, t),
-      ...blindSections(grouped, hass, t, columns),
+      ...blindSections(grouped, hass, t, columns, decisionsPath),
     ].filter(Boolean),
   };
 }
@@ -513,7 +581,7 @@ function protectionBanner(entity, content) {
   };
 }
 
-function awningsView(found, hass, t, config) {
+function awningsView(found, hass, t, config, decisionsPath) {
   const columns = config.columns || DEFAULT_COLUMNS;
   const awnings = sortBlinds(
     found.blinds.filter((b) => b.awning),
@@ -543,10 +611,133 @@ function awningsView(found, hass, t, config) {
       {
         type: "grid",
         column_span: Math.min(awnings.length, columns),
-        cards: awnings.map((awning) => blindCard(awning, hass, t)),
+        cards: awnings.map((awning) => blindCard(awning, hass, t, decisionsPath)),
       },
     ],
   };
+}
+
+/**
+ * Why a blind has its target, as a markdown template on its target sensor:
+ * every row's state in a table (a list would make the rows' numbers an
+ * ordered list; the winning row bold, the rows below it grey, a
+ * simulation marked), then the reason, what's pending, the last command,
+ * the slats, the inputs with their states and any errors.
+ */
+function whyMarkdown(blind, t) {
+  const names = JSON.stringify(t.inputNames);
+  return `{%- set t = '${blind.target}' -%}
+{%- set rule = state_attr(t, 'rule') -%}
+{%- set sim = state_attr(t, 'simulation') -%}
+{%- set ns = namespace(after=false) %}
+| # | ${t.row} |
+|---|---|
+{%- for line in state_attr(t, 'trace') or [] %}
+{%- set n, text = line.split('. ', 1) if '. ' in line else ['', line] %}
+{%- if rule and line.startswith(rule ~ ': ') %}
+| **{{ n }}** | **➜ {{ text }}**{{ ' (${t.simulated})' if sim else '' }} |
+{%- set ns.after = true %}
+{%- elif ns.after %}
+| <font color="#8a8a8a">{{ n }}</font> | <font color="#8a8a8a">{{ text }}</font> |
+{%- else %}
+| {{ n }} | {{ text }} |
+{%- endif %}
+{%- endfor %}
+
+| | |
+|---|---|
+| ${t.reason} | {{ state_attr(t, 'reason') or '–' }} |
+{%- set p = state_attr(t, 'pending_until') %}
+| ${t.pending} | {{ as_timestamp(p) | timestamp_custom('%H:%M') if p else '–' }} |
+{%- set c = state_attr(t, 'last_command') %}
+{%- set at = state_attr(t, 'last_command_at') %}
+| ${t.lastCommand} | {{ c | join(' ') if c else '–' }}{{ ' · ' ~ (as_timestamp(at) | timestamp_custom('%d.%m. %H:%M')) if at else '' }} |
+{%- if state_attr(t, 'tilt_target') is not none %}
+| ${t.tilt} | {{ state_attr(t, 'profile_angle') }}° → {{ state_attr(t, 'tilt_target') }} % |
+{%- endif %}
+{%- set names = ${names} %}
+{%- for key, value in (state_attr(t, 'inputs') or {}).items() %}
+{%- for e in ([value] if value is string else value) %}
+| {{ names.get(key, key) if loop.first else '' }} | {{ state_attr(e, 'friendly_name') or e }}: **{{ states(e) }}** |
+{%- endfor %}
+{%- endfor %}
+{%- for error in state_attr(t, 'errors') or [] %}
+
+<ha-alert alert-type="error">{{ error }}</ha-alert>
+{%- endfor %}`;
+}
+
+/** The house as on the Blinds page, and until when protection holds. */
+function decisionsHouseSection(controller, t, columns) {
+  const section = houseSection(controller, t, columns);
+  const banners = [
+    ["wind", t.windOn],
+    ["rain", t.rainOn],
+  ]
+    .filter(([role]) => controller[role])
+    .map(([role, text]) =>
+      protectionBanner(
+        controller[role],
+        `${text}{% set u = state_attr('${controller[role]}', 'until') %}` +
+          `{{ ' ${t.until} ' ~ (as_timestamp(u) | timestamp_custom('%H:%M')) if u else '' }}.`
+      )
+    );
+  section.cards.splice(section.cards.length - 1, 0, ...banners);
+  return section;
+}
+
+/** One blind or awning: why, the last 24 hours, the logbook, Re-send. */
+function decisionsSection(blind, hass, t) {
+  const history = [blind.target, blind.sun, blind.clearSky].filter(
+    (entity) => entity && hass.states?.[entity]
+  );
+  const logbook = [blind.cover, blind.override, blind.mode].filter(Boolean);
+  return {
+    type: "grid",
+    cards: [
+      {
+        type: "heading",
+        heading: blind.name,
+        badges: blind.target
+          ? [{ type: "entity", entity: blind.target, show_state: true }]
+          : [],
+      },
+      ...(blind.target
+        ? [{ type: "markdown", title: t.why, content: whyMarkdown(blind, t) }]
+        : []),
+      ...(history.length
+        ? [{ type: "history-graph", title: t.history, hours_to_show: 24, entities: history }]
+        : []),
+      { type: "logbook", title: t.logbook, hours_to_show: 24, entities: logbook },
+      ...(blind.resend
+        ? [tile(blind.resend, { name: t.resend, hide_state: true })]
+        : []),
+    ],
+  };
+}
+
+function decisionsView(found, hass, t, config) {
+  const columns = config.columns || DEFAULT_COLUMNS;
+  const blinds = sortBlinds(found.blinds, hass);
+  if (!blinds.length) return null;
+  return {
+    title: t.decisions,
+    path: "decisions",
+    type: "sections",
+    max_columns: columns,
+    sections: [
+      decisionsHouseSection(found.controller, t, columns),
+      ...[...blinds.filter((b) => !b.awning), ...blinds.filter((b) => b.awning)].map(
+        (blind) => decisionsSection(blind, hass, t)
+      ),
+    ],
+  };
+}
+
+/** The Decisions page's path in this dashboard, or null outside one. */
+function decisionsPath() {
+  const dashboard = window.location?.pathname?.split("/")[1];
+  return dashboard ? `/${dashboard}/decisions` : null;
 }
 
 class ShadeControlDashboardStrategy extends HTMLElement {
@@ -562,10 +753,12 @@ class ShadeControlDashboardStrategy extends HTMLElement {
     const windowEntities = sun?.windowEntities?.bind(sun) ?? null;
     const found = collect(entities, hass, windowEntities);
     const t = texts(hass);
+    const path = decisionsPath();
     return {
       views: [
-        blindsView(found, hass, t, config),
-        awningsView(found, hass, t, config),
+        blindsView(found, hass, t, config, path),
+        awningsView(found, hass, t, config, path),
+        decisionsView(found, hass, t, config),
       ].filter(Boolean),
     };
   }

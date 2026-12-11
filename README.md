@@ -147,8 +147,14 @@ dashboard). Its **Blinds** page has, for everyone in the house:
 
 The **Awnings** page (if you have awnings) has a banner while wind or rain
 protection keeps them in, extend, stop and retract for all awnings, and a
-card per awning. It follows blinds and awnings being added, renamed or
-moved.
+card per awning.
+
+The **Decisions** page shows, per blind, why it has its target: every
+rule row and its state (the winning row in bold), what is pending, the
+last command, the entities it looks at, its last 24 hours and logbook,
+and a button to send the target again. Tap a blind's name on the other
+pages to get there. The dashboard follows blinds and awnings being added,
+renamed or moved.
 
 ## Installation
 
