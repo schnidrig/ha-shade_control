@@ -993,7 +993,23 @@
     },
     "binary_sensor": {
       "override": {
-        "name": "Manuelle Bedienung"
+        "name": "Manuelle Bedienung",
+        "state_attributes": {
+          "since": {
+            "name": "Seit"
+          },
+          "until": {
+            "name": "Bis"
+          },
+          "cause": {
+            "name": "Bewegt von",
+            "state": {
+              "user": "Home Assistant",
+              "automation": "Einer Automation",
+              "remote": "Einer Fernbedienung oder einem Schalter"
+            }
+          }
+        }
       },
       "shading_season": {
         "name": "Beschattungssaison"

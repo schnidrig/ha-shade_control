@@ -3,20 +3,24 @@
  *
  * Page "Blinds", for everyone in the house:
  *
- * - While the master switch is off: a banner saying that it's a simulation.
+ * - While the master switch is off: a banner saying that it's a simulation,
+ *   and a button that turns it on.
  * - The house: the master switch, wind and rain protection, the shading
  *   and hot seasons, Re-send all.
  * - Several blinds at once: open, stop and close for all blinds, each floor
  *   (or area) and each facade that has blinds. The facade comes from the
- *   orientation of the blind's sun sensor, if that's a sun_exposure window.
+ *   orientation of the blind's sun sensor, if that's a sun_exposure window,
+ *   else from a label (the facades option).
  *   The commands go to the paced covers, so they are queued with the pause
  *   between them, and count as moves by hand.
  * - What the rules look at: the entities in the master switch's
  *   rule_inputs (presence, a holiday helper…), without the blinds' sun
  *   sensors, which are on the blinds' cards.
- * - One card per blind: the paced cover (open, close, position, slats),
- *   the target and the row that set it, the sun sensor, the mode, and while
- *   a move by hand pauses the blind, a tile that ends the pause.
+ * - One card per blind: the sun sensor (and the window's clear-sky sun
+ *   until or next), the paced cover (open, close, position, slats), the
+ *   target and the row that set it, the slats while they shade and any
+ *   errors, the mode, and while a move by hand pauses the blind, a tile
+ *   that ends the pause (until when, who moved it).
  *
  * Page "Awnings" (only if there are any), for everyone in the house:
  *
@@ -28,11 +32,13 @@
  *   awning_target), so they say in and out.
  *
  * Page "Decisions", for whoever looks after the rules: the house's
- * protection and seasons, then per blind and awning why it has its target
+ * protection and seasons, the sensors behind them, the rule inputs with
+ * the rows using them (bold while in use), then per blind and awning why it has its target
  * (every row's state, the winning one marked), the reason, what's pending,
  * the last command, the inputs and any errors; the last 24 hours of
- * target, sun sensor and clear-sky sun; the logbook; Re-send. A blind's
- * name on the Blinds and Awnings pages leads there.
+ * target, sun sensor and clear-sky sun; the logbook; Re-send. Each blind
+ * also has a subview with only its part, where its name on the Blinds and
+ * Awnings pages leads.
  *
  * Then sun_exposure's pages (today's sun, the views, a page per sunshine
  * detector), if it's installed, as its own strategy makes them.
@@ -50,6 +56,11 @@
  *                       # any blind's area has one, else area if any has one
  *     sun:              # optional: sun_exposure's options for its pages
  *       order: name
+ *     facades:          # optional: facades by label, for blinds without
+ *       east: label_east  # a sun_exposure window
+ *     inputs:           # optional: entities to hide from or add to
+ *       hide: [...]     # "What the rules look at"
+ *       add: [...]
  */
 
 const DOMAIN = "shade_control";
@@ -67,6 +78,7 @@ const TEXT = {
       "**Simulation:** the automation is off, so nothing is sent. The " +
       "targets show what would be sent. Wind and rain protection still act.",
     automation: "Automation",
+    turnOn: "Turn automation on",
     wind: "Wind protection",
     rain: "Rain protection",
     season: "Shading season",
@@ -106,6 +118,14 @@ const TEXT = {
     history: "Last 24 hours",
     logbook: "Logbook",
     resend: "Re-send",
+    slats: (pct) => `**Slats** at ${pct} %: just enough to block the sun.`,
+    behind: "Behind the house state",
+    sensor: "Sensor",
+    state: "State",
+    threshold: (on, off) => `on from ${on}, off below ${off}`,
+    rows: "Rows",
+    entity: "Entity",
+    inUse: "Bold: a row that is active for a blind now.",
     inputNames: {
       sun_sensor: "Sun sensor",
       shade_delay_enable: "Shade delay only while",
@@ -130,6 +150,7 @@ const TEXT = {
       "Ziele zeigen, was gesendet würde. Wind- und Regenschutz wirken " +
       "trotzdem.",
     automation: "Automatik",
+    turnOn: "Automatik einschalten",
     wind: "Windschutz",
     rain: "Regenschutz",
     season: "Beschattungssaison",
@@ -169,6 +190,14 @@ const TEXT = {
     history: "Letzte 24 Stunden",
     logbook: "Logbuch",
     resend: "Erneut senden",
+    slats: (pct) => `**Lamellen** auf ${pct} %: gerade genug gegen die Sonne.`,
+    behind: "Was dahinter steckt",
+    sensor: "Sensor",
+    state: "Zustand",
+    threshold: (on, off) => `an ab ${on}, aus unter ${off}`,
+    rows: "Zeilen",
+    entity: "Entität",
+    inUse: "Fett: eine Zeile, die jetzt für einen Store aktiv ist.",
     inputNames: {
       sun_sensor: "Sonnensensor",
       shade_delay_enable: "Beschattungsverzögerung nur solange",
@@ -236,6 +265,22 @@ function facade(orientation) {
   return ["N", "E", "S", "W"][Math.floor(((azimuth + 45) % 360) / 90)];
 }
 
+const SIDES = { north: "N", east: "E", south: "S", west: "W" };
+
+/**
+ * A blind's facade: from its sun_exposure window's orientation, else from a
+ * label on its cover or device named in the config
+ * (facades: { east: label_id, … }), else null.
+ */
+function blindFacade(blind, config) {
+  if (blind.orientation !== null) return facade(blind.orientation);
+  for (const [side, label] of Object.entries(config.facades || {})) {
+    const labels = Array.isArray(label) ? label : [label];
+    if (SIDES[side] && labels.some((l) => blind.labels?.includes(l))) return SIDES[side];
+  }
+  return null;
+}
+
 /** sun_exposure's strategy class, if it's installed (else null). */
 async function sunExposure(hass) {
   if (customElements.get(SUN_EXPOSURE)) return customElements.get(SUN_EXPOSURE);
@@ -276,7 +321,10 @@ function collect(entities, hass, windowEntities) {
       });
     }
     const blind = blinds.get(device.id);
-    if (domain === "cover") blind.cover = entity.entity_id;
+    if (domain === "cover") {
+      blind.cover = entity.entity_id;
+      blind.labels = [...(entity.labels || []), ...(device.labels || [])];
+    }
     else if (BLIND_ROLES[key]) blind[BLIND_ROLES[key]] = entity.entity_id;
   }
   for (const blind of blinds.values()) {
@@ -288,6 +336,9 @@ function collect(entities, hass, windowEntities) {
       blind.sun && windowEntities ? windowEntities(blind.sun, entities, hass) : null;
     blind.orientation = window?.orientation ?? null;
     blind.clearSky = window?.clearSky ?? null;
+    blind.sunshine = window?.sunshine ?? null;
+    blind.sunUntil = window?.until ?? null;
+    blind.sunNext = window?.next ?? null;
   }
   return { controller, blinds: [...blinds.values()].filter((b) => b.cover) };
 }
@@ -377,7 +428,18 @@ function houseSection(controller, t, columns) {
       conditions: [
         { condition: "state", entity: controller.automation, state: "off" },
       ],
-      card: { type: "markdown", content: t.simulation },
+      card: {
+        type: "vertical-stack",
+        cards: [
+          { type: "markdown", content: t.simulation },
+          tile(controller.automation, {
+            name: t.turnOn,
+            icon: "mdi:play",
+            hide_state: true,
+            tap_action: { action: "toggle" },
+          }),
+        ],
+      },
       grid_options: { columns: "full" },
     });
   }
@@ -424,15 +486,13 @@ function groupRows(name, blinds, t, awnings = false) {
 }
 
 /** All blinds, each group, each facade that has blinds: one card. */
-function severalSection(blinds, grouped, t) {
+function severalSection(blinds, grouped, t, config) {
   const rows = [groupRows(t.allBlinds, blinds, t)];
   if (grouped.length > 1 || grouped[0].name !== null) {
     for (const group of grouped) rows.push(groupRows(group.name, group.blinds, t));
   }
   for (const side of ["N", "E", "S", "W"]) {
-    const facing = blinds.filter(
-      (b) => b.orientation !== null && facade(b.orientation) === side
-    );
+    const facing = blinds.filter((b) => blindFacade(b, config) === side);
     if (facing.length) rows.push(groupRows(t.facades[side], facing, t));
   }
   return {
@@ -445,12 +505,17 @@ function severalSection(blinds, grouped, t) {
  * The entities the rules look at, without the blinds' own sun sensors:
  * one card (a helper such as an input_boolean can be switched in it).
  */
-function inputsSection(controller, blinds, hass, t) {
+function inputsSection(controller, blinds, hass, t, config) {
   const listed =
     hass.states?.[controller.automation]?.attributes?.rule_inputs || {};
   const sunSensors = new Set(blinds.map((b) => b.sun));
-  const shown = Object.keys(listed).filter(
-    (entity) => hass.states?.[entity] && !sunSensors.has(entity)
+  const hide = new Set(config.inputs?.hide || []);
+  const shown = [...Object.keys(listed), ...(config.inputs?.add || [])].filter(
+    (entity, i, all) =>
+      all.indexOf(entity) === i &&
+      hass.states?.[entity] &&
+      !sunSensors.has(entity) &&
+      !hide.has(entity)
   );
   if (!shown.length) return null;
   return {
@@ -471,29 +536,78 @@ function coverFeatures(state) {
 }
 
 /**
+ * The sun at a blind, as heading badges: its sun sensor and, if that's a
+ * sun_exposure window, until when the clear-sky sun shines in (while it
+ * does) or when it comes next (while it doesn't), as on sun_exposure's
+ * Today page.
+ */
+function sunBadges(blind, hass) {
+  if (!blind.sun || !hass.states?.[blind.sun]) return [];
+  const badges = [
+    {
+      type: "entity",
+      entity: blind.sun,
+      icon: "mdi:white-balance-sunny",
+      show_state: true,
+      color: "amber",
+    },
+  ];
+  const now = blind.clearSky || blind.sunshine;
+  const when = (entity, icon, state) =>
+    entity && hass.states?.[entity]
+      ? [
+          {
+            type: "entity",
+            entity,
+            icon,
+            show_state: true,
+            ...(now && blind.sunUntil
+              ? { visibility: [{ condition: "state", entity: now, state }] }
+              : {}),
+          },
+        ]
+      : [];
+  // Without "until", "next" is shown all the time
+  badges.push(...when(blind.sunUntil, "mdi:weather-sunset-down", "on"));
+  badges.push(...when(blind.sunNext, "mdi:weather-sunset-up", "off"));
+  return badges;
+}
+
+/** The slats while the rules shade with them, and the blind's errors. */
+function notesMarkdown(blind, t) {
+  return `{%- set t = '${blind.target}' -%}
+{%- set tilt = state_attr(t, 'tilt_target') -%}
+{%- if tilt is not none %}${t.slats("{{ tilt }}")}{% endif %}
+{%- for error in state_attr(t, 'errors') or [] %}
+<ha-alert alert-type="error">{{ error }}</ha-alert>
+{%- endfor %}`;
+}
+
+/** A blind's part of the paths of its own Decisions page. */
+function blindSlug(blind) {
+  return blind.cover.split(".")[1].replace(/_wrapper$/, "").replace(/_/g, "-");
+}
+
+/**
  * One blind: its name with the sun sensor as a badge, the cover, the target
  * and the row that set it, the mode, and the pause while there is one.
  */
 function blindCard(blind, hass, t, decisionsPath) {
-  const sun =
-    blind.sun && hass.states?.[blind.sun]
-      ? [
-          {
-            type: "entity",
-            entity: blind.sun,
-            icon: "mdi:white-balance-sunny",
-            show_state: true,
-            color: "amber",
-          },
-        ]
-      : [];
+  const sun = sunBadges(blind, hass);
   const cards = [
     {
       type: "heading",
       heading: blind.name,
       heading_style: "title",
       badges: sun,
-      ...(decisionsPath ? { tap_action: { action: "navigate", navigation_path: decisionsPath } } : {}),
+      ...(decisionsPath
+        ? {
+            tap_action: {
+              action: "navigate",
+              navigation_path: `${decisionsPath}-${blindSlug(blind)}`,
+            },
+          }
+        : {}),
     },
     tile(blind.cover, {
       name: t.position,
@@ -503,7 +617,9 @@ function blindCard(blind, hass, t, decisionsPath) {
   ];
   if (blind.target) {
     cards.push(
-      tile(blind.target, { name: t.target, state_content: ["state", "rule"] })
+      tile(blind.target, { name: t.target, state_content: ["state", "rule"] }),
+      // The slats while they shade, and errors; nothing otherwise
+      { type: "markdown", content: notesMarkdown(blind, t), show_empty: false }
     );
   }
   if (blind.mode) {
@@ -527,7 +643,7 @@ function blindCard(blind, hass, t, decisionsPath) {
       card: tile(blind.override, {
         name: t.paused,
         icon: "mdi:hand-back-right",
-        state_content: ["until"],
+        state_content: ["until", "cause"],
         tap_action: {
           action: "perform-action",
           perform_action: "button.press",
@@ -569,8 +685,8 @@ function blindsView(found, hass, t, config, decisionsPath) {
     max_columns: columns,
     sections: [
       houseSection(found.controller, t, columns),
-      severalSection(blinds, grouped, t),
-      inputsSection(found.controller, blinds, hass, t),
+      severalSection(blinds, grouped, t, config),
+      inputsSection(found.controller, blinds, hass, t, config),
       ...blindSections(grouped, hass, t, columns, decisionsPath),
     ].filter(Boolean),
   };
@@ -672,6 +788,69 @@ function whyMarkdown(blind, t) {
 {%- endfor %}`;
 }
 
+/**
+ * The sensors behind the seasons and protection (from their attributes):
+ * each with its state, and a season's threshold and hysteresis.
+ */
+function behindMarkdown(controller, t) {
+  const rows = [
+    ["season", t.season],
+    ["hot", t.hot],
+    ["wind", t.wind],
+    ["rain", t.rain],
+  ].filter(([role]) => controller[role]);
+  if (!rows.length) return null;
+  const threshold = t.threshold(
+    "{{ th }}{{ unit }}",
+    "{{ (th - state_attr(e, 'hysteresis')) | round(1) }}{{ unit }}"
+  );
+  const body = rows
+    .map(
+      ([role, name]) => `{%- set e = '${controller[role]}' %}
+{%- set sensors = state_attr(e, 'sensors') if state_attr(e, 'sensors') is not none else [state_attr(e, 'sensor')] | reject('none') | list %}
+{%- for s in sensors %}
+{%- set unit = ' ' ~ state_attr(s, 'unit_of_measurement') if state_attr(s, 'unit_of_measurement') else '' %}
+{%- set th = state_attr(e, 'threshold') %}
+| ${name} | {{ state_attr(s, 'friendly_name') or s }} | {{ states(s) }}{{ unit }} | {% if th is not none %}${threshold}{% endif %} |
+{%- else %}
+| ${name} | – | | |
+{%- endfor %}`
+    )
+    .join("\n");
+  return `| | ${t.sensor} | ${t.state} | |
+|---|---|---|---|
+${body}`;
+}
+
+/**
+ * Every entity the rules look at, with its state and the rows that use it;
+ * a row in bold while it isn't inactive for some blind (from their traces).
+ */
+function ruleInputsMarkdown(controller, blinds, t) {
+  if (!controller.automation) return null;
+  const targets = JSON.stringify(blinds.map((b) => b.target).filter(Boolean));
+  return `{%- set ns = namespace(lines=[]) %}
+{%- for tg in ${targets} %}
+{%- for line in state_attr(tg, 'trace') or [] %}
+{%- set ns.lines = ns.lines + [line.split('. ', 1)[1] if '. ' in line else line] %}
+{%- endfor %}
+{%- endfor %}
+| ${t.entity} | ${t.state} | ${t.rows} |
+|---|---|---|
+{%- for e, rows in (state_attr('${controller.automation}', 'rule_inputs') or {}).items() %}
+{%- set unit = ' ' ~ state_attr(e, 'unit_of_measurement') if state_attr(e, 'unit_of_measurement') else '' %}
+{%- set shown = namespace(items=[]) %}
+{%- for row in rows %}
+{%- set on = namespace(v=false) %}
+{%- for text in ns.lines if text.startswith(row ~ ': ') and not text[(row | length) + 2:].startswith('inactive') %}{% set on.v = true %}{% endfor %}
+{%- set shown.items = shown.items + ['**' ~ row ~ '**' if on.v else row] %}
+{%- endfor %}
+| {{ state_attr(e, 'friendly_name') or e }} | {{ states(e) }}{{ unit }} | {{ shown.items | join(', ') }} |
+{%- endfor %}
+
+<font color="#8a8a8a">${t.inUse}</font>`;
+}
+
 /** The house as on the Blinds page, and until when protection holds. */
 function decisionsHouseSection(controller, t, columns) {
   const section = houseSection(controller, t, columns);
@@ -721,22 +900,44 @@ function decisionsSection(blind, hass, t) {
   };
 }
 
-function decisionsView(found, hass, t, config) {
+/**
+ * The Decisions page (the house, what's behind it, the rule inputs, then
+ * each blind, awnings last), and one subview per blind with just its
+ * section, which its name on the other pages leads to.
+ */
+function decisionsViews(found, hass, t, config) {
   const columns = config.columns || DEFAULT_COLUMNS;
-  const blinds = sortBlinds(found.blinds, hass);
-  if (!blinds.length) return null;
-  return {
-    title: t.decisions,
-    path: "decisions",
-    type: "sections",
-    max_columns: columns,
-    sections: [
-      decisionsHouseSection(found.controller, t, columns),
-      ...[...blinds.filter((b) => !b.awning), ...blinds.filter((b) => b.awning)].map(
-        (blind) => decisionsSection(blind, hass, t)
-      ),
-    ],
-  };
+  const sorted = sortBlinds(found.blinds, hass);
+  if (!sorted.length) return [];
+  const blinds = [...sorted.filter((b) => !b.awning), ...sorted.filter((b) => b.awning)];
+  const { controller } = found;
+  const house = decisionsHouseSection(controller, t, columns);
+  const behind = behindMarkdown(controller, t);
+  const inputs = ruleInputsMarkdown(controller, blinds, t);
+  const markdown = (title, content) =>
+    content ? [{ type: "grid", cards: [{ type: "markdown", title, content }] }] : [];
+  return [
+    {
+      title: t.decisions,
+      path: "decisions",
+      type: "sections",
+      max_columns: columns,
+      sections: [
+        house,
+        ...markdown(t.behind, behind),
+        ...markdown(t.inputs, inputs),
+        ...blinds.map((blind) => decisionsSection(blind, hass, t)),
+      ],
+    },
+    ...blinds.map((blind) => ({
+      title: blind.name,
+      path: `decisions-${blindSlug(blind)}`,
+      subview: true,
+      type: "sections",
+      max_columns: 1,
+      sections: [decisionsSection(blind, hass, t)],
+    })),
+  ];
 }
 
 /**
@@ -779,7 +980,7 @@ class ShadeControlDashboardStrategy extends HTMLElement {
       views: [
         blindsView(found, hass, t, config, path),
         awningsView(found, hass, t, config, path),
-        decisionsView(found, hass, t, config),
+        ...decisionsViews(found, hass, t, config),
         ...(await sunViews(sun, config, hass)),
       ].filter(Boolean),
     };

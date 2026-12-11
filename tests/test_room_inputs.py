@@ -277,6 +277,10 @@ async def test_wind_status_keeps_its_attribute(
     await setup({"wind_sensors": ["binary_sensor.wind"]}, [blind("cover.b")])
     status = hass.states.get("binary_sensor.shade_control_wind_protection")
     assert status.state == "on" and status.attributes["state"] == "windy"
+    # The sensors behind it, for the dashboard
+    assert status.attributes["sensors"] == ["binary_sensor.wind"]
+    rain = hass.states.get("binary_sensor.shade_control_rain_protection")
+    assert rain.attributes["sensors"] == []
 
 
 # --- test mode -----------------------------------------------------------

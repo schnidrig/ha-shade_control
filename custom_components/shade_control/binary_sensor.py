@@ -13,8 +13,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import END_TARGET_CHANGE
-from .controller import RAIN, WIND, ShadeController
-from .engine import Protection, ProtectionState
+from .controller import RAIN, WIND, ShadeController, is_binary
+from .engine import Protection, ProtectionState, ShadingSeason
 from .entity import BlindEntity, ControllerEntity
 
 
@@ -64,6 +64,20 @@ class OverrideSensor(BlindEntity, BinarySensorEntity):
         }
 
 
+def _season_attributes(season: ShadingSeason, sensor: str | None) -> dict[str, Any]:
+    """The input behind a season: its sensor and, for a numeric one, the
+    threshold and hysteresis."""
+    if not sensor:
+        return {"sensor": None}
+    if is_binary(sensor):
+        return {"sensor": sensor}
+    return {
+        "sensor": sensor,
+        "threshold": season.threshold,
+        "hysteresis": season.hysteresis,
+    }
+
+
 class ShadingSeasonSensor(ControllerEntity, BinarySensorEntity):
     """The shading season: on while sun shading may run."""
 
@@ -75,6 +89,11 @@ class ShadingSeasonSensor(ControllerEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether it is shading season."""
         return self.controller.season.active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The input behind it."""
+        return _season_attributes(self.controller.season, self.controller.season_sensor)
 
 
 class HotSeasonSensor(ControllerEntity, BinarySensorEntity):
@@ -88,6 +107,11 @@ class HotSeasonSensor(ControllerEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether it is hot season."""
         return self.controller.hot.active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The input behind it."""
+        return _season_attributes(self.controller.hot, self.controller.hot_sensor)
 
 
 # The state attribute while a sensor is on (wind's as before rain existed)
@@ -118,11 +142,18 @@ class ProtectionSensor(ControllerEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """The state machine's state and the end of the hold time."""
+        """The state machine's state, the end of the hold time and the
+        sensors behind it."""
         state = self._protection.state
+        sensors = (
+            self.controller.wind_sensors
+            if self._key == WIND
+            else self.controller.rain_sensors
+        )
         return {
             "state": ACTIVE_STATE[self._key]
             if state == ProtectionState.ACTIVE
             else str(state),
             "until": self._protection.until,
+            "sensors": sensors,
         }

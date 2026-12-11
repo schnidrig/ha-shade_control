@@ -136,14 +136,15 @@ id: `cover.living_room` gives `select.living_room_mode`.
 Add a dashboard and pick **Shade Control** (Settings → Dashboards → Add
 dashboard). Its **Blinds** page has, for everyone in the house:
 
-- the master switch, wind and rain protection, the seasons, and a banner
-  while the master switch is off (a simulation);
+- the master switch, wind and rain protection, the seasons, and while the
+  master switch is off (a simulation) a banner with a button to turn it on;
 - open, stop and close for all blinds, each floor and each facade
   (from [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
-  windows); these moves count as moves by hand;
+  windows, or from labels); these moves count as moves by hand;
 - the entities your rules look at, such as presence or a holiday helper;
-- a card per blind: position, target and why, mode, and a tile that ends
-  a pause after a move by hand.
+- a card per blind: the sun (with sun_exposure also until when, or when
+  next), position, target and why, the slats while they shade, errors,
+  mode, and a tile that ends a pause after a move by hand.
 
 The **Awnings** page (if you have awnings) has a banner while wind or rain
 protection keeps them in, extend, stop and retract for all awnings, and a
@@ -152,13 +153,27 @@ card per awning.
 The **Decisions** page shows, per blind, why it has its target: every
 rule row and its state (the winning row in bold), what is pending, the
 last command, the entities it looks at, its last 24 hours and logbook,
-and a button to send the target again. Tap a blind's name on the other
-pages to get there.
+and a button to send the target again. At the top: the sensors behind the
+seasons and protection, and the entities your rules look at with the rows
+using them. Tap a blind's name on the other pages to see only that blind.
 
 With [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
 installed, its pages follow: today's sun, the views and the sunshine
 detectors. The dashboard follows blinds and awnings being added, renamed
 or moved.
+
+Options (edit the dashboard, then the raw configuration):
+
+```yaml
+strategy:
+  type: custom:shade-control
+  facades:            # without sun_exposure: facades by label
+    east: label_east
+    west: label_west
+  inputs:
+    hide: [binary_sensor.not_worth_showing]
+    add: [person.alex]  # behind zone.home, say
+```
 
 ## Installation
 

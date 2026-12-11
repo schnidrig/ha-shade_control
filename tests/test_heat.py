@@ -76,6 +76,16 @@ async def test_hot_season_own_sensor(hass: HomeAssistant, covers, setup) -> None
         [blind("cover.b")],
     )
     assert hass.states.get(HOT).state == "on"
+    # The inputs behind the seasons, for the dashboard
+    assert hass.states.get(HOT).attributes == {
+        "sensor": "sensor.max_forecast",
+        "threshold": 30.0,
+        "hysteresis": 1.0,
+        "friendly_name": "Shade control Hot season",
+    }
+    season = hass.states.get("binary_sensor.shade_control_shading_season")
+    assert season.attributes["sensor"] == "input_boolean.season"
+    assert "threshold" not in season.attributes
     hass.states.async_set("sensor.max_forecast", "28.5")
     await wait_idle(hass, entry)
     assert hass.states.get(HOT).state == "off"

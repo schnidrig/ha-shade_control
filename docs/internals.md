@@ -287,7 +287,7 @@ the cut-off angle
   does. 0: every change of that value counts. Remote presses and
   paced-cover commands are judged by how far the blind actually moves.
 - `binary_sensor.<blind>_override` has `since`, `until` and `cause`
-  (`user`, `automation` or `remote`).
+  (`user`, `automation` or `remote`; translated in the frontend).
 - **When the target changes:** shade_control keeps computing the target as
   if the override row weren't there; when it differs from the one at the
   time of the move, the override ends and the new target is sent.
@@ -468,7 +468,9 @@ A dashboard strategy, `custom:shade-control`, generated in the browser
 from the registries and states; the integration serves the file and
 loads it with the frontend. Options: `columns` (default 3), `group_by`
 (`floor`, `area`, `none`; default floor if any blind's area has one, else
-area if any has one), `sun` (sun_exposure's options for its pages).
+area if any has one), `sun` (sun_exposure's options for its pages),
+`facades` (`north`, `east`, `south`, `west` → a label ID or a list of
+them), `inputs` (`hide`, `add`: lists of entity IDs).
 
 - Blinds and their entities are found by device (model `Blind`,
   `Awning`, `Controller`) and by domain and translation key, so renamed
@@ -479,24 +481,39 @@ area if any has one), `sun` (sun_exposure's options for its pages).
   sun_exposure is loaded, its strategy's `windowEntities` gives the
   window's orientation (waiting up to 3 s for its file): blinds are
   ordered the way the sun goes round, and grouped into facades (within
-  45° of north, east, south, west; only facades with blinds).
+  45° of north, east, south, west; only facades with blinds). A blind
+  without an orientation gets its facade from `facades`: a label on its
+  paced cover or its device.
 - Several blinds at once: `cover.open_cover`, `stop_cover`,
   `close_cover` on the group's paced covers by entity ID (not by area,
   which would reach hidden originals too, past the queue); no
   confirmation.
-- What the rules look at: the master switch's `rule_inputs`, without the
-  blinds' sun sensors and entities without a state.
-- Per blind: a heading with the sun sensor as a badge, the paced cover
+- What the rules look at: the master switch's `rule_inputs` and
+  `inputs.add`, without `inputs.hide`, the blinds' sun sensors and
+  entities without a state. An entities card, so helpers can be switched.
+- Simulation banner (master switch off): the text and a tile that turns
+  the master switch on.
+- Per blind: a heading with the sun sensor as a badge and, from its
+  sun_exposure window if enabled there, *Clear-sky sun until* (while the
+  clear-sky sun is on) or *next* (while off) as badges; the paced cover
   with the features it supports (open/close, position, tilt position or
-  tilt), the target with its `rule`, the mode with its options, and while
-  the override is on, a tile whose tap presses *End override*.
+  tilt), the target with its `rule`, a markdown card hidden while empty
+  (`show_empty: false`) with the slats while `tilt_target` is set and
+  each of `errors` as an alert, the mode with its options, and while the
+  override is on, a tile with `until` and `cause` (translated attribute
+  states) whose tap presses *End override*. The heading leads to the
+  blind's own Decisions subview.
 - Awnings page (only with awnings): banners while wind or rain protection
   is on, one card with extend (`open_cover`), stop and retract
   (`close_cover`) for all awnings' paced covers, and per awning the same
   card as a blind's, its mode offering only `manual`, `closed`, `shade`
   and `auto` (`open` retracts as `closed` does).
 - Decisions page: the house card of the Blinds page, with a banner
-  while wind or rain protection is on giving its `until`, then per blind (blinds
+  while wind or rain protection is on giving its `until`; a table of the
+  sensors behind the seasons and protection (their `sensor`, `threshold`
+  and `hysteresis`, or `sensors`), and one of the rule inputs with their
+  state and rows, a row bold while it isn't inactive in some blind's
+  `trace`; then per blind (blinds
   first, then awnings) a heading with the target as a badge, and a
   markdown card rendered by Home Assistant from the target sensor: the
   `trace` as a table (a list would turn the row numbers into an ordered
@@ -505,9 +522,10 @@ area if any has one), `sun` (sun_exposure's options for its pages).
   `pending_until`, `last_command`, the slats (`profile_angle` →
   `tilt_target`), each of `inputs` with its name and state, and `errors`.
   Below it a 24 h history graph (target, sun sensor, clear sky), a 24 h
-  logbook (cover, override, mode) and a tile that presses *Re-send*. A
-  blind card's heading on the other pages navigates here (no scrolling to
-  the blind).
+  logbook (cover, override, mode) and a tile that presses *Re-send*.
+  Each blind's section also is a subview of its own,
+  `decisions-<paced cover object ID without _wrapper>`, which its heading
+  on the other pages leads to (a dashboard can't scroll to a section).
 - Sun pages: if sun_exposure's strategy is there (the same wait as for
   `windowEntities`), its `generate` with the option `sun` (its `columns`,
   `group_by`, `order`), its pages appended unchanged but without icons,
@@ -515,6 +533,15 @@ area if any has one), `sun` (sun_exposure's options for its pages).
   dashboard has no sun pages instead of failing.
 - Labels in English and German (by the user's language); entity states
   are translated by Home Assistant.
+
+## Season and protection attributes (`binary_sensor.py`)
+
+For the dashboard, the controller's sensors name their inputs. Shading
+and hot season: `sensor` (the entity, or null; the hot season's is the
+season sensor if that's numeric and it has none of its own), and for a
+numeric sensor `threshold` and `hysteresis`. Wind and rain protection:
+`sensors`, the house-wide ones (a blind's extra wind sensors are in its
+target sensor's `inputs`).
 
 ## Master switch attributes (`switch.py`)
 
