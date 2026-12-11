@@ -486,6 +486,15 @@ class ShadeController:
         for blind in self.blinds.values():
             blind.refresh()
 
+    def rule_inputs(self) -> dict[str, list[str]]:
+        """Every entity the blinds' rows look at, with the names of those
+        rows (each name once, in row order)."""
+        found: dict[str, dict[str, None]] = {}
+        for blind in self.blinds.values():
+            for entity_id, rows in blind.rule_inputs.items():
+                found.setdefault(entity_id, {}).update(dict.fromkeys(rows))
+        return {entity_id: list(found[entity_id]) for entity_id in sorted(found)}
+
     @callback
     def set_master(self, on: bool) -> None:
         """The master switch. On ends every override (also one started by a

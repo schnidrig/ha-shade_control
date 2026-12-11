@@ -431,3 +431,41 @@ async def test_inputs_attribute(hass: HomeAssistant, covers, setup) -> None:
         "sun_sensor": SUN,
         "occupancy_sensors": [HOUSE],
     }
+
+
+async def test_rule_inputs_attribute(hass: HomeAssistant, covers, setup) -> None:
+    """The master switch lists every entity the rows look at, with the rows:
+    from HA conditions and from blind conditions (rain only where rain
+    protection applies), each row name once."""
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.a", device_class="awning")
+    holidays = "input_boolean.holidays"
+    for entity_id in (SUN, HOUSE, RAIN, HOT, holidays):
+        hass.states.async_set(entity_id, "off")
+    night = {
+        "id": "night_away",
+        "name": "Night, nobody home",
+        "blind_conditions": ["not_occupied"],
+        "conditions": [{"condition": "state", "entity_id": holidays, "state": "on"}],
+        "target": "closed",
+    }
+    await setup(
+        {
+            "hot_sensor": HOT,
+            "rain_sensors": [RAIN],
+            "occupancy_sensors": [HOUSE],
+            "rules": with_rows(night),
+        },
+        [
+            blind("cover.b", sun_sensor=SUN),
+            blind("cover.a", kind="awning", sun_sensor=SUN),
+        ],
+    )
+    attributes = hass.states.get("switch.shade_control_automation").attributes
+    assert attributes["rule_inputs"] == {
+        HOUSE: ["Night, nobody home"],
+        HOT: ["Heat: close fully"],
+        holidays: ["Night, nobody home"],
+        RAIN: ["Rain protection"],
+        SUN: ["Heat: close fully", "Sun: shade"],
+    }

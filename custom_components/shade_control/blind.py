@@ -289,6 +289,8 @@ class Blind:
             min_interval=_minutes(self.settings[CONF_LIFT_INTERVAL]),
         )
         self.watched: set[str] = set()
+        # The entities each row looks at: entity → row names, in row order
+        self.rule_inputs: dict[str, list[str]] = {}
         self._timer: CALLBACK_TYPE | None = None
         self._waiter: asyncio.Task[None] | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -329,15 +331,25 @@ class Blind:
                 self.errors.append(
                     f"{label}: unknown blind condition {', '.join(unknown)}"
                 )
+            row_watched: set[str] = set()
             self._checkers[i] = await self._compile(
-                rule.get(RULE_CONDITIONS), label, watched
+                rule.get(RULE_CONDITIONS), label, row_watched
             )
             self._wait_checkers[i] = await self._compile(
-                rule.get(RULE_WAIT_WHILE), f"{label} (wait only while)", watched
+                rule.get(RULE_WAIT_WHILE), f"{label} (wait only while)", row_watched
             )
             self._keep_checkers[i] = await self._compile(
-                rule.get(RULE_KEEP_WHILE), f"{label} (keep only while)", watched
+                rule.get(RULE_KEEP_WHILE), f"{label} (keep only while)", row_watched
             )
+            watched |= row_watched
+            # Listed, not watched: the blind conditions' entities are
+            # watched as the blind's or the controller's inputs
+            row_inputs = row_watched | self._blind_condition_entities(
+                rule.get(RULE_BLIND_CONDITIONS, [])
+            )
+            row_name = rule.get(RULE_NAME) or rule[RULE_ID]
+            for entity_id in sorted(row_inputs):
+                self.rule_inputs.setdefault(entity_id, []).append(row_name)
         self.watched = watched
         if not self.settings[CONF_OVERRIDE_ENABLED] and any(
             r.get(RULE_KEEP_UNTIL_RAISED) for r in self.rules
@@ -377,6 +389,34 @@ class Blind:
         for config in validated:
             watched |= condition.async_extract_entities(config)
         return checker
+
+    def _blind_condition_entities(self, names: Sequence[str]) -> set[str]:
+        """The entities behind a row's blind conditions (the override, the
+        master switch and the cover's own state aren't entities to show)."""
+        controller = self.controller
+        found: set[str] = set()
+        for name in names:
+            match name:
+                case "sun" | "not_sun":
+                    entities = [self.settings.get(CONF_SUN_SENSOR)]
+                case "season" if self.settings.get(CONF_IGNORE_SEASON):
+                    entities = []  # true without the season
+                case "season" | "not_season":
+                    entities = [controller.season_sensor]
+                case "hot" | "not_hot":
+                    entities = [controller.hot_sensor]
+                case "wind" | "not_wind":
+                    entities = self.wind_sensors
+                case "rain" | "not_rain":
+                    entities = controller.rain_sensors if self.rain_protect else []
+                case "window_open" | "window_closed":
+                    entities = self.window_sensors
+                case "occupied" | "not_occupied":
+                    entities = self.occupancy_sensors
+                case _:
+                    entities = []
+            found.update(e for e in entities if e)
+        return found
 
     @callback
     def stop(self) -> None:

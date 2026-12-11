@@ -452,8 +452,22 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
   `highest_position_while` (one entity each), `extra_wind_sensors`,
   `window_sensors`, `occupancy_sensors` (lists). The occupancy sensors are
   the house's when the blind has none of its own. Entities in rule
-  conditions aren't included. For dashboards: they find the blind's sun
-  sensor and the rest here.
+  conditions aren't included (they are in the master switch's
+  `rule_inputs`). For dashboards: they find the blind's sun sensor and
+  the rest here.
 - `pending_until`, `last_command`, `last_command_at`.
 - `errors`: conditions that aren't valid (such rows never match) and
   unknown blind conditions.
+
+## Master switch attributes (`switch.py`)
+
+- `rule_inputs`: every entity the rows of all blinds look at, sorted, each
+  with the names of the rows that use it (each name once, in row order).
+  From the HA conditions (*conditions*, *wait only while*, *keep only
+  while*) and from the blind conditions: sun → the blind's sun sensor,
+  season (unless the blind ignores it), hot → the controller's season and
+  hot sensors, wind → the wind sensors (with the blind's extra ones), rain
+  → the rain sensors (only for blinds with rain protection), window and
+  occupied → the blind's window and occupancy sensors. Override, master
+  switch and cover state aren't listed. For dashboards: house-specific
+  inputs (presence, a holiday helper) without configuring them.

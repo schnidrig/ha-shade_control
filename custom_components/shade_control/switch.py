@@ -37,6 +37,11 @@ class MasterSwitch(ControllerEntity, SwitchEntity):
         """Whether automation is on."""
         return self.controller.master_on
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The entities the rows look at, for dashboards."""
+        return {"rule_inputs": self.controller.rule_inputs()}
+
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn automation on and re-send every blind."""
         self.controller.set_master(True)
