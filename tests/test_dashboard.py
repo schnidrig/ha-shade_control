@@ -17,6 +17,7 @@ async def test_serves_the_dashboard_strategy(hass: HomeAssistant, hass_client) -
     assert "javascript" in response.content_type
     text = await response.text()
     assert "ll-strategy-dashboard-shade-control" in text
-    # The windows of sun_exposure's dashboard, for the facades
+    # sun_exposure's dashboard: its windows (for the facades) and its pages
     assert "ll-strategy-dashboard-sun-exposure" in text
     assert "windowEntities" in text
+    assert "sun.generate(config.sun" in text

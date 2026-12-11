@@ -468,7 +468,7 @@ A dashboard strategy, `custom:shade-control`, generated in the browser
 from the registries and states; the integration serves the file and
 loads it with the frontend. Options: `columns` (default 3), `group_by`
 (`floor`, `area`, `none`; default floor if any blind's area has one, else
-area if any has one).
+area if any has one), `sun` (sun_exposure's options for its pages).
 
 - Blinds and their entities are found by device (model `Blind`,
   `Awning`, `Controller`) and by domain and translation key, so renamed
@@ -508,6 +508,11 @@ area if any has one).
   logbook (cover, override, mode) and a tile that presses *Re-send*. A
   blind card's heading on the other pages navigates here (no scrolling to
   the blind).
+- Sun pages: if sun_exposure's strategy is there (the same wait as for
+  `windowEntities`), its `generate` with the option `sun` (its `columns`,
+  `group_by`, `order`), its pages appended unchanged but without icons,
+  so all tabs show names. Its labels stay English. If it throws, the
+  dashboard has no sun pages instead of failing.
 - Labels in English and German (by the user's language); entity states
   are translated by Home Assistant.
 

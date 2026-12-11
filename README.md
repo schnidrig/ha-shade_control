@@ -153,8 +153,12 @@ The **Decisions** page shows, per blind, why it has its target: every
 rule row and its state (the winning row in bold), what is pending, the
 last command, the entities it looks at, its last 24 hours and logbook,
 and a button to send the target again. Tap a blind's name on the other
-pages to get there. The dashboard follows blinds and awnings being added,
-renamed or moved.
+pages to get there.
+
+With [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
+installed, its pages follow: today's sun, the views and the sunshine
+detectors. The dashboard follows blinds and awnings being added, renamed
+or moved.
 
 ## Installation
 

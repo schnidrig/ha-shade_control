@@ -34,6 +34,9 @@
  * target, sun sensor and clear-sky sun; the logbook; Re-send. A blind's
  * name on the Blinds and Awnings pages leads there.
  *
+ * Then sun_exposure's pages (today's sun, the views, a page per sunshine
+ * detector), if it's installed, as its own strategy makes them.
+ *
  * Awnings aren't on the Blinds page. Blinds are grouped by the floor or the area
  * of their device, and ordered the way the sun goes round the house when
  * their sun sensor is a sun_exposure window, else by name. It reads the
@@ -45,6 +48,8 @@
  *     columns: 3        # optional: the most blinds side by side
  *     group_by: floor   # optional: floor, area or none; by default floor if
  *                       # any blind's area has one, else area if any has one
+ *     sun:              # optional: sun_exposure's options for its pages
+ *       order: name
  */
 
 const DOMAIN = "shade_control";
@@ -734,6 +739,22 @@ function decisionsView(found, hass, t, config) {
   };
 }
 
+/**
+ * sun_exposure's pages, from its strategy's generate (an interface between
+ * the two repositories), with the sun: options. Without icons, so their
+ * tabs show names as ours do. None if sun_exposure isn't there or fails.
+ */
+async function sunViews(sun, config, hass) {
+  if (!sun?.generate) return [];
+  try {
+    const { views } = await sun.generate(config.sun ?? {}, hass);
+    return (views ?? []).map(({ icon, ...view }) => view);
+  } catch (err) {
+    console.error("shade-control: sun_exposure's pages failed", err);
+    return [];
+  }
+}
+
 /** The Decisions page's path in this dashboard, or null outside one. */
 function decisionsPath() {
   const dashboard = window.location?.pathname?.split("/")[1];
@@ -759,6 +780,7 @@ class ShadeControlDashboardStrategy extends HTMLElement {
         blindsView(found, hass, t, config, path),
         awningsView(found, hass, t, config, path),
         decisionsView(found, hass, t, config),
+        ...(await sunViews(sun, config, hass)),
       ].filter(Boolean),
     };
   }

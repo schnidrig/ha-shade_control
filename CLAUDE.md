@@ -25,7 +25,8 @@ internals. Where docs and code disagree, ask which one is meant.
 - A user-visible change updates the docs and both `translations/en.json`
   and `translations/de.json` in the same commit.
 - The dashboard links to `README.md#dashboard`: keep that heading. It
-  calls sun_exposure's `windowEntities` (an interface between the repos).
+  calls sun_exposure's `windowEntities` and `generate` (an interface
+  between the repos).
 - The default rule list must keep reproducing the reference behaviour in
   `tests/test_reference.py`.
 
