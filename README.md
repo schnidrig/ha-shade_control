@@ -145,7 +145,10 @@ dashboard). Its **Blinds** page has, for everyone in the house:
 - a card per blind: position, target and why, mode, and a tile that ends
   a pause after a move by hand.
 
-It follows blinds being added, renamed or moved. Awnings aren't on it yet.
+The **Awnings** page (if you have awnings) has a banner while wind or rain
+protection keeps them in, extend, stop and retract for all awnings, and a
+card per awning. It follows blinds and awnings being added, renamed or
+moved.
 
 ## Installation
 

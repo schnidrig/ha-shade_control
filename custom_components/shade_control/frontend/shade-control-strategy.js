@@ -18,7 +18,14 @@
  *   the target and the row that set it, the sun sensor, the mode, and while
  *   a move by hand pauses the blind, a tile that ends the pause.
  *
- * Awnings aren't on this page. Blinds are grouped by the floor or the area
+ * Page "Awnings" (only if there are any), for everyone in the house:
+ *
+ * - While wind or rain protection is on: a banner saying the awnings are in.
+ * - Extend, stop and retract for all awnings, in one card.
+ * - One card per awning, as for a blind; its mode offers manual, closed
+ *   (in), shade (out) and auto (open retracts as closed does).
+ *
+ * Awnings aren't on the Blinds page. Blinds are grouped by the floor or the area
  * of their device, and ordered the way the sun goes round the house when
  * their sun sensor is a sun_exposure window, else by name. It reads the
  * registries, so it follows blinds being added, renamed or moved. The
@@ -63,6 +70,13 @@ const TEXT = {
     position: "Position",
     mode: "Mode",
     paused: "Moved by hand: tap to end",
+    awnings: "Awnings",
+    allAwnings: "All awnings",
+    awningCount: (n) => (n === 1 ? "1 awning" : `${n} awnings`),
+    extend: "Extend",
+    retract: "Retract",
+    windIn: "**Wind protection** is on: the awnings are retracted.",
+    rainIn: "**Rain protection** is on: the awnings are retracted.",
     noBlinds:
       "No blinds yet. Add one under **Settings → Devices & services → " +
       "Shade Control → Add blind**.",
@@ -92,6 +106,13 @@ const TEXT = {
     position: "Position",
     mode: "Modus",
     paused: "Von Hand bewegt: tippen zum Beenden",
+    awnings: "Markisen",
+    allAwnings: "Alle Markisen",
+    awningCount: (n) => (n === 1 ? "1 Markise" : `${n} Markisen`),
+    extend: "Ausfahren",
+    retract: "Einfahren",
+    windIn: "**Windschutz** ist an: die Markisen sind eingefahren.",
+    rainIn: "**Regenschutz** ist an: die Markisen sind eingefahren.",
     noBlinds:
       "Noch keine Storen. Unter **Einstellungen → Geräte & Dienste → " +
       "Shade Control → Store hinzufügen** einen hinzufügen.",
@@ -119,6 +140,9 @@ const CONTROLLER_ROLES = {
   "binary_sensor.hot_season": "hot",
   "button.resend_all": "resendAll",
 };
+
+// The modes offered for an awning
+const AWNING_MODES = ["manual", "closed", "shade", "auto"];
 
 // Cover features (CoverEntityFeature)
 const OPEN_CLOSE = 1 | 2;
@@ -294,13 +318,13 @@ function houseSection(controller, t, columns) {
  * label and a row of buttons in the entities card. A button row needs an
  * entity; the group's first cover stands in (its state isn't shown).
  */
-function groupRows(name, blinds, t) {
+function groupRows(name, blinds, t, awnings = false) {
   const covers = blinds.map((b) => b.cover);
   const button = (icon, verb, action) => ({
     entity: covers[0],
     icon,
     name: verb,
-    show_name: false,
+    show_name: awnings,
     show_state: false,
     tap_action: {
       action: "perform-action",
@@ -309,16 +333,22 @@ function groupRows(name, blinds, t) {
     },
     hold_action: { action: "none" },
   });
-  return [
-    { type: "section", label: `${name} · ${t.count(blinds.length)}` },
-    {
-      type: "buttons",
-      entities: [
+  // An awning's open_cover extends it, close_cover retracts it
+  const buttons = awnings
+    ? [
+        button("mdi:arrow-expand-horizontal", t.extend, "open_cover"),
+        button("mdi:stop", t.stop, "stop_cover"),
+        button("mdi:arrow-collapse-horizontal", t.retract, "close_cover"),
+      ]
+    : [
         button("mdi:arrow-up", t.open, "open_cover"),
         button("mdi:stop", t.stop, "stop_cover"),
         button("mdi:arrow-down", t.close, "close_cover"),
-      ],
-    },
+      ];
+  const count = awnings ? t.awningCount : t.count;
+  return [
+    { type: "section", label: `${name} · ${count(blinds.length)}` },
+    { type: "buttons", entities: buttons },
   ];
 }
 
@@ -404,7 +434,12 @@ function blindCard(blind, hass, t) {
       tile(blind.mode, {
         name: t.mode,
         hide_state: true,
-        features: [{ type: "select-options" }],
+        // Awnings: open and closed both retract, so closed (in) is enough
+        features: [
+          blind.awning
+            ? { type: "select-options", options: AWNING_MODES }
+            : { type: "select-options" },
+        ],
       })
     );
   }
@@ -441,7 +476,8 @@ function blindSections(grouped, hass, t, columns) {
 
 function blindsView(found, hass, t, config) {
   const columns = config.columns || DEFAULT_COLUMNS;
-  const base = { title: t.blinds, path: "blinds", icon: "mdi:blinds" };
+  // No icons: the tabs show the pages' names
+  const base = { title: t.blinds, path: "blinds" };
   const blinds = sortBlinds(
     found.blinds.filter((b) => !b.awning),
     hass
@@ -463,6 +499,52 @@ function blindsView(found, hass, t, config) {
   };
 }
 
+/** A banner while wind or rain protection is on. */
+function protectionBanner(entity, content) {
+  return {
+    type: "conditional",
+    conditions: [{ condition: "state", entity, state: "on" }],
+    card: { type: "markdown", content },
+    grid_options: { columns: "full" },
+  };
+}
+
+function awningsView(found, hass, t, config) {
+  const columns = config.columns || DEFAULT_COLUMNS;
+  const awnings = sortBlinds(
+    found.blinds.filter((b) => b.awning),
+    hass
+  );
+  if (!awnings.length) return null;
+  const { controller } = found;
+  return {
+    title: t.awnings,
+    path: "awnings",
+    type: "sections",
+    max_columns: columns,
+    sections: [
+      {
+        type: "grid",
+        column_span: columns,
+        cards: [
+          ...(controller.wind ? [protectionBanner(controller.wind, t.windIn)] : []),
+          ...(controller.rain ? [protectionBanner(controller.rain, t.rainIn)] : []),
+          {
+            type: "entities",
+            entities: groupRows(t.allAwnings, awnings, t, true),
+            grid_options: { columns: "full" },
+          },
+        ],
+      },
+      {
+        type: "grid",
+        column_span: Math.min(awnings.length, columns),
+        cards: awnings.map((awning) => blindCard(awning, hass, t)),
+      },
+    ],
+  };
+}
+
 class ShadeControlDashboardStrategy extends HTMLElement {
   static getCreateSuggestions() {
     return { title: "Shade Control", icon: "mdi:blinds" };
@@ -475,7 +557,13 @@ class ShadeControlDashboardStrategy extends HTMLElement {
     ]);
     const windowEntities = sun?.windowEntities?.bind(sun) ?? null;
     const found = collect(entities, hass, windowEntities);
-    return { views: [blindsView(found, hass, texts(hass), config)] };
+    const t = texts(hass);
+    return {
+      views: [
+        blindsView(found, hass, t, config),
+        awningsView(found, hass, t, config),
+      ].filter(Boolean),
+    };
   }
 }
 
@@ -490,7 +578,7 @@ window.customStrategies.push({
   strategyType: "dashboard",
   name: "Shade Control",
   description:
-    "Control and watch your blinds: the house, several blinds at once, " +
-    "and one card per blind.",
+    "Control and watch your blinds and awnings: the house, several blinds " +
+    "at once, and one card per blind or awning.",
   documentationURL: "https://github.com/schnidrig/ha-shade_control#dashboard",
 });

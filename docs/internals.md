@@ -470,7 +470,8 @@ area if any has one).
 - Blinds and their entities are found by device (model `Blind`,
   `Awning`, `Controller`) and by domain and translation key, so renamed
   entity IDs don't matter. Awnings (model `Awning` or a paced cover with
-  device class `awning`) aren't on the Blinds page.
+  device class `awning`) have their own page, not the Blinds page.
+- Pages have no icons, so the tabs show their names.
 - A blind's sun sensor comes from the target sensor's `inputs`. If
   sun_exposure is loaded, its strategy's `windowEntities` gives the
   window's orientation (waiting up to 3 s for its file): blinds are
@@ -486,6 +487,11 @@ area if any has one).
   with the features it supports (open/close, position, tilt position or
   tilt), the target with its `rule`, the mode with its options, and while
   the override is on, a tile whose tap presses *End override*.
+- Awnings page (only with awnings): banners while wind or rain protection
+  is on, one card with extend (`open_cover`), stop and retract
+  (`close_cover`) for all awnings' paced covers, and per awning the same
+  card as a blind's, its mode offering only `manual`, `closed`, `shade`
+  and `auto` (`open` retracts as `closed` does).
 - Labels in English and German (by the user's language); entity states
   are translated by Home Assistant.
 
