@@ -51,7 +51,8 @@ class TargetSensor(BlindEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Why: the winning rule, every rule's state, the last command."""
+        """Why: the winning rule, every rule's state, the inputs, the last
+        command."""
         blind = self.blind
         decision = blind.decision
         rule = decision.rule
@@ -68,6 +69,7 @@ class TargetSensor(BlindEntity, SensorEntity):
                 else {}
             ),
             "reason": blind.reason,
+            "inputs": blind.inputs(),
             "pending_until": blind.pending_until(),
             "last_command": blind.last_command,
             "last_command_at": blind.last_command_at,

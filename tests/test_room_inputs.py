@@ -398,3 +398,36 @@ async def test_flow_new_fields(hass: HomeAssistant, covers) -> None:
     fields = form_fields(r)
     assert {"window_sensors", "occupancy_sensors", "rain_protect"} <= set(fields)
     assert fields["rain_protect"].default() is False
+
+
+# --- inputs attribute ----------------------------------------------------
+
+
+async def test_inputs_attribute(hass: HomeAssistant, covers, setup) -> None:
+    """The target sensor names the blind's input entities by setting, only
+    those set; the house's occupancy sensors for a blind without its own."""
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.c")
+    for entity_id in (SUN, WINDOW, HOUSE, ROOM):
+        hass.states.async_set(entity_id, "on")
+    await setup(
+        {"occupancy_sensors": [HOUSE]},
+        [
+            blind(
+                "cover.b",
+                sun_sensor=SUN,
+                window_sensors=[WINDOW],
+                occupancy_sensors=[ROOM],
+            ),
+            blind("cover.c", sun_sensor=SUN),
+        ],
+    )
+    assert hass.states.get("sensor.b_target").attributes["inputs"] == {
+        "sun_sensor": SUN,
+        "window_sensors": [WINDOW],
+        "occupancy_sensors": [ROOM],
+    }
+    assert hass.states.get("sensor.c_target").attributes["inputs"] == {
+        "sun_sensor": SUN,
+        "occupancy_sensors": [HOUSE],
+    }

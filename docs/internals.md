@@ -446,6 +446,14 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
   "hold (…): no command", "would be sent (simulation: …)", "cover
   unavailable: sent when it's back", "mode set without sending: blind
   taken as it is"), with any position limit.
+- `inputs`: the blind's input entities by setting, only those set:
+  `sun_sensor`, `shade_delay_enable`, `open_delay_enable`,
+  `profile_sensor`, `open_limit_sensor`, `lowest_position_while`,
+  `highest_position_while` (one entity each), `extra_wind_sensors`,
+  `window_sensors`, `occupancy_sensors` (lists). The occupancy sensors are
+  the house's when the blind has none of its own. Entities in rule
+  conditions aren't included. For dashboards: they find the blind's sun
+  sensor and the rest here.
 - `pending_until`, `last_command`, `last_command_at`.
 - `errors`: conditions that aren't valid (such rows never match) and
   unknown blind conditions.

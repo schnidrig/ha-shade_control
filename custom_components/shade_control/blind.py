@@ -173,6 +173,17 @@ _LOGGER = logging.getLogger(__name__)
 
 type Checker = Callable[..., bool]
 
+# The settings that name one input entity of a blind
+ENTITY_SETTINGS = (
+    CONF_SUN_SENSOR,
+    CONF_SHADE_DELAY_ENABLE,
+    CONF_OPEN_DELAY_ENABLE,
+    CONF_PROFILE_SENSOR,
+    CONF_OPEN_LIMIT_SENSOR,
+    CONF_LOWEST_WHILE,
+    CONF_HIGHEST_WHILE,
+)
+
 
 def kleene_and(values: Sequence[bool | None]) -> bool | None:
     """AND with unknown: False wins, then unknown, then True."""
@@ -299,15 +310,7 @@ class Blind:
             *self.window_sensors,
             *self.occupancy_sensors,
         }
-        for key in (
-            CONF_SUN_SENSOR,
-            CONF_SHADE_DELAY_ENABLE,
-            CONF_OPEN_DELAY_ENABLE,
-            CONF_PROFILE_SENSOR,
-            CONF_OPEN_LIMIT_SENSOR,
-            CONF_LOWEST_WHILE,
-            CONF_HIGHEST_WHILE,
-        ):
+        for key in ENTITY_SETTINGS:
             if entity_id := self.settings.get(key):
                 watched.add(entity_id)
         for i, rule in enumerate(self.rules):
@@ -1411,6 +1414,22 @@ class Blind:
     def _notify(self) -> None:
         for update in list(self._listeners):
             update()
+
+    def inputs(self) -> dict[str, str | list[str]]:
+        """The blind's input entities by setting, those that are set: the
+        house's occupancy sensors if the blind has none of its own. Rule
+        conditions aren't included."""
+        found: dict[str, str | list[str]] = {
+            key: self.settings[key] for key in ENTITY_SETTINGS if self.settings.get(key)
+        }
+        for key, entities in (
+            (CONF_EXTRA_WIND_SENSORS, self.settings.get(CONF_EXTRA_WIND_SENSORS)),
+            (CONF_WINDOW_SENSORS, self.window_sensors),
+            (CONF_OCCUPANCY_SENSORS, self.occupancy_sensors),
+        ):
+            if entities:
+                found[key] = list(entities)
+        return found
 
     def pending_until(self) -> datetime | None:
         """When the next wait or keep ends."""
