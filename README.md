@@ -114,7 +114,7 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | Entity or action | What it is |
 |---|---|
 | **Per blind** | |
-| `select.<blind>_mode` | The mode: `auto`, `open`, `closed`, `shade` or `manual`. |
+| `select.<blind>_mode` | The mode: `auto`, `open`, `closed`, `shade` or `manual`. An awning's are labelled In and Out. |
 | `sensor.<blind>_target` | What the rules ask for, and in its attributes why. |
 | `binary_sensor.<blind>_override` | On while a manual move pauses the blind. |
 | `button.<blind>_resend` | Re-sends the target (and ends an override). |

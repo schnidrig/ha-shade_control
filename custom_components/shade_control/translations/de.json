@@ -947,6 +947,16 @@
           "shade": "Beschatten",
           "auto": "Automatik"
         }
+      },
+      "awning_mode": {
+        "name": "Modus",
+        "state": {
+          "manual": "Frei",
+          "open": "Einfahren (öffnen)",
+          "closed": "Einfahren",
+          "shade": "Ausfahren",
+          "auto": "Automatik"
+        }
       }
     },
     "sensor": {
@@ -962,6 +972,21 @@
           "closed_simulation": "Geschlossen (Simulation)",
           "shade_simulation": "Beschatten (Simulation)",
           "protected_simulation": "Geschützt (Simulation)",
+          "hold_simulation": "Halten (Simulation)"
+        }
+      },
+      "awning_target": {
+        "name": "Ziel",
+        "state": {
+          "open": "Eingefahren (offen)",
+          "closed": "Eingefahren",
+          "shade": "Ausgefahren",
+          "protected": "Geschützt: eingefahren",
+          "hold": "Halten (nichts senden)",
+          "open_simulation": "Eingefahren (offen, Simulation)",
+          "closed_simulation": "Eingefahren (Simulation)",
+          "shade_simulation": "Ausgefahren (Simulation)",
+          "protected_simulation": "Geschützt: eingefahren (Simulation)",
           "hold_simulation": "Halten (Simulation)"
         }
       }

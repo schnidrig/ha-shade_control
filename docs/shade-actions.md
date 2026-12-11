@@ -14,7 +14,9 @@ Blinds:
   Only for covers with tilt.
 
 Awnings: **fully out**, **favourite position** or **position**. `open` and
-`closed` both retract an awning.
+`closed` both retract an awning. So an awning's mode and target are
+labelled *In* (`closed`), *In (open)* (`open`) and *Out* (`shade`); the
+states themselves are the same as a blind's.
 
 With *Lift and tilt*, the lift can [follow the open
 limit](#lift-that-follows-the-open-limit) and the tilt can [block the

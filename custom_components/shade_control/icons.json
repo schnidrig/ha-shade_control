@@ -10,6 +10,16 @@
           "shade": "mdi:blinds-horizontal",
           "auto": "mdi:weather-sunny"
         }
+      },
+      "awning_mode": {
+        "default": "mdi:awning-outline",
+        "state": {
+          "manual": "mdi:hand-back-right",
+          "open": "mdi:arrow-collapse-horizontal",
+          "closed": "mdi:arrow-collapse-horizontal",
+          "shade": "mdi:awning-outline",
+          "auto": "mdi:weather-sunny"
+        }
       }
     },
     "sensor": {
@@ -19,6 +29,16 @@
           "open": "mdi:blinds-open",
           "closed": "mdi:blinds",
           "shade": "mdi:blinds-horizontal",
+          "protected": "mdi:weather-windy",
+          "hold": "mdi:pause"
+        }
+      },
+      "awning_target": {
+        "default": "mdi:target",
+        "state": {
+          "open": "mdi:arrow-collapse-horizontal",
+          "closed": "mdi:arrow-collapse-horizontal",
+          "shade": "mdi:awning-outline",
           "protected": "mdi:weather-windy",
           "hold": "mdi:pause"
         }

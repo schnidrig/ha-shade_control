@@ -23,7 +23,9 @@
  * - While wind or rain protection is on: a banner saying the awnings are in.
  * - Extend, stop and retract for all awnings, in one card.
  * - One card per awning, as for a blind; its mode offers manual, closed
- *   (in), shade (out) and auto (open retracts as closed does).
+ *   (in), shade (out) and auto (open retracts as closed does). An awning's
+ *   mode and target have their own translation keys (awning_mode,
+ *   awning_target), so they say in and out.
  *
  * Awnings aren't on the Blinds page. Blinds are grouped by the floor or the area
  * of their device, and ordered the way the sun goes round the house when
@@ -127,7 +129,9 @@ function texts(hass) {
 // key (users may rename entity IDs). A blind's paced cover has none.
 const BLIND_ROLES = {
   "select.mode": "mode",
+  "select.awning_mode": "mode",
   "sensor.target": "target",
+  "sensor.awning_target": "target",
   "binary_sensor.override": "override",
   "button.override_reset": "overrideReset",
   "button.resend": "resend",

@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import MODES
+from .const import KIND_AWNING, MODES
 from .controller import ShadeController
 from .entity import BlindEntity
 
@@ -31,8 +31,10 @@ class ModeSelect(BlindEntity, SelectEntity):
     _attr_options = MODES
 
     def __init__(self, blind) -> None:
-        """The blind's mode."""
+        """The blind's mode; an awning's says in and out."""
         super().__init__(blind, "select", "mode")
+        if blind.kind == KIND_AWNING:
+            self._attr_translation_key = "awning_mode"
 
     @property
     def current_option(self) -> str:

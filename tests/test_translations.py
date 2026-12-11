@@ -14,6 +14,9 @@ from custom_components.shade_control.const import (
 )
 from custom_components.shade_control.rules import RECIPES
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from .conftest import add_cover, blind
 
 FOLDER = Path(__file__).parent.parent / "custom_components/shade_control/translations"
 LANGUAGES = ["en", "de"]
@@ -73,3 +76,30 @@ async def test_recipe_row_named_in_the_users_language(hass: HomeAssistant) -> No
     assert draft["name"] == "Kalendereintrag läuft"
     assert draft["conditions"][1]["state"] == "Beschatten"
     assert draft["conditions"][0]["entity_id"] == "calendar.blinds"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_awning_labels_cover_every_state(language: str) -> None:
+    """An awning's mode and target have a label for every state a blind's
+    have."""
+    entity = _load(language)["entity"]
+    assert set(entity["select"]["awning_mode"]["state"]) == set(
+        entity["select"]["mode"]["state"]
+    )
+    assert set(entity["sensor"]["awning_target"]["state"]) == set(
+        entity["sensor"]["target"]["state"]
+    )
+
+
+async def test_awnings_say_in_and_out(hass: HomeAssistant, covers, setup) -> None:
+    """An awning's mode select and target sensor use the awning labels; the
+    entity IDs and states stay those of a blind."""
+    add_cover(hass, "cover.b")
+    add_cover(hass, "cover.a", device_class="awning")
+    await setup({}, [blind("cover.b"), blind("cover.a", kind="awning")])
+    registry = er.async_get(hass)
+    assert registry.async_get("select.b_mode").translation_key == "mode"
+    assert registry.async_get("sensor.b_target").translation_key == "target"
+    assert registry.async_get("select.a_mode").translation_key == "awning_mode"
+    assert registry.async_get("sensor.a_target").translation_key == "awning_target"
+    assert hass.states.get("select.a_mode").state == "auto"

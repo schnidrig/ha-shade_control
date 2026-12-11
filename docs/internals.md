@@ -163,6 +163,9 @@ present in the list is used.
 | Awning fully out | `open_cover` |
 
 `open`, `closed` and `protected` retract an awning (`close_cover`).
+An awning's mode select and target sensor have the translation keys
+`awning_mode` and `awning_target` (labels In, In (open), Out; own icons);
+entity IDs, unique IDs and states are a blind's.
 
 ### Pacing
 

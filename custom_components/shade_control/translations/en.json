@@ -947,6 +947,16 @@
           "shade": "Shade",
           "auto": "Auto"
         }
+      },
+      "awning_mode": {
+        "name": "Mode",
+        "state": {
+          "manual": "Manual",
+          "open": "In (open)",
+          "closed": "In",
+          "shade": "Out",
+          "auto": "Auto"
+        }
       }
     },
     "sensor": {
@@ -962,6 +972,21 @@
           "closed_simulation": "Closed (simulation)",
           "shade_simulation": "Shade (simulation)",
           "protected_simulation": "Protected (simulation)",
+          "hold_simulation": "Hold (simulation)"
+        }
+      },
+      "awning_target": {
+        "name": "Target",
+        "state": {
+          "open": "In (open)",
+          "closed": "In",
+          "shade": "Out",
+          "protected": "Protected: in",
+          "hold": "Hold (send nothing)",
+          "open_simulation": "In (open, simulation)",
+          "closed_simulation": "In (simulation)",
+          "shade_simulation": "Out (simulation)",
+          "protected_simulation": "Protected: in (simulation)",
           "hold_simulation": "Hold (simulation)"
         }
       }

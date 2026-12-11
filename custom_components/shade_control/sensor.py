@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import RULE_ID, RULE_NAME, SIMULATED, TARGET_STATES
+from .const import KIND_AWNING, RULE_ID, RULE_NAME, SIMULATED, TARGET_STATES
 from .controller import ShadeController
 from .entity import BlindEntity
 
@@ -38,8 +38,10 @@ class TargetSensor(BlindEntity, SensorEntity):
     _attr_options = TARGET_STATES
 
     def __init__(self, blind) -> None:
-        """The blind's target."""
+        """The blind's target; an awning's says in and out."""
         super().__init__(blind, "sensor", "target")
+        if blind.kind == KIND_AWNING:
+            self._attr_translation_key = "awning_target"
 
     @property
     def native_value(self) -> str:

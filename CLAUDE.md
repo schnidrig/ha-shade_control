@@ -55,7 +55,9 @@ internals. Where docs and code disagree, ask which one is meant.
   clears, `manual` blinds stay, all others are re-sent. Rain protection
   works the same way (row 2), but only for blinds with *Protect from rain*
   (default: awnings only); for the others *Rain protection on* is false.
-- Awnings: `open` and `closed` both retract; only `shade` extends.
+- Awnings: `open` and `closed` both retract; only `shade` extends. Their
+  mode and target are labelled In / In (open) / Out (translation keys
+  `awning_mode`, `awning_target`); the states stay the same.
 - Position limits (blinds only): hard limits applied after the rules, in
   the command itself. Lowest: never `close_cover` (closed, Close and a
   favourite become the limit). Highest: never `open_cover`; protection
