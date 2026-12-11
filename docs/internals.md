@@ -459,6 +459,36 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
 - `errors`: conditions that aren't valid (such rows never match) and
   unknown blind conditions.
 
+## Dashboard (`dashboard.py`, `frontend/shade-control-strategy.js`)
+
+A dashboard strategy, `custom:shade-control`, generated in the browser
+from the registries and states; the integration serves the file and
+loads it with the frontend. Options: `columns` (default 3), `group_by`
+(`floor`, `area`, `none`; default floor if any blind's area has one, else
+area if any has one).
+
+- Blinds and their entities are found by device (model `Blind`,
+  `Awning`, `Controller`) and by domain and translation key, so renamed
+  entity IDs don't matter. Awnings (model `Awning` or a paced cover with
+  device class `awning`) aren't on the Blinds page.
+- A blind's sun sensor comes from the target sensor's `inputs`. If
+  sun_exposure is loaded, its strategy's `windowEntities` gives the
+  window's orientation (waiting up to 3 s for its file): blinds are
+  ordered the way the sun goes round, and grouped into facades (within
+  45° of north, east, south, west; only facades with blinds).
+- Several blinds at once: `cover.open_cover`, `stop_cover`,
+  `close_cover` on the group's paced covers by entity ID (not by area,
+  which would reach hidden originals too, past the queue); open and close
+  ask for confirmation.
+- What the rules look at: the master switch's `rule_inputs`, without the
+  blinds' sun sensors and entities without a state.
+- Per blind: a heading with the sun sensor as a badge, the paced cover
+  with the features it supports (open/close, position, tilt position or
+  tilt), the target with its `rule`, the mode with its options, and while
+  the override is on, a tile whose tap presses *End override*.
+- Labels in English and German (by the user's language); entity states
+  are translated by Home Assistant.
+
 ## Master switch attributes (`switch.py`)
 
 - `rule_inputs`: every entity the rows of all blinds look at, sorted, each

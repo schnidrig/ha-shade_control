@@ -12,7 +12,8 @@ covers as the blinds are set; a blind's cover follows renames of its
 entity. Removing the integration shows every hidden original again.
 
 The actions set_mode and resend are platform entity services on the
-blinds' mode selects, registered once in async_setup.
+blinds' mode selects, registered once in async_setup, as is the dashboard
+(dashboard.py).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import ATTR_MODE, ATTR_SEND, DOMAIN, MODES, SERVICE_RESEND, SERVICE_SET_MODE
 from .controller import ShadeController
+from .dashboard import async_register_strategy
 from .entity import create_devices
 from .wrapper import apply_hiding, follow_rename, restore_all
 
@@ -50,7 +52,7 @@ type ShadeControlConfigEntry = ConfigEntry[ShadeController]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions."""
+    """Register the actions and the dashboard."""
     service.async_register_platform_entity_service(
         hass,
         DOMAIN,
@@ -70,6 +72,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         schema=None,
         func="async_resend_service",
     )
+    await async_register_strategy(hass)
     return True
 
 

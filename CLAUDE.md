@@ -17,12 +17,15 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 | `docs/example-set-and-forget.md`: a whole configuration and its reasons | `rules.py` (recipes), the default list |
+| `README.md` (Dashboard), `docs/internals.md` (Dashboard) | `dashboard.py`, `frontend/shade-control-strategy.js` |
 | `docs/internals.md`: the details behind all of the above | everything |
 
 ## Keep in sync
 
 - A user-visible change updates the docs and both `translations/en.json`
   and `translations/de.json` in the same commit.
+- The dashboard links to `README.md#dashboard`: keep that heading. It
+  calls sun_exposure's `windowEntities` (an interface between the repos).
 - The default rule list must keep reproducing the reference behaviour in
   `tests/test_reference.py`.
 

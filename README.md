@@ -131,6 +131,22 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | `shade_control.set_mode` | Sets the mode. |
 | `shade_control.resend` | Re-sends the target. |
 
+## Dashboard
+
+Add a dashboard and pick **Shade Control** (Settings → Dashboards → Add
+dashboard). Its **Blinds** page has, for everyone in the house:
+
+- the master switch, wind and rain protection, the seasons, and a banner
+  while the master switch is off (a simulation);
+- open, stop and close for all blinds, each floor and each facade
+  (from [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
+  windows); these moves count as moves by hand;
+- the entities your rules look at, such as presence or a holiday helper;
+- a card per blind: position, target and why, mode, and a tile that ends
+  a pause after a move by hand.
+
+It follows blinds being added, renamed or moved. Awnings aren't on it yet.
+
 ## Installation
 
 **With HACS:** add `https://github.com/schnidrig/ha-shade_control` as a custom
