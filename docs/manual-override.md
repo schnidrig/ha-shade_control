@@ -10,8 +10,9 @@ another automation, a command through the [paced cover](paced-covers.md),
 or a remote, if the cover reports remote presses (with one-way radio it
 often can't).
 
-Moves don't count while the cover is unavailable, the master switch is
-off, wind or rain protection is on, or the mode is `manual`.
+Moves don't count while the cover is unavailable, wind or rain
+protection is on, or the mode is `manual`. With the master switch off
+they do, so the simulation shows what they would do.
 
 ## Minimum move
 

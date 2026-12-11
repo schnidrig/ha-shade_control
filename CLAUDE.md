@@ -48,7 +48,7 @@ internals. Where docs and code disagree, ask which one is meant.
   options instead of special rows: `blind_delays`, target `mode`. Don't add
   restrictions "for the user's own good".
 - With the default list, wind protection acts in every mode and with the
-  master switch off (the master switch blocks every target but `protected`); when it
+  master switch off (it is above the master row); when it
   clears, `manual` blinds stay, all others are re-sent. Rain protection
   works the same way (row 2), but only for blinds with *Protect from rain*
   (default: awnings only); for the others *Rain protection on* is false.
@@ -60,6 +60,11 @@ internals. Where docs and code disagree, ask which one is meant.
   the blind). Moves outside them by anyone else are sent back at once, in
   every mode. "Only while" entities unknown → on. They cross: lowest wins.
 - Modes set by hand rank above time, presence and calendar rows.
+- The master switch is a row, not a gate in the code: the default row 3
+  has the target `simulation`, the only target that doesn't win. The rows
+  below decide and are shown (`closed_simulation`), nothing is sent; rows
+  above act. Hand moves count during a simulation; when it ends (or the
+  switch is turned on) every override ends and every target is sent.
 - *Keep until raised by hand* (`keep_until_raised`) is a row option, a
   keep with no end time: only a counted hand move **up** ends it (not
   down, not the slats, not moves while the condition holds), and that move

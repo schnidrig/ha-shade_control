@@ -46,6 +46,15 @@ holds. Unknown presence counts as someone home.
 | `shade` | the [shade action](shade-actions.md) | the shade action |
 | `protected` | open | retract |
 | `hold` | send nothing | send nothing |
+| `simulation` | see below | see below |
+
+**Simulation** is the one target that doesn't win. The rows below it
+decide as usual, but nothing they ask for is sent: the target sensor
+shows it with `_simulation` added (`closed_simulation`). Rows above it
+still act. The default list uses it for the master switch; with your own
+condition it can try out the rules on one blind before letting it move.
+Moves by hand count during a simulation. When it ends, overrides end and
+every target is sent.
 
 A `shade` row can have its own shade action, e.g. "after 15:00 → shade
 with tilt 40 %". That's how *Heat: close fully* closes blinds fully.
@@ -116,7 +125,7 @@ Works with no edits. Every row can be changed, moved or deleted.
 |---|---|---|
 | 1 | Wind protection on | protected |
 | 2 | Rain protection on (for this blind) | protected |
-| 3 | Master switch off | hold |
+| 3 | Master switch off | simulation |
 | 4 | Override active | hold |
 | 5 | Mode is one of: manual | hold |
 | 6 | Mode is one of: open, closed, shade | that mode |
@@ -125,7 +134,8 @@ Works with no edits. Every row can be changed, moved or deleted.
 | 8 | **Sun: shade**: sun sensor on and in shading season | shade |
 | 9 | always | open |
 
-- Wind and rain protection act even with the master switch off.
+- Wind and rain protection act even with the master switch off: they
+  are above it.
 - Modes set by hand are above your rows, so a mode chosen on the
   dashboard isn't overruled by a night or calendar row.
 - The heat and sun rows use the blind's **shade delay** and **open delay**

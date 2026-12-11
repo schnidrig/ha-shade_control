@@ -100,8 +100,8 @@ and keep aren't used.
   protection. Latched rows are stored with the blind by rule id and
   restored; a row that no longer exists is dropped.
 - Hand moves count as for the override: not during a test, with *Manual
-  moves: Ignore them*, in mode `manual`, while protected or with the
-  master switch off. With manual moves ignored, a warning is logged when
+  moves: Ignore them*, in mode `manual` or while protected; during a
+  simulation they do. With manual moves ignored, a warning is logged when
   the blind loads.
 - Trace: `leaving until raised by hand (at the latest …)`.
 
@@ -274,8 +274,8 @@ the cut-off angle
   After a favourite-position command (no known end state), every
   context-less change within the travel time counts as its own.
 - Changes while the cover is unavailable and the first state after it
-  comes back don't count; nor do changes with the master switch off, while
-  protected or in mode `manual`.
+  comes back don't count; nor do changes while protected or in mode
+  `manual`. During a simulation (master switch off) they count.
 - **Minimum move:** measured from where the blind was last left (its own
   command, or the last counted move). Position and tilt have their own
   thresholds (default 15 % and 50 %); either is enough. Smaller nudges add
@@ -307,7 +307,7 @@ the cut-off angle
 - Position limits apply as for the rules' commands.
 - The moves its commands cause are manual moves with the cause `user` or
   `automation`; they never change the mode. Where a manual move wouldn't
-  start an override (mode `manual`, override off, master switch off,
+  start an override (mode `manual`, override off,
   protected, a move below the minimum), the command is still sent, and the
   rules' next target change moves the blind again.
 - **Hide the original cover:** the original is renamed to `…_raw` and
@@ -374,10 +374,28 @@ stateDiagram-v2
 - The two seasons are separate facts. *Ignore shading season* doesn't
   affect the hot season.
 
-### Master switch
+### Master switch and simulation
 
-Kept across restarts. Off: no commands except protection, and manual moves
-aren't detected. On: every blind's target is re-sent.
+Kept across restarts. The switch itself sends nothing and blocks nothing:
+off, the default row *Master switch off* (target `simulation`) applies.
+
+- A `simulation` row never wins. The first one that applies, or whose
+  condition is unknown (the cautious side), marks the decision as
+  simulated; the rows below decide as usual. A second one below changes
+  nothing. Rows above it win as usual and are sent.
+- Simulated: nothing is sent. "Would be sent" follows the change-only
+  rule with its own last command (not stored), so it shows only where a
+  command would really go out. Position limits still send a blind back.
+- Hand moves count as live: overrides start, latches end.
+- A simulation lasts while a `simulation` row applies, whichever row
+  wins: protection above it doesn't end it.
+- When it ends (no `simulation` row applies any more), every override
+  ends and the target is sent, also if unchanged. Turning the master
+  switch on also ends every override and re-sends every target (skipping
+  waits), like *Re-send all*.
+- Target sensor: state `<target>_simulation`, attribute `simulation` (the
+  row), the row's trace line ends in "(simulation)", `reason` ends in
+  "(simulation: 3. Master switch off)".
 
 ## Test mode (`testing.py`)
 
@@ -418,12 +436,14 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
 
 ## Target sensor attributes (`sensor.py`)
 
+- State: the target, or `<target>_simulation` during a simulation.
 - `rule`: the row that set the target ("8. Sun").
+- `simulation`: the `simulation` row that applies, if any.
 - `trace`: every row's state ("active", "entering until 14:05", "leaving
   until 14:20", "leaving until raised by hand", "inactive", "(unknown:
   hold)").
 - `reason`: what happened to the command ("sent", "re-sent", "unchanged",
-  "hold (…): no command", "master switch off: no command", "cover
+  "hold (…): no command", "would be sent (simulation: …)", "cover
   unavailable: sent when it's back", "mode set without sending: blind
   taken as it is"), with any position limit.
 - `pending_until`, `last_command`, `last_command_at`.

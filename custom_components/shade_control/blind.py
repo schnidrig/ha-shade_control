@@ -103,6 +103,7 @@ from .const import (
     RULE_KEEP_WHILE,
     RULE_MODES,
     RULE_NAME,
+    RULE_TARGET,
     RULE_WAIT,
     RULE_WAIT_WHILE,
     TARGET_CLOSED,
@@ -111,6 +112,7 @@ from .const import (
     TARGET_OPEN,
     TARGET_PROTECTED,
     TARGET_SHADE,
+    TARGET_SIMULATION,
     TILT_BLOCK_SUN,
 )
 from .controller import Command, state_float, state_on
@@ -260,6 +262,11 @@ class Blind:
         self.target: str = TARGET_HOLD
         self.reason = ""
         self.pending_key: list[Any] | None = None
+        # While a "simulation" row applies: what would have been sent last
+        # (so "would send" follows the change-only rule), and whether the
+        # last decision was simulated
+        self.sim_last_command: list[Any] | None = None
+        self.simulating = False
         self.catch_up = False
         self.seq = 0
         self.tilt_sent: int | None = None
@@ -714,7 +721,8 @@ class Blind:
             self.wind.update(
                 now, {e: state_on(self.hass.states.get(e)) for e in self.wind_sensors}
             )
-        for _ in range(2):
+        sim_ended = False
+        for _ in range(3):
             self.conds = self._conditions()
             for i, (machine, cond) in enumerate(
                 zip(self.machines, self.conds, strict=True)
@@ -727,6 +735,16 @@ class Blind:
                 self.conds,
                 skip=lambda r: BC_OVERRIDE in r.get(RULE_BLIND_CONDITIONS, []),
             )
+            # The simulation ended: every target is sent again, and an
+            # override from a hand move during it ends (as with a re-send)
+            if self.simulating and not self._sim_applies() and not sim_ended:
+                sim_ended = True
+                force = True
+                self.sim_last_command = None
+                if self.test is None and self.override.active:
+                    _LOGGER.debug("%s: simulation ended, override ended", self.name)
+                    self.override.end()
+                    continue
             # A test's targets don't end a real override.
             if self.test is None and self.override.due(
                 now, self._resolve(self.without_override.target)
@@ -736,6 +754,7 @@ class Blind:
                 force = True
                 continue
             break
+        self.simulating = self._sim_applies()
         target = self._resolve(self.decision.target)
         self.target = target
         self._act(target, self.decision.rule, force, now, send)
@@ -772,20 +791,38 @@ class Blind:
         decision = decide(rules, machines, conds)
         return decision, self._resolve(decision.target)
 
+    def _sim_applies(self) -> bool:
+        """Whether a "simulation" row applies (or is unknown), whichever row
+        wins: a protection row above it doesn't end the simulation."""
+        return any(
+            rule[RULE_TARGET] == TARGET_SIMULATION and (machine.winning or cond is None)
+            for rule, machine, cond in zip(
+                self.rules, self.machines, self.conds, strict=True
+            )
+        )
+
     def _resolve(self, target: str) -> str:
         """A row with target "mode" asks for the mode."""
         return self.effective_mode if target == TARGET_MODE else target
 
     def _plan(
-        self, target: str, rule: dict[str, Any] | None, force: bool
+        self,
+        target: str,
+        rule: dict[str, Any] | None,
+        force: bool,
+        simulation: tuple[int, dict[str, Any]] | None = None,
     ) -> tuple[str, str, ShadeAction | None, list[Any] | None]:
         """What to do for a target, without doing it: (step, reason, shade
-        action, command key). step: none, unavailable, unchanged or send."""
+        action, command key). step: none, unavailable, unchanged, send or
+        simulated (would be sent, but a "simulation" row applies)."""
+        sim = ""
+        if simulation is not None:
+            index, sim_rule = simulation
+            name = sim_rule.get(RULE_NAME) or sim_rule[RULE_ID]
+            sim = f" (simulation: {index + 1}. {name})"
         if target == TARGET_HOLD:
             name = (rule.get(RULE_NAME) or rule[RULE_ID]) if rule else "no rule"
-            return "none", f"hold ({name}): no command", None, None
-        if not self.master_on() and target != TARGET_PROTECTED:
-            return "none", "master switch off: no command", None, None
+            return "none", f"hold ({name}): no command{sim}", None, None
         action = (
             shade_action(self.settings, rule.get("shade_action") if rule else None)
             if target == TARGET_SHADE
@@ -800,6 +837,10 @@ class Blind:
         if highest is not None:
             key.append(f"highest {highest}")
             limit += f" (not above the highest position, {highest} %)"
+        if simulation is not None:
+            if not force and key == self.sim_last_command:
+                return "none", "unchanged" + limit + sim, action, key
+            return "simulated", "would be sent" + limit + sim, action, key
         if not self.cover_available():
             return "unavailable", "cover unavailable: sent when it's back", action, key
         known = self.pending_key if self.pending_key is not None else self.last_command
@@ -815,10 +856,14 @@ class Blind:
         now: datetime,
         send: bool = True,
     ) -> None:
-        step, self.reason, action, key = self._plan(target, rule, force)
-        if not send and step in ("send", "unavailable"):
+        step, self.reason, action, key = self._plan(
+            target, rule, force, self.decision.simulation
+        )
+        if not send and step in ("send", "unavailable", "simulated"):
             # Taken as it is: later commands compare with this target
             self.last_command = key
+            if step == "simulated":
+                self.sim_last_command = key
             self.catch_up = False
             self.reason = "mode set without sending: blind taken as it is"
             return
@@ -831,6 +876,9 @@ class Blind:
             case "send":
                 assert key is not None
                 self._send(target, action, key, now)
+            case "simulated":
+                _LOGGER.debug("%s would send %s: %s", self.name, key, self.reason)
+                self.sim_last_command = key
 
     def _send(
         self, target: str, action: ShadeAction | None, key: list[Any], now: datetime
@@ -1182,14 +1230,13 @@ class Blind:
         """A hand move up ends the latched rows. Then the rules decide at
         once: no override (an active one ends) and the new target is sent.
         Whether a latch ended. Counts as a manual move does (not during a
-        test, with manual moves ignored, in mode manual, while protected or
-        with the master switch off)."""
+        test, with manual moves ignored, in mode manual or while protected;
+        during a simulation it does)."""
         if (
             self.test is not None
             or not self.settings[CONF_OVERRIDE_ENABLED]
             or self.mode == MODE_MANUAL
             or self.target == TARGET_PROTECTED
-            or not self.master_on()
         ):
             return False
         ended = [machine.release() for machine in self.machines]
@@ -1225,7 +1272,6 @@ class Blind:
             or self.override.active
             or self.mode == MODE_MANUAL
             or self.target == TARGET_PROTECTED
-            or not self.master_on()
         ):
             return
         cause = cause or cause_of(context.user_id, context.parent_id)
@@ -1385,6 +1431,9 @@ class Blind:
         ):
             line = f"{i + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}: "
             line += machine.describe(cond)
+            simulates = rule[RULE_TARGET] == TARGET_SIMULATION
+            if simulates and (machine.winning or cond is None):
+                line += " (simulation)"
             if rule[RULE_ID] in forced:
                 line += f" (test: {'true' if forced[rule[RULE_ID]] else 'false'})"
             lines.append(line)
@@ -1408,7 +1457,9 @@ class Blind:
                 machine.update(now, self._input(i, cond), test.skip_delays)
             decision = decide(self.rules, machines, conds)
             target = self._resolve(decision.target)
-            step, reason, action, key = self._plan(target, decision.rule, False)
+            step, reason, action, key = self._plan(
+                target, decision.rule, False, decision.simulation
+            )
             command = (
                 self._dry_command(target, action, key, now) if key is not None else None
             )

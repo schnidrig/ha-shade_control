@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import RULE_ID, RULE_NAME, TARGETS
+from .const import RULE_ID, RULE_NAME, SIMULATED, TARGET_STATES
 from .controller import ShadeController
 from .entity import BlindEntity
 
@@ -24,12 +24,18 @@ async def async_setup_entry(
         async_add_entities([TargetSensor(blind)], config_subentry_id=blind.id)
 
 
+def _row_name(index: int, rule: dict[str, Any]) -> str:
+    return f"{index + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}"
+
+
 class TargetSensor(BlindEntity, SensorEntity):
     """open / closed / shade / protected / hold, with the winning rule and
-    a trace of every rule as attributes."""
+    a trace of every rule as attributes. While a "simulation" row applies,
+    the target with "_simulation" added (closed_simulation): nothing is
+    sent."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = TARGETS
+    _attr_options = TARGET_STATES
 
     def __init__(self, blind) -> None:
         """The blind's target."""
@@ -37,8 +43,11 @@ class TargetSensor(BlindEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        """The current target."""
-        return self.blind.target
+        """The current target, or the simulated one."""
+        blind = self.blind
+        if blind.decision.simulation is not None:
+            return blind.target + SIMULATED
+        return blind.target
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -48,11 +57,16 @@ class TargetSensor(BlindEntity, SensorEntity):
         rule = decision.rule
         attributes: dict[str, Any] = {
             "rule": (
-                f"{decision.index + 1}. {rule.get(RULE_NAME) or rule[RULE_ID]}"
+                _row_name(decision.index, rule)
                 if rule is not None and decision.index is not None
                 else None
             ),
             "trace": blind.trace(),
+            **(
+                {"simulation": _row_name(*decision.simulation)}
+                if decision.simulation is not None
+                else {}
+            ),
             "reason": blind.reason,
             "pending_until": blind.pending_until(),
             "last_command": blind.last_command,

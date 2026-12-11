@@ -54,5 +54,13 @@ days. Raise it if you only want it in real heat waves.
 
 `switch.shade_control_automation`:
 
-- **Off**: no commands except wind and rain protection.
-- **On**: every blind gets its target again.
+- **Off**: the rules run as a simulation. No blind moves, except for wind
+  and rain protection. The target sensors show what each blind would do,
+  for example `closed_simulation`. Let it run for a day and read the
+  history before turning it on.
+- **On**: every override ends and every blind gets its target again.
+
+Off works through row 3 of the default list, *Master switch off*, with
+the target [simulation](rules.md#targets). Rows above it, wind and rain
+protection, still act. Move the row to the top if the switch should stop
+those too.

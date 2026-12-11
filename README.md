@@ -39,7 +39,8 @@ mode:
 - `manual`: shade_control leaves the blind alone.
 
 There is also an on/off switch for the whole automation (the master
-switch), and a re-send button per blind and for the whole house. All of it
+switch; off, it only shows what it would do), and a re-send button per
+blind and for the whole house. All of it
 works from a dashboard, a script or an automation.
 
 **Rule logic** is shade_control. A sensor only states a fact, for example

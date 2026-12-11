@@ -303,6 +303,9 @@
             "name": "Then",
             "data": {
               "target": "Target"
+            },
+            "data_description": {
+              "target": "Simulation: this row doesn't win. The rows below it decide as usual, but nothing they ask for is sent; the target sensor shows it as a simulation (e.g. Closed (simulation)). Rows above it still act."
             }
           },
           "timing_section": {
@@ -849,6 +852,9 @@
               "name": "Then",
               "data": {
                 "target": "Target"
+              },
+              "data_description": {
+                "target": "Simulation: this row doesn't win. The rows below it decide as usual, but nothing they ask for is sent; the target sensor shows it as a simulation (e.g. Closed (simulation)). Rows above it still act."
               }
             },
             "timing_section": {
@@ -951,7 +957,12 @@
           "closed": "Closed",
           "shade": "Shade",
           "protected": "Protected",
-          "hold": "Hold (send nothing)"
+          "hold": "Hold (send nothing)",
+          "open_simulation": "Open (simulation)",
+          "closed_simulation": "Closed (simulation)",
+          "shade_simulation": "Shade (simulation)",
+          "protected_simulation": "Protected (simulation)",
+          "hold_simulation": "Hold (simulation)"
         }
       }
     },
@@ -1079,7 +1090,8 @@
         "shade": "Shade",
         "protected": "Protected",
         "hold": "Hold (send nothing)",
-        "mode": "The mode (open, closed or shade)"
+        "mode": "The mode (open, closed or shade)",
+        "simulation": "Simulation (rows below decide, nothing is sent)"
       }
     },
     "recipe": {
@@ -1138,7 +1150,8 @@
         "rule_changed": "rule {number} ({name}, changed for this blind)",
         "own_rule": "this blind's own row ({name})",
         "no_rule": "no rule",
-        "no_blinds": "(no blinds running)"
+        "no_blinds": "(no blinds running)",
+        "simulation": "{target} (simulation)"
       }
     },
     "rule_label": {

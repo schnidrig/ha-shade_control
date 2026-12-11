@@ -84,6 +84,7 @@ from .const import (
     TARGET_OPEN,
     TARGET_PROTECTED,
     TARGET_SHADE,
+    TARGET_SIMULATION,
 )
 
 # Fields a per-blind change may set
@@ -133,7 +134,7 @@ HEAT_ACTION: dict[str, Any] = {
 DEFAULT_RULES: list[dict[str, Any]] = [
     _default(RULE_WIND, "Wind protection", [BC_WIND], TARGET_PROTECTED),
     _default(RULE_RAIN, "Rain protection", [BC_RAIN], TARGET_PROTECTED),
-    _default(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_HOLD),
+    _default(RULE_MASTER, "Master switch off", [BC_MASTER_OFF], TARGET_SIMULATION),
     _default(RULE_OVERRIDE, "Manual override", [BC_OVERRIDE], TARGET_HOLD),
     _default(RULE_MODE_MANUAL, "Mode is manual", [], TARGET_HOLD, [MODE_MANUAL]),
     _default(

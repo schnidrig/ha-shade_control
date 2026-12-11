@@ -488,11 +488,15 @@ class ShadeController:
 
     @callback
     def set_master(self, on: bool) -> None:
-        """The master switch. On re-sends every blind's target."""
+        """The master switch. On ends every override (also one started by a
+        hand move during the simulation) and re-sends every blind's target.
+        Off, the default list's master row simulates the rows below it."""
         self.master_on = on
         self.save()
         self.notify()
         for blind in self.blinds.values():
+            if on and blind.test is None:
+                blind.override.end()
             blind.refresh(force=on, immediate=on)
 
     @callback

@@ -744,6 +744,7 @@ PREVIEW_TEXTS = {
     "own_rule": "this blind's own row ({name})",
     "no_rule": "no rule",
     "no_blinds": "(no blinds running)",
+    "simulation": "{target} (simulation)",
 }
 
 
@@ -763,8 +764,9 @@ async def _preview(
     def text(key: str) -> str:
         return texts.get(f"{prefix}.preview.options.{key}", PREVIEW_TEXTS[key])
 
-    def target_name(target: str) -> str:
-        return texts.get(f"{prefix}.target.options.{target}", target)
+    def target_name(target: str, simulated: bool) -> str:
+        name = texts.get(f"{prefix}.target.options.{target}", target)
+        return text("simulation").format(target=name) if simulated else name
 
     controller = getattr(entry, "runtime_data", None)
     blinds = getattr(controller, "blinds", None)
@@ -790,7 +792,8 @@ async def _preview(
                 rule = text(key).format(number=numbers[rule_id], name=name)
         else:
             rule = text("no_rule")
-        lines.append(f"- {blind.name}: {rule} → {target_name(target)}")
+        simulated = decision.simulation is not None
+        lines.append(f"- {blind.name}: {rule} → {target_name(target, simulated)}")
     return "\n".join(lines)
 
 
@@ -1551,6 +1554,10 @@ async def _test_result(
     else:
         rule = texts.get(f"{prefix}.preview.options.no_rule", PREVIEW_TEXTS["no_rule"])
     target = texts.get(f"{prefix}.target.options.{result.target}", result.target)
+    if decision.simulation is not None:
+        target = texts.get(
+            f"{prefix}.preview.options.simulation", PREVIEW_TEXTS["simulation"]
+        ).format(target=target)
     if executed:
         until = (
             dt_util.as_local(result.until).strftime("%H:%M") if result.until else "–"
@@ -2663,6 +2670,8 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         else:
             rule = text("no_rule")
         target_name = texts.get(f"{prefix}.target.options.{target}", target)
+        if decision.simulation is not None:
+            target_name = text("simulation").format(target=target_name)
         stored = {k: v for k, v in blind.settings.items() if k in RULE_KEYS and v}
         unsaved = {k: v for k, v in self._diffs.items() if v} != stored
         heading = text("blind_unsaved" if unsaved else "blind_saved")

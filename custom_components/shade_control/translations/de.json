@@ -303,6 +303,9 @@
             "name": "Dann",
             "data": {
               "target": "Ziel"
+            },
+            "data_description": {
+              "target": "Simulation: Diese Zeile gewinnt nicht. Die Zeilen darunter entscheiden wie gewohnt, aber nichts davon wird gesendet; der Ziel-Sensor zeigt es als Simulation (z. B. Geschlossen (Simulation)). Zeilen darüber wirken weiterhin."
             }
           },
           "timing_section": {
@@ -849,6 +852,9 @@
               "name": "Dann",
               "data": {
                 "target": "Ziel"
+              },
+              "data_description": {
+                "target": "Simulation: Diese Zeile gewinnt nicht. Die Zeilen darunter entscheiden wie gewohnt, aber nichts davon wird gesendet; der Ziel-Sensor zeigt es als Simulation (z. B. Geschlossen (Simulation)). Zeilen darüber wirken weiterhin."
               }
             },
             "timing_section": {
@@ -951,7 +957,12 @@
           "closed": "Geschlossen",
           "shade": "Beschatten",
           "protected": "Geschützt",
-          "hold": "Halten (nichts senden)"
+          "hold": "Halten (nichts senden)",
+          "open_simulation": "Offen (Simulation)",
+          "closed_simulation": "Geschlossen (Simulation)",
+          "shade_simulation": "Beschatten (Simulation)",
+          "protected_simulation": "Geschützt (Simulation)",
+          "hold_simulation": "Halten (Simulation)"
         }
       }
     },
@@ -1079,7 +1090,8 @@
         "shade": "Beschatten",
         "protected": "Geschützt",
         "hold": "Halten (nichts senden)",
-        "mode": "Der Modus (öffnen, schliessen oder beschatten)"
+        "mode": "Der Modus (öffnen, schliessen oder beschatten)",
+        "simulation": "Simulation (Zeilen darunter entscheiden, nichts wird gesendet)"
       }
     },
     "recipe": {
@@ -1138,7 +1150,8 @@
         "rule_changed": "Regel {number} ({name}, für diesen Store geändert)",
         "own_rule": "eigene Zeile dieses Stores ({name})",
         "no_rule": "keine Regel",
-        "no_blinds": "(keine Storen in Betrieb)"
+        "no_blinds": "(keine Storen in Betrieb)",
+        "simulation": "{target} (Simulation)"
       }
     },
     "rule_label": {

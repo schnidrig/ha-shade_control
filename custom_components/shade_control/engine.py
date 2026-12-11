@@ -33,7 +33,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from .const import TARGET_HOLD
+from .const import TARGET_HOLD, TARGET_SIMULATION
 
 
 class RuleState(StrEnum):
@@ -173,12 +173,15 @@ class Decision:
     """The result of a rule list: which rule won and what it asks for.
 
     index: position of the winning rule (None: none won, or held by an
-    unknown condition); target: the rule's target, or hold.
+    unknown condition); target: the rule's target, or hold. simulation:
+    the "simulation" row above it that applies (its index and the row), if
+    any: then nothing is sent.
     """
 
     target: str
     index: int | None
     rule: dict[str, Any] | None
+    simulation: tuple[int, dict[str, Any]] | None = None
 
 
 def decide(
@@ -190,19 +193,26 @@ def decide(
     """The first rule, top to bottom, that is Active or Leaving.
 
     A rule with an unknown condition that isn't winning holds (blocks the
-    rules below). skip: rules to leave out (for the target "as if the
-    override row weren't there").
+    rules below). A "simulation" row never wins: the first one that applies
+    (or is unknown: the cautious side) marks the result as simulated, and
+    the rows below decide. skip: rules to leave out (for the target "as if
+    the override row weren't there").
     """
+    simulation: tuple[int, dict[str, Any]] | None = None
     for index, (rule, machine, cond) in enumerate(
         zip(rules, machines, conds, strict=True)
     ):
         if skip is not None and skip(rule):
             continue
+        if rule["target"] == TARGET_SIMULATION:
+            if simulation is None and (machine.winning or cond is None):
+                simulation = (index, rule)
+            continue
         if machine.winning:
-            return Decision(rule["target"], index, rule)
+            return Decision(rule["target"], index, rule, simulation)
         if cond is None:
-            return Decision(TARGET_HOLD, index, rule)
-    return Decision(TARGET_HOLD, None, None)
+            return Decision(TARGET_HOLD, index, rule, simulation)
+    return Decision(TARGET_HOLD, None, None, simulation)
 
 
 def next_deadline(machines: Sequence[RuleMachine]) -> datetime | None:

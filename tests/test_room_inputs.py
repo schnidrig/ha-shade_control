@@ -243,7 +243,8 @@ async def test_rain_protection(
     ]
     status = hass.states.get("binary_sensor.shade_control_rain_protection")
     assert status.state == "on" and status.attributes["state"] == "raining"
-    assert hass.states.get("sensor.slats_target").state == "hold"  # master off
+    # Master off: the slats would shade, simulated
+    assert hass.states.get("sensor.slats_target").state == "shade_simulation"
     entry.runtime_data.set_master(True)
     await wait_idle(hass, entry)
     # Rain stops: the hold time (30 min by default) keeps protection on

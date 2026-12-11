@@ -32,8 +32,14 @@ TARGETS: Final = [
     TARGET_PROTECTED,
     TARGET_HOLD,
 ]
+# A row that doesn't win: the rows below it decide, but nothing they ask
+# for is sent (simulated)
+TARGET_SIMULATION: Final = "simulation"
 # What a rule row can ask for
-RULE_TARGETS: Final = [*TARGETS, TARGET_MODE]
+RULE_TARGETS: Final = [*TARGETS, TARGET_MODE, TARGET_SIMULATION]
+# The target sensor's states: a target, or a simulated one
+SIMULATED: Final = "_simulation"
+TARGET_STATES: Final = [*TARGETS, *(t + SIMULATED for t in TARGETS)]
 
 # Kinds of cover
 KIND_BLIND: Final = "blind"

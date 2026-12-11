@@ -218,6 +218,22 @@ async def test_preview_follows_the_unsaved_list(
     assert ("close_cover", "cover.b") not in covers.simple()
 
 
+async def test_preview_marks_a_simulation(hass: HomeAssistant, covers, setup) -> None:
+    add_cover(hass, "cover.b")
+    entry = await setup({}, [blind("cover.b", title="B")])
+    entry.runtime_data.set_master(False)
+    await hass.async_block_till_done()
+    fid = (await options(hass, entry))["flow_id"]
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "rules"}
+    )
+    r = await hass.config_entries.options.async_configure(
+        fid, {"next_step_id": "rule_add"}
+    )
+    preview = r["description_placeholders"]["preview"]
+    assert "- B: rule 9 (Otherwise open) → Open (simulation)" in preview
+
+
 async def test_preview_numbers_rows_as_the_controller_list(
     hass: HomeAssistant, covers, setup
 ) -> None:
