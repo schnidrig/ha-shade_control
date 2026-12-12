@@ -37,8 +37,7 @@ export const TEXT = {
     allAwnings: "All awnings",
     extend: "Extend",
     retract: "Retract",
-    windIn: "**Wind protection** is on: the awnings are retracted.",
-    rainIn: "**Rain protection** is on: the awnings are retracted.",
+    awningsIn: "the awnings are retracted",
     windOn: "**Wind protection** is on",
     rainOn: "**Rain protection** is on",
     until: "until",
@@ -48,7 +47,6 @@ export const TEXT = {
     reason: "Reason",
     pending: "Pending until",
     lastCommand: "Last command",
-    inputs_: "Inputs",
     simulated: "simulated",
     tilt: "Slats",
     history: "Last 24 hours",
@@ -64,8 +62,6 @@ export const TEXT = {
     entity: "Entity",
     inUse: "Bold: a row that is active for a blind now.",
     because: "Row",
-    group: "Group",
-    now: "Now",
     coverStates: {
       open: "open",
       partly: "partly open",
@@ -122,6 +118,17 @@ export const TEXT = {
       notABlind: "Pick a blind or awning of Shade Control.",
       blind: "Blind or awning",
       name: "Name (optional)",
+      noGroups: "No groups: add blinds to Shade Control.",
+      count: (n, awnings) => (awnings ? `${n} awning${n === 1 ? "" : "s"}` : `${n} blind${n === 1 ? "" : "s"}`),
+      title: "Title (optional)",
+      groups: "Groups (optional)",
+      groupsHelp: "Shade Control's group covers; without any, all of them.",
+      groupsPickerName: "Shade Control groups",
+      groupsPickerDescription:
+        "Several blinds at once: per group how many are open or closed, and open, stop and close.",
+      statusPickerName: "Shade Control house",
+      statusPickerDescription:
+        "The automation switch, wind and rain protection, the seasons, and Re-send all.",
       pickerName: "Shade Control blind",
       pickerDescription:
         "One blind or awning of Shade Control: target, sun, position, slats and mode.",
@@ -156,8 +163,7 @@ export const TEXT = {
     allAwnings: "Alle Markisen",
     extend: "Ausfahren",
     retract: "Einfahren",
-    windIn: "**Windschutz** ist an: die Markisen sind eingefahren.",
-    rainIn: "**Regenschutz** ist an: die Markisen sind eingefahren.",
+    awningsIn: "die Markisen sind eingefahren",
     windOn: "**Windschutz** ist an",
     rainOn: "**Regenschutz** ist an",
     until: "bis",
@@ -167,7 +173,6 @@ export const TEXT = {
     reason: "Grund",
     pending: "Ausstehend bis",
     lastCommand: "Letzter Befehl",
-    inputs_: "Eingänge",
     simulated: "simuliert",
     tilt: "Lamellen",
     history: "Letzte 24 Stunden",
@@ -183,8 +188,6 @@ export const TEXT = {
     entity: "Entität",
     inUse: "Fett: eine Zeile, die jetzt für einen Store aktiv ist.",
     because: "Zeile",
-    group: "Gruppe",
-    now: "Jetzt",
     coverStates: {
       open: "offen",
       partly: "teilweise offen",
@@ -304,6 +307,17 @@ export const TEXT = {
       notABlind: "Einen Store oder eine Markise von Shade Control wählen.",
       blind: "Store oder Markise",
       name: "Name (optional)",
+      noGroups: "Keine Gruppen: Storen zu Shade Control hinzufügen.",
+      count: (n, awnings) => (awnings ? `${n} Markise${n === 1 ? "" : "n"}` : `${n} Store${n === 1 ? "" : "n"}`),
+      title: "Titel (optional)",
+      groups: "Gruppen (optional)",
+      groupsHelp: "Gruppen-Abdeckungen von Shade Control; ohne Auswahl alle.",
+      groupsPickerName: "Shade Control Gruppen",
+      groupsPickerDescription:
+        "Mehrere Storen zusammen: pro Gruppe, wie viele offen oder geschlossen sind, und Öffnen, Stopp, Schliessen.",
+      statusPickerName: "Shade Control Haus",
+      statusPickerDescription:
+        "Der Automatik-Schalter, Wind- und Regenschutz, die Saisons und Alle erneut senden.",
       pickerName: "Shade Control Store",
       pickerDescription:
         "Ein Store oder eine Markise von Shade Control: Ziel, Sonne, Position, Lamellen und Modus.",
@@ -500,4 +514,17 @@ export function dayOf(hass, date) {
   const zone =
     hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
   return new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(date);
+}
+
+/** Text for HTML, with &, <, >, " and ' escaped. */
+export function escape(text) {
+  return String(text ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+  );
+}
+
+/** An event for Home Assistant's frontend (hass-more-info, config-changed…). */
+export function fire(node, type, detail) {
+  node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 }

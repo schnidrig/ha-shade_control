@@ -503,6 +503,27 @@ and new files.
   the override is on, who moved it and until when (a time, or until the
   target changes) with *End* (*End override*); each of `errors` as an
   alert. Commands go to the paced cover.
+- `shade-control-groups-card.js`: the groups card
+  (`custom:shade-control-groups-card`; `title`, `groups`: group covers by
+  entity ID, or `{name, covers}` with paced covers, or `{name, cover}`;
+  editor: title and group covers). Without `groups`, every group cover:
+  `all_blinds`, the floors (by level) or areas, the facades (N, E, S, W),
+  `all_awnings`, named from the floor and area registries and the texts.
+  Per row: the name (tap: the group cover's dialog; without a cover not
+  tappable), "n blinds · 2 open, 1 closed" (open: 100 % or no position;
+  partly open, closed, moving, unavailable; for awnings out, partly out,
+  in), and `cover.open_cover`, `stop_cover`, `close_cover` on the group
+  cover or the paced covers (no confirmation); awnings (device class
+  `awning`) get retract, stop, extend as text buttons.
+- `shade-control-status-card.js`: the status card
+  (`custom:shade-control-status-card`; `awnings: true` adds "the awnings
+  are retracted" to the protection banner). Finds the controller's
+  entities. The master switch as a switch (`switch.toggle`), chips for
+  wind and rain protection, shading and hot season (coloured while on;
+  tap: their dialog), *Re-send all*; while the master switch is off, the
+  simulation banner with a button (`switch.turn_on`); while wind or rain
+  protection is on, a banner with its `until`.
+- `escape`, `fire` and the texts are in the shared part.
 - `shade-control-strategy.js`: the pages. Options: `columns` (default 3), `group_by`
 (`floor`, `area`, `none`; default floor if any blind's area has one, else
 area if any has one), `sun` (sun_exposure's options for its pages),
@@ -523,32 +544,22 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   45° of north, east, south, west; only facades with blinds). A blind
   without an orientation gets its facade from `facades`: a label on its
   paced cover or its device.
-- Several blinds at once: `cover.open_cover`, `stop_cover`,
-  `close_cover` on the group's paced covers by entity ID (not by area,
-  which would reach hidden originals too, past the queue); no
-  confirmation. One `buttons` row per group: the three buttons, then the
-  group's name as a chip (the name last, so the buttons line up) that opens
-  the group cover's dialog, if there is one with exactly these blinds;
-  otherwise it does nothing (a button row needs an entity: the group's
-  first cover, its state not shown). Above them, in the same stack, a markdown table that
-  Home Assistant keeps up to date: per group (with its number of covers)
-  how many are open (100 % or no position), partly open, closed, moving
-  or unavailable (for awnings: out, partly out, in).
+- The house: the status card, full width, on every page.
+- Several blinds at once: the groups card with all blinds, each floor
+  (or area) and each facade; a group's row uses shade_control's group
+  cover if it has exactly these blinds, else the blinds' paced covers by
+  entity ID (not by area, which would reach hidden originals too, past
+  the queue).
 - What the rules look at: the master switch's `rule_inputs` and
   `inputs.add`, without `inputs.hide`, the blinds' sun sensors and
   entities without a state. An entities card, so helpers can be switched.
-- Simulation banner (master switch off): the text and a tile that turns
-  the master switch on.
 - Per blind: the blind card, its name leading to the blind's own
   Decisions subview. Floors (or areas) have a large markdown title
   (`## …`, text only, full width) above their blinds, so they stand out
   from the blinds' names.
-- Awnings page (only with awnings): banners while wind or rain protection
-  is on, one card with extend (`open_cover`), stop and retract
-  (`close_cover`) for all awnings' paced covers, and per awning the
-  blind card.
-- Decisions page: the house card of the Blinds page, with a banner
-  while wind or rain protection is on giving its `until`; a table of the
+- Awnings page (only with awnings): the status card (`awnings: true`),
+  the groups card with all awnings, and per awning the blind card.
+- Decisions page: the status card; a table of the
   sensors behind the seasons and protection (their `sensor`, `threshold`
   and `hysteresis`, or `sensors`), and one of the rule inputs with their
   state and rows, a row bold while it isn't inactive in some blind's

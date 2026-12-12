@@ -26,7 +26,9 @@ const {
   SET_TILT_POSITION,
   TILT,
   dayOf,
+  escape,
   findBlind,
+  fire,
   formatTime,
   texts,
   translate,
@@ -42,16 +44,6 @@ const COLOURS = {
   protected: "#7c3aed",
   hold: "#64748b",
 };
-
-const escape = (text) =>
-  String(text ?? "").replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-  );
-
-function fire(node, type, detail) {
-  node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
-}
 
 function navigate(path) {
   history.pushState(null, "", path);

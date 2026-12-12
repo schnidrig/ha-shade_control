@@ -137,8 +137,9 @@ id: `cover.living_room` gives `select.living_room_mode`.
 Add a dashboard and pick **Shade Control** (Settings → Dashboards → Add
 dashboard). Its **Blinds** page has, for everyone in the house:
 
-- the master switch, wind and rain protection, the seasons, and while the
-  master switch is off (a simulation) a banner with a button to turn it on;
+- the master switch, wind and rain protection, the seasons and *Re-send
+  all*; while the master switch is off (a simulation) a banner with a
+  button to turn it on, while protection is on until when;
 - how many blinds are open, partly open or closed, and open, stop and
   close (tap a group's name for its position and slats), for all blinds,
   each floor and each facade
@@ -150,9 +151,9 @@ dashboard). Its **Blinds** page has, for everyone in the house:
   close, the slats, the mode as buttons, the pause after a move by hand
   (with *End*) and any errors.
 
-The **Awnings** page (if you have awnings) has a banner while wind or rain
-protection keeps them in, extend, stop and retract for all awnings, and a
-card per awning.
+The **Awnings** page (if you have awnings) has the same house card (its
+banner says when wind or rain protection keeps them in), retract, stop
+and extend for all awnings, and a card per awning.
 
 The **Decisions** page shows, per blind, why it has its target: every
 rule row and its state (the winning row in bold), what is pending, the
@@ -166,13 +167,27 @@ installed, its pages follow: today's sun, the views and the sunshine
 detectors. The dashboard follows blinds and awnings being added, renamed
 or moved.
 
-The blind card also works on your own dashboards: *Add card* → *Shade
-Control blind*, and pick the blind (its paced cover). Nothing to install.
+The cards also work on your own dashboards: *Add card*, then *Shade
+Control blind* (pick the blind: its paced cover), *Shade Control groups*
+or *Shade Control house*. Nothing to install.
 
 ```yaml
 type: custom:shade-control-blind-card
 blind: cover.living_room
 name: Living room   # optional
+```
+
+```yaml
+type: custom:shade-control-groups-card
+title: Several blinds at once           # optional
+groups:                                 # optional: all groups by default
+  - cover.shade_control_all_blinds
+  - name: Bedrooms
+    covers: [cover.bedroom_1, cover.bedroom_2]
+```
+
+```yaml
+type: custom:shade-control-status-card
 ```
 
 Options of the dashboard (edit it, then the raw configuration):

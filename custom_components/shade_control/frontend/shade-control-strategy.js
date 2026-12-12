@@ -3,16 +3,17 @@
  *
  * Page "Blinds", for everyone in the house:
  *
- * - While the master switch is off: a banner saying that it's a simulation,
- *   and a button that turns it on.
- * - The house: the master switch, wind and rain protection, the shading
- *   and hot seasons, Re-send all.
- * - Several blinds at once: open, stop and close for all blinds, each floor
- *   (or area) and each facade that has blinds. The facade comes from the
- *   orientation of the blind's sun sensor, if that's a sun_exposure window,
- *   else from a label (the facades option).
- *   The commands go to the paced covers, so they are queued with the pause
- *   between them, and count as moves by hand.
+ * - The house (shade-control-status-card.js): the master switch, wind
+ *   and rain protection, the shading and hot seasons, Re-send all; while
+ *   the master switch is off, a banner saying that it's a simulation, with
+ *   a button that turns it on; while protection is on, until when.
+ * - Several blinds at once (shade-control-groups-card.js): per group how
+ *   many are open or closed, and open, stop and close, for all blinds,
+ *   each floor (or area) and each facade that has blinds. The facade comes
+ *   from the orientation of the blind's sun_exposure window, else from a
+ *   label (the facades option). The commands go to the group cover, or
+ *   the paced covers, so they are queued with the pause between them, and
+ *   count as moves by hand.
  * - What the rules look at: the entities in the master switch's
  *   rule_inputs (presence, a holiday helper…), without the blinds' sun
  *   sensors, which are on the blinds' cards.
@@ -23,15 +24,16 @@
  *
  * Page "Awnings" (only if there are any), for everyone in the house:
  *
- * - While wind or rain protection is on: a banner saying the awnings are in.
- * - Extend, stop and retract for all awnings, in one card.
+ * - The house, as on the Blinds page; while wind or rain protection is on,
+ *   the banner says the awnings are in.
+ * - Retract, stop and extend for all awnings (the groups card).
  * - One blind card per awning: it reaches out instead, and its mode
  *   offers manual, closed (in), shade (out) and auto (open retracts as
  *   closed does). An awning's mode and target have their own translation
  *   keys (awning_mode, awning_target), so they say in and out.
  *
- * Page "Decisions", for whoever looks after the rules: the house's
- * protection and seasons, the sensors behind them, the rule inputs with
+ * Page "Decisions", for whoever looks after the rules: the house, the
+ * sensors behind the seasons and protection, the rule inputs with
  * the rows using them (bold while in use), then per blind and awning why it has its target
  * (every row's state, the winning one marked), the reason, what's pending,
  * the last command, the inputs and any errors; the last 24 hours of
@@ -70,7 +72,9 @@ const {
   sunExposure,
   texts,
 } = await import(`./shade-control-common.js${VERSION}`);
-await import(`./shade-control-blind-card.js${VERSION}`);
+await Promise.all(
+  ["blind", "groups", "status"].map((card) => import(`./shade-control-${card}-card.js${VERSION}`))
+);
 
 const DEFAULT_COLUMNS = 3;
 const GROUP_BY = ["floor", "area", "none"];
@@ -172,147 +176,37 @@ function groupCover(found, key, blinds, hass) {
 const tile = (entity, extra = {}) => ({ type: "tile", entity, ...extra });
 
 /**
- * The house in one card: master switch (tap: on/off), protection, seasons,
- * Re-send all (tap: press).
+ * The house in one card (shade-control-status-card.js): the master switch,
+ * protection, seasons, Re-send all, and the banners for a simulation or
+ * protection; on the Awnings page they say the awnings are in.
  */
-function houseSection(controller, t, columns) {
-  const items = [
-    ["automation", t.automation, "mdi:robot", { action: "toggle" }],
-    ["wind", t.wind, "mdi:weather-windy"],
-    ["rain", t.rain, "mdi:weather-pouring"],
-    ["season", t.season, "mdi:sun-thermometer"],
-    ["hot", t.hot, "mdi:thermometer-high"],
-    [
-      "resendAll",
-      t.resendAll,
-      "mdi:send",
+function houseSection(columns, awnings = false) {
+  return {
+    type: "grid",
+    column_span: columns,
+    cards: [
       {
-        action: "perform-action",
-        perform_action: "button.press",
-        target: { entity_id: controller.resendAll },
+        type: "custom:shade-control-status-card",
+        ...(awnings ? { awnings: true } : {}),
+        grid_options: { columns: "full" },
       },
     ],
-  ]
-    .filter(([role]) => controller[role])
-    .map(([role, name, icon, tap]) => ({
-      entity: controller[role],
-      name,
-      icon,
-      ...(role === "resendAll" ? { show_state: false } : {}),
-      ...(tap ? { tap_action: tap } : {}),
-    }));
-  const cards = [
-    {
-      type: "glance",
-      entities: items,
-      columns: items.length,
-      state_color: true,
-      grid_options: { columns: "full" },
-    },
-  ];
-  if (controller.automation) {
-    cards.unshift({
-      type: "conditional",
-      conditions: [
-        { condition: "state", entity: controller.automation, state: "off" },
-      ],
-      card: {
-        type: "vertical-stack",
-        cards: [
-          { type: "markdown", content: t.simulation },
-          tile(controller.automation, {
-            name: t.turnOn,
-            icon: "mdi:play",
-            hide_state: true,
-            tap_action: { action: "toggle" },
-          }),
-        ],
-      },
-      grid_options: { columns: "full" },
-    });
-  }
-  return { type: "grid", column_span: columns, cards };
-}
-
-/**
- * Open, stop and close for a group of blinds, by their paced covers: one
- * row of buttons in the entities card, the group's name last. A button row
- * needs an entity; the group's first cover stands in (its state isn't
- * shown).
- */
-function groupRows(name, blinds, t, awnings = false, group = null) {
-  const covers = blinds.map((b) => b.cover);
-  const button = (icon, verb, action) => ({
-    entity: covers[0],
-    icon,
-    name: verb,
-    show_name: awnings,
-    show_state: false,
-    tap_action: {
-      action: "perform-action",
-      perform_action: `cover.${action}`,
-      target: { entity_id: covers },
-    },
-    hold_action: { action: "none" },
-  });
-  // An awning's open_cover extends it, close_cover retracts it
-  const buttons = awnings
-    ? [
-        button("mdi:arrow-expand-horizontal", t.extend, "open_cover"),
-        button("mdi:stop", t.stop, "stop_cover"),
-        button("mdi:arrow-collapse-horizontal", t.retract, "close_cover"),
-      ]
-    : [
-        button("mdi:arrow-up", t.open, "open_cover"),
-        button("mdi:stop", t.stop, "stop_cover"),
-        button("mdi:arrow-down", t.close, "close_cover"),
-      ];
-  // One row per group: the buttons, then its name (after the buttons, so
-  // they line up from row to row). With shade_control's group cover, the
-  // name opens its dialog (position, slats); else it does nothing.
-  const label = {
-    entity: group || covers[0],
-    name,
-    show_name: true,
-    show_icon: false,
-    show_state: false,
-    tap_action: group ? { action: "more-info" } : { action: "none" },
-    hold_action: { action: "none" },
   };
-  return [{ type: "buttons", entities: [...buttons, label] }];
 }
 
 /**
- * How many of each group's covers are open, partly open, closed, moving or
- * unavailable, as a markdown table that Home Assistant keeps up to date.
+ * A row of the groups card: shade_control's group cover if it has exactly
+ * these blinds, else the blinds' paced covers.
  */
-function summaryMarkdown(groupList, t, awnings = false) {
-  const words = awnings ? t.awningStates : t.coverStates;
-  const groupsJson = JSON.stringify(groupList.map(([name, blinds]) => [name, blinds.map((b) => b.cover)]));
-  return `| ${t.group} | ${t.now} |
-|---|---|
-{%- for name, covers in ${groupsJson} %}
-{%- set n = namespace(open=0, partly=0, closed=0, moving=0, other=0) %}
-{%- for c in covers %}
-{%- set s = states(c) %}
-{%- set pos = state_attr(c, 'current_position') %}
-{%- if s == 'closed' %}{% set n.closed = n.closed + 1 %}
-{%- elif s in ['opening', 'closing'] %}{% set n.moving = n.moving + 1 %}
-{%- elif s == 'open' and pos is not none and pos < 100 %}{% set n.partly = n.partly + 1 %}
-{%- elif s == 'open' %}{% set n.open = n.open + 1 %}
-{%- else %}{% set n.other = n.other + 1 %}
-{%- endif %}
-{%- endfor %}
-{%- set parts = namespace(items=[]) %}
-{%- for key, word in [['open', '${words.open}'], ['partly', '${words.partly}'], ['closed', '${words.closed}'], ['moving', '${words.moving}'], ['other', '${words.other}']] %}
-{%- set k = n[key] %}
-{%- if k %}{% set parts.items = parts.items + [k ~ ' ' ~ word] %}{% endif %}
-{%- endfor %}
-| {{ name }} ({{ covers | length }}) | {{ parts.items | join(', ') }} |
-{%- endfor %}`;
+function groupEntry(found, name, blinds, key, hass) {
+  const cover = groupCover(found, key, blinds, hass);
+  return cover ? { name, cover } : { name, covers: blinds.map((b) => b.cover) };
 }
 
-/** All blinds, each group, each facade that has blinds: one card. */
+/**
+ * All blinds, each group, each facade that has blinds: the groups card
+ * (shade-control-groups-card.js).
+ */
 function severalSection(found, blinds, grouped, t, config, hass) {
   const list = [[t.allBlinds, blinds, "all_blinds"]];
   if (grouped.length > 1 || grouped[0].name !== null) {
@@ -326,16 +220,9 @@ function severalSection(found, blinds, grouped, t, config, hass) {
     type: "grid",
     cards: [
       {
-        type: "vertical-stack",
-        cards: [
-          { type: "markdown", title: t.several, content: summaryMarkdown(list, t) },
-          {
-            type: "entities",
-            entities: list.flatMap(([name, group, key]) =>
-              groupRows(name, group, t, false, groupCover(found, key, group, hass))
-            ),
-          },
-        ],
+        type: "custom:shade-control-groups-card",
+        title: t.several,
+        groups: list.map(([name, group, key]) => groupEntry(found, name, group, key, hass)),
       },
     ],
   };
@@ -423,21 +310,11 @@ function blindsView(found, hass, t, config, decisionsPath) {
     type: "sections",
     max_columns: columns,
     sections: [
-      houseSection(found.controller, t, columns),
+      houseSection(columns),
       severalSection(found, blinds, grouped, t, config, hass),
       inputsSection(found.controller, blinds, hass, t, config),
       ...blindSections(grouped, hass, t, columns, decisionsPath),
     ].filter(Boolean),
-  };
-}
-
-/** A banner while wind or rain protection is on. */
-function protectionBanner(entity, content) {
-  return {
-    type: "conditional",
-    conditions: [{ condition: "state", entity, state: "on" }],
-    card: { type: "markdown", content },
-    grid_options: { columns: "full" },
   };
 }
 
@@ -448,34 +325,20 @@ function awningsView(found, hass, t, config, decisionsPath) {
     hass
   );
   if (!awnings.length) return null;
-  const { controller } = found;
   return {
     title: t.awnings,
     path: "awnings",
     type: "sections",
     max_columns: columns,
     sections: [
+      houseSection(columns, true),
       {
         type: "grid",
         column_span: columns,
         cards: [
-          ...(controller.wind ? [protectionBanner(controller.wind, t.windIn)] : []),
-          ...(controller.rain ? [protectionBanner(controller.rain, t.rainIn)] : []),
           {
-            type: "vertical-stack",
-            cards: [
-              { type: "markdown", content: summaryMarkdown([[t.allAwnings, awnings]], t, true) },
-              {
-                type: "entities",
-                entities: groupRows(
-                  t.allAwnings,
-                  awnings,
-                  t,
-                  true,
-                  groupCover(found, "all_awnings", awnings, hass)
-                ),
-              },
-            ],
+            type: "custom:shade-control-groups-card",
+            groups: [groupEntry(found, t.allAwnings, awnings, "all_awnings", hass)],
             grid_options: { columns: "full" },
           },
         ],
@@ -639,25 +502,6 @@ function ruleInputsMarkdown(controller, blinds, t) {
 <font color="#8a8a8a">${t.inUse}</font>`;
 }
 
-/** The house as on the Blinds page, and until when protection holds. */
-function decisionsHouseSection(controller, t, columns) {
-  const section = houseSection(controller, t, columns);
-  const banners = [
-    ["wind", t.windOn],
-    ["rain", t.rainOn],
-  ]
-    .filter(([role]) => controller[role])
-    .map(([role, text]) =>
-      protectionBanner(
-        controller[role],
-        `${text}{% set u = state_attr('${controller[role]}', 'until') %}` +
-          `{{ ' ${t.until} ' ~ (as_timestamp(u) | timestamp_custom('%H:%M')) if u else '' }}.`
-      )
-    );
-  section.cards.splice(section.cards.length - 1, 0, ...banners);
-  return section;
-}
-
 /** One blind or awning: why, the last 24 hours, the logbook, Re-send. */
 function decisionsSection(blind, hass, t) {
   // Named by what they are: their own names all start with the window's.
@@ -704,7 +548,7 @@ function decisionsViews(found, hass, t, config) {
   if (!sorted.length) return [];
   const blinds = [...sorted.filter((b) => !b.awning), ...sorted.filter((b) => b.awning)];
   const { controller } = found;
-  const house = decisionsHouseSection(controller, t, columns);
+  const house = houseSection(columns);
   const behind = behindMarkdown(controller, t);
   const inputs = ruleInputsMarkdown(controller, blinds, t);
   const markdown = (title, content) =>
