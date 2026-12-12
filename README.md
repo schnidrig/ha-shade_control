@@ -145,9 +145,10 @@ dashboard). Its **Blinds** page has, for everyone in the house:
   (from [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
   windows, or from labels); these moves count as moves by hand;
 - the entities your rules look at, such as presence or a holiday helper;
-- a card per blind: the sun (with sun_exposure also until when, or when
-  next), position, target and why, the slats while they shade, errors,
-  mode, and a tile that ends a pause after a move by hand.
+- a card per blind: its target and why, the sun (with sun_exposure also
+  until when, or when next), a drawing of the blind with open, stop and
+  close, the slats, the mode as buttons, the pause after a move by hand
+  (with *End*) and any errors.
 
 The **Awnings** page (if you have awnings) has a banner while wind or rain
 protection keeps them in, extend, stop and retract for all awnings, and a
@@ -165,7 +166,16 @@ installed, its pages follow: today's sun, the views and the sunshine
 detectors. The dashboard follows blinds and awnings being added, renamed
 or moved.
 
-Options (edit the dashboard, then the raw configuration):
+The blind card also works on your own dashboards: *Add card* → *Shade
+Control blind*, and pick the blind (its paced cover). Nothing to install.
+
+```yaml
+type: custom:shade-control-blind-card
+blind: cover.living_room
+name: Living room   # optional
+```
+
+Options of the dashboard (edit it, then the raw configuration):
 
 ```yaml
 strategy:

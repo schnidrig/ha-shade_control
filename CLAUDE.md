@@ -17,7 +17,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 | `docs/example-set-and-forget.md`: a whole configuration and its reasons | `rules.py` (recipes), the default list |
-| `README.md` (Dashboard), `docs/internals.md` (Dashboard) | `dashboard.py`, `frontend/shade-control-strategy.js` |
+| `README.md` (Dashboard), `docs/internals.md` (Dashboard) | `dashboard.py`, `frontend/` (strategy, blind card, shared part) |
 | `docs/internals.md`: the details behind all of the above | everything |
 
 ## Keep in sync

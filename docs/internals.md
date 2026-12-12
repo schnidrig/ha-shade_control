@@ -463,11 +463,47 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
 - `errors`: conditions that aren't valid (such rows never match) and
   unknown blind conditions.
 
-## Dashboard (`dashboard.py`, `frontend/shade-control-strategy.js`)
+## Dashboard (`dashboard.py`, `frontend/`)
 
 A dashboard strategy, `custom:shade-control`, generated in the browser
-from the registries and states; the integration serves the file and
-loads it with the frontend. Options: `columns` (default 3), `group_by`
+from the registries and states, and the blind card. The integration
+serves the `frontend` folder at `/shade_control/` and loads the strategy
+with the frontend (`add_extra_js_url`), on every page, so the card works
+on any dashboard without a resource. Its `?v=` is a hash of the folder's
+`.js` files (the manifest's version doesn't change with an install from
+a commit); the strategy loads the other files with the same `?v=`
+(`import()` of `import.meta.url`'s query), so a browser never mixes old
+and new files.
+
+- `shade-control-common.js`: texts (English, German), the entity roles,
+  finding the blinds, the controller and the group covers (`collect`),
+  sun_exposure's strategy, and for the cards: the entity registry
+  (`config/entity_registry/list`, which every user may read; fetched
+  again when `hass.entities` changes), shared by all cards on a page,
+  and the translation of shade_control's fixed English texts.
+- `shade-control-blind-card.js`: the blind card
+  (`custom:shade-control-blind-card`; `blind`: the paced cover, `name`,
+  `navigation_path`). In the card picker (`window.customCards`), with a
+  stub config (the first blind) and an editor (`ha-form`: blind, name).
+  Plain custom element, shadow DOM, HA's theme variables; it renders
+  again only when one of its entities' states changes (not while the
+  slat slider is dragged). It shows: the name (tap: `navigation_path`,
+  else the target's dialog) and the target as a chip (coloured by
+  target: open blue, closed and an awning's open grey, shade amber,
+  protected violet, hold slate; dashed with the card while it's a
+  `_simulation` state), the row from `rule` (translated); the sun line
+  (icon by the sun sensor; with sun_exposure *Sun now, until* while
+  the clear-sky sun (or Sunshine) is on, else *Next sun*, with
+  "tomorrow" or the weekday, else on/off); a drawing of the position
+  (tap: the cover's dialog) with open, stop, close (an awning reaches
+  out from the wall: retract, stop, extend); the slats where the cover
+  tilts (open, close, and a slider with *set tilt position*; a hint while
+  `tilt_target` is set); the mode's options as buttons (an awning's
+  `manual`, `closed`, `shade`, `auto`, `open` shown as `closed`); while
+  the override is on, who moved it and until when (a time, or until the
+  target changes) with *End* (*End override*); each of `errors` as an
+  alert. Commands go to the paced cover.
+- `shade-control-strategy.js`: the pages. Options: `columns` (default 3), `group_by`
 (`floor`, `area`, `none`; default floor if any blind's area has one, else
 area if any has one), `sun` (sun_exposure's options for its pages),
 `facades` (`north`, `east`, `south`, `west` → a label ID or a list of
@@ -480,7 +516,9 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
 - Pages have no icons, so the tabs show their names.
 - A blind's sun sensor comes from the target sensor's `inputs`. If
   sun_exposure is loaded, its strategy's `windowEntities` gives the
-  window's orientation (waiting up to 3 s for its file): blinds are
+  window (from the sun sensor, else from the profile angle or the open
+  limit input, so a blind with a sun sensor of its own still has its
+  window): its clear-sky sensors and its orientation (waiting up to 3 s for its file): blinds are
   ordered the way the sun goes round, and grouped into facades (within
   45° of north, east, south, west; only facades with blinds). A blind
   without an orientation gets its facade from `facades`: a label on its
@@ -501,24 +539,14 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   entities without a state. An entities card, so helpers can be switched.
 - Simulation banner (master switch off): the text and a tile that turns
   the master switch on.
-- Per blind: a heading with the sun sensor as a badge and, from its
-  sun_exposure window if enabled there, *Clear-sky sun until* (while the
-  clear-sky sun is on) or *next* (while off) as badges; the paced cover
-  with the features it supports (open/close, position, tilt position or
-  tilt), the target, a markdown card hidden while empty
-  (`show_empty: false`, text only) with the row from `rule` (translated, which the
-  target tile can't do), the slats while `tilt_target` is set and
-  each of `errors` as an alert, the mode with its options, and while the
-  override is on, a tile with `until` and `cause` (translated attribute
-  states) whose tap presses *End override*. The heading (with a blind or
-  awning icon) leads to the blind's own Decisions subview. Floors (or
-  areas) have a large markdown title (`## …`, text only, full width) above their
-  blinds, so they stand out from the blinds' names.
+- Per blind: the blind card, its name leading to the blind's own
+  Decisions subview. Floors (or areas) have a large markdown title
+  (`## …`, text only, full width) above their blinds, so they stand out
+  from the blinds' names.
 - Awnings page (only with awnings): banners while wind or rain protection
   is on, one card with extend (`open_cover`), stop and retract
-  (`close_cover`) for all awnings' paced covers, and per awning the same
-  card as a blind's, its mode offering only `manual`, `closed`, `shade`
-  and `auto` (`open` retracts as `closed` does).
+  (`close_cover`) for all awnings' paced covers, and per awning the
+  blind card.
 - Decisions page: the house card of the Blinds page, with a banner
   while wind or rain protection is on giving its `until`; a table of the
   sensors behind the seasons and protection (their `sensor`, `threshold`
@@ -544,7 +572,7 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   so all tabs show names. If it throws, the dashboard has no sun pages
   instead of failing.
 - Labels in English and German (by the user's language); entity states
-  in tiles and rows are translated by Home Assistant. The markdown cards
+  in tiles, rows and the blind card are translated by Home Assistant. The markdown cards
   translate the rest themselves (Jinja macros): entity states (a few
   common ones), shade_control's fixed English texts (the default list's
   row names, which are stored in English, recipe names added in English,
