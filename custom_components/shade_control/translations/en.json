@@ -999,14 +999,17 @@
             "name": "Since"
           },
           "until": {
-            "name": "Until"
+            "name": "Until",
+            "state": {
+              "target_change": "When the target changes"
+            }
           },
           "cause": {
             "name": "Moved by",
             "state": {
               "user": "Home Assistant",
-              "automation": "An automation",
-              "remote": "A remote or switch"
+              "automation": "Automation",
+              "remote": "Remote"
             }
           }
         }
@@ -1033,6 +1036,26 @@
       },
       "resend_all": {
         "name": "Re-send all"
+      }
+    },
+    "cover": {
+      "all_blinds": {
+        "name": "All blinds"
+      },
+      "all_awnings": {
+        "name": "All awnings"
+      },
+      "facade_north": {
+        "name": "North facade"
+      },
+      "facade_east": {
+        "name": "East facade"
+      },
+      "facade_south": {
+        "name": "South facade"
+      },
+      "facade_west": {
+        "name": "West facade"
       }
     },
     "switch": {

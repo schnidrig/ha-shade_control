@@ -127,6 +127,7 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | `binary_sensor.shade_control_wind_protection` | On while wind protection is active. |
 | `binary_sensor.shade_control_rain_protection` | On while rain protection is active. |
 | `button.shade_control_resend_all` | Re-sends every blind's target. |
+| `cover.shade_control_all_blinds`, `…_all_awnings`, `…_floor_<floor>`, `…_facade_east` … | [Group covers](docs/paced-covers.md#group-covers): all blinds, all awnings, each floor (or area) and each facade as one cover. |
 | **Actions** | Target blinds by entity, device, area, floor or label. |
 | `shade_control.set_mode` | Sets the mode. |
 | `shade_control.resend` | Re-sends the target. |
@@ -138,7 +139,9 @@ dashboard). Its **Blinds** page has, for everyone in the house:
 
 - the master switch, wind and rain protection, the seasons, and while the
   master switch is off (a simulation) a banner with a button to turn it on;
-- open, stop and close for all blinds, each floor and each facade
+- how many blinds are open, partly open or closed, and open, stop and
+  close (tap a group's name for its position and slats), for all blinds,
+  each floor and each facade
   (from [sun_exposure](https://github.com/schnidrig/ha-sun_exposure)
   windows, or from labels); these moves count as moves by hand;
 - the entities your rules look at, such as presence or a holiday helper;

@@ -32,6 +32,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .controller import ShadeController
 from .entity import BlindEntity
+from .groups import GroupManager
 from .wrapper import WRAPPER_KEY, wrapper_entity_id
 
 # The features the paced cover can pass on
@@ -52,9 +53,12 @@ async def async_setup_entry(
     entry: ConfigEntry[ShadeController],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """One paced cover per blind."""
+    """One paced cover per blind, and the group covers (groups.py)."""
     for blind in entry.runtime_data.blinds.values():
         async_add_entities([PacedCover(blind)], config_subentry_id=blind.id)
+    manager = GroupManager(hass, entry.runtime_data, async_add_entities)
+    for unsub in manager.start():
+        entry.async_on_unload(unsub)
 
 
 class PacedCover(BlindEntity, CoverEntity):

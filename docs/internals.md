@@ -286,8 +286,9 @@ the cut-off angle
   position or tilt, ending up open after closed (or the other way round)
   does. 0: every change of that value counts. Remote presses and
   paced-cover commands are judged by how far the blind actually moves.
-- `binary_sensor.<blind>_override` has `since`, `until` and `cause`
-  (`user`, `automation` or `remote`; translated in the frontend).
+- `binary_sensor.<blind>_override` has `since`, `until` (a time, or
+  `target_change`) and `cause` (`user`, `automation` or `remote`); the
+  values that aren't times are translated in the frontend.
 - **When the target changes:** shade_control keeps computing the target as
   if the override row weren't there; when it differs from the one at the
   time of the move, the override ends and the new target is sent.
@@ -487,7 +488,14 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
 - Several blinds at once: `cover.open_cover`, `stop_cover`,
   `close_cover` on the group's paced covers by entity ID (not by area,
   which would reach hidden originals too, past the queue); no
-  confirmation.
+  confirmation. One `buttons` row per group: the three buttons, then the
+  group's name as a chip (the name last, so the buttons line up) that opens
+  the group cover's dialog, if there is one with exactly these blinds;
+  otherwise it does nothing (a button row needs an entity: the group's
+  first cover, its state not shown). Above them, in the same stack, a markdown table that
+  Home Assistant keeps up to date: per group (with its number of covers)
+  how many are open (100 % or no position), partly open, closed, moving
+  or unavailable (for awnings: out, partly out, in).
 - What the rules look at: the master switch's `rule_inputs` and
   `inputs.add`, without `inputs.hide`, the blinds' sun sensors and
   entities without a state. An entities card, so helpers can be switched.
@@ -497,12 +505,15 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   sun_exposure window if enabled there, *Clear-sky sun until* (while the
   clear-sky sun is on) or *next* (while off) as badges; the paced cover
   with the features it supports (open/close, position, tilt position or
-  tilt), the target with its `rule`, a markdown card hidden while empty
-  (`show_empty: false`) with the slats while `tilt_target` is set and
+  tilt), the target, a markdown card hidden while empty
+  (`show_empty: false`, text only) with the row from `rule` (translated, which the
+  target tile can't do), the slats while `tilt_target` is set and
   each of `errors` as an alert, the mode with its options, and while the
   override is on, a tile with `until` and `cause` (translated attribute
-  states) whose tap presses *End override*. The heading leads to the
-  blind's own Decisions subview.
+  states) whose tap presses *End override*. The heading (with a blind or
+  awning icon) leads to the blind's own Decisions subview. Floors (or
+  areas) have a large markdown title (`## …`, text only, full width) above their
+  blinds, so they stand out from the blinds' names.
 - Awnings page (only with awnings): banners while wind or rain protection
   is on, one card with extend (`open_cover`), stop and retract
   (`close_cover`) for all awnings' paced covers, and per awning the same
@@ -529,10 +540,44 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
 - Sun pages: if sun_exposure's strategy is there (the same wait as for
   `windowEntities`), its `generate` with the option `sun` (its `columns`,
   `group_by`, `order`), its pages appended unchanged but without icons,
-  so all tabs show names. Its labels stay English. If it throws, the
-  dashboard has no sun pages instead of failing.
+  so all tabs show names. If it throws, the dashboard has no sun pages
+  instead of failing.
 - Labels in English and German (by the user's language); entity states
-  are translated by Home Assistant.
+  in tiles and rows are translated by Home Assistant. The markdown cards
+  translate the rest themselves (Jinja macros): entity states (a few
+  common ones), shade_control's fixed English texts (the default list's
+  row names, which are stored in English, recipe names added in English,
+  rule states, reasons and the first word of `last_command`), longest
+  text first. Entity names come from Home Assistant's system language.
+
+## Group covers (`groups.py`)
+
+On the controller's device (it has no area, so area and floor targets
+don't reach them): `all_blinds` and `all_awnings` (by kind), `floor_<floor
+ID>` if any blind's device area has a floor, else `area_<area ID>`, and
+`facade_<north|east|south|west>`. Entity ID `cover.shade_control_<key>`,
+unique ID `<entry>_group_<key>`; the floor and area groups are named after
+them, the others by translation key. Only groups with blinds; awnings are
+only in `all_awnings`.
+
+- Facade: an `orientation` attribute (number, degrees from north) on the
+  blind's sun sensor or another entity of its device (sun_exposure's
+  *Clear-sky sun* has one); within 45° of a direction, 45° exactly goes to
+  the next one clockwise. Read when the groups are made: a changed
+  orientation counts after the next registry change or reload.
+- Members: the paced covers (registry ID, else the one they get),
+  attribute `entity_id` as Home Assistant's groups have, so its dialog
+  lists them.
+- State: closed only while all available members are, opening/closing
+  while any is, mean position and tilt (rounded), features any member
+  has, device class if all share one; unavailable while no member is.
+- Commands go to the members that support them, with the caller's
+  context: through the send queue, and manual commands (an override,
+  cause `user` or `automation`).
+- Device, area and floor registry changes recompute the groups: members
+  updated, new groups added, empty ones removed from the registry.
+- The dashboard opens a group's dialog from its name when the group cover
+  has exactly the dashboard group's blinds.
 
 ## Season and protection attributes (`binary_sensor.py`)
 

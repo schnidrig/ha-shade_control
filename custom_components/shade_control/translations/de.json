@@ -999,14 +999,17 @@
             "name": "Seit"
           },
           "until": {
-            "name": "Bis"
+            "name": "Bis",
+            "state": {
+              "target_change": "Wenn das Ziel wechselt"
+            }
           },
           "cause": {
             "name": "Bewegt von",
             "state": {
               "user": "Home Assistant",
-              "automation": "Einer Automation",
-              "remote": "Einer Fernbedienung oder einem Schalter"
+              "automation": "Automation",
+              "remote": "Fernbedienung"
             }
           }
         }
@@ -1033,6 +1036,26 @@
       },
       "resend_all": {
         "name": "Alle erneut senden"
+      }
+    },
+    "cover": {
+      "all_blinds": {
+        "name": "Alle Storen"
+      },
+      "all_awnings": {
+        "name": "Alle Markisen"
+      },
+      "facade_north": {
+        "name": "Nordfassade"
+      },
+      "facade_east": {
+        "name": "Ostfassade"
+      },
+      "facade_south": {
+        "name": "Südfassade"
+      },
+      "facade_west": {
+        "name": "Westfassade"
       }
     },
     "switch": {

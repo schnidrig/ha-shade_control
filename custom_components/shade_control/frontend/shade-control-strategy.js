@@ -86,7 +86,6 @@ const TEXT = {
     resendAll: "Re-send all",
     several: "Several blinds at once",
     allBlinds: "All blinds",
-    count: (n) => (n === 1 ? "1 blind" : `${n} blinds`),
     facades: { N: "North facade", E: "East facade", S: "South facade", W: "West facade" },
     open: "Open",
     stop: "Stop",
@@ -98,7 +97,6 @@ const TEXT = {
     paused: "Moved by hand: tap to end",
     awnings: "Awnings",
     allAwnings: "All awnings",
-    awningCount: (n) => (n === 1 ? "1 awning" : `${n} awnings`),
     extend: "Extend",
     retract: "Retract",
     windIn: "**Wind protection** is on: the awnings are retracted.",
@@ -119,13 +117,38 @@ const TEXT = {
     logbook: "Logbook",
     resend: "Re-send",
     slats: (pct) => `**Slats** at ${pct} %: just enough to block the sun.`,
-    behind: "Behind the house state",
+    behind: "Sensors for seasons and protection",
     sensor: "Sensor",
     state: "State",
     threshold: (on, off) => `on from ${on}, off below ${off}`,
     rows: "Rows",
     entity: "Entity",
     inUse: "Bold: a row that is active for a blind now.",
+    because: "Row",
+    group: "Group",
+    now: "Now",
+    coverStates: {
+      open: "open",
+      partly: "partly open",
+      closed: "closed",
+      moving: "moving",
+      other: "unavailable",
+    },
+    awningStates: {
+      open: "out",
+      partly: "partly out",
+      closed: "in",
+      moving: "moving",
+      other: "unavailable",
+    },
+    // Entity states in the markdown cards (Home Assistant translates them
+    // only in its own rows and tiles)
+    states: { below_horizon: "below the horizon", above_horizon: "above the horizon", not_home: "away" },
+    // Fixed English texts of shade_control (row names of the default list,
+    // rule states, reasons, commands): none to translate in English
+    phrases: [],
+    reasons: [],
+    commands: {},
     inputNames: {
       sun_sensor: "Sun sensor",
       shade_delay_enable: "Shade delay only while",
@@ -158,7 +181,6 @@ const TEXT = {
     resendAll: "Alle erneut senden",
     several: "Mehrere Storen zusammen",
     allBlinds: "Alle Storen",
-    count: (n) => (n === 1 ? "1 Store" : `${n} Storen`),
     facades: { N: "Nordfassade", E: "Ostfassade", S: "Südfassade", W: "Westfassade" },
     open: "Öffnen",
     stop: "Stopp",
@@ -170,7 +192,6 @@ const TEXT = {
     paused: "Von Hand bewegt: tippen zum Beenden",
     awnings: "Markisen",
     allAwnings: "Alle Markisen",
-    awningCount: (n) => (n === 1 ? "1 Markise" : `${n} Markisen`),
     extend: "Ausfahren",
     retract: "Einfahren",
     windIn: "**Windschutz** ist an: die Markisen sind eingefahren.",
@@ -191,13 +212,101 @@ const TEXT = {
     logbook: "Logbuch",
     resend: "Erneut senden",
     slats: (pct) => `**Lamellen** auf ${pct} %: gerade genug gegen die Sonne.`,
-    behind: "Was dahinter steckt",
+    behind: "Sensoren für Saison und Schutz",
     sensor: "Sensor",
     state: "Zustand",
     threshold: (on, off) => `an ab ${on}, aus unter ${off}`,
     rows: "Zeilen",
     entity: "Entität",
     inUse: "Fett: eine Zeile, die jetzt für einen Store aktiv ist.",
+    because: "Zeile",
+    group: "Gruppe",
+    now: "Jetzt",
+    coverStates: {
+      open: "offen",
+      partly: "teilweise offen",
+      closed: "geschlossen",
+      moving: "fährt",
+      other: "nicht verfügbar",
+    },
+    awningStates: {
+      open: "ausgefahren",
+      partly: "teilweise ausgefahren",
+      closed: "eingefahren",
+      moving: "fährt",
+      other: "nicht verfügbar",
+    },
+    states: {
+      on: "an",
+      off: "aus",
+      open: "offen",
+      closed: "geschlossen",
+      home: "zuhause",
+      not_home: "abwesend",
+      unknown: "unbekannt",
+      unavailable: "nicht verfügbar",
+      below_horizon: "unter dem Horizont",
+      above_horizon: "über dem Horizont",
+    },
+    phrases: [
+      // The default list's row names (stored in English)
+      ["Wind protection", "Windschutz"],
+      ["Rain protection", "Regenschutz"],
+      ["Master switch off", "Automatik aus"],
+      ["Manual override", "Manuelle Bedienung"],
+      ["Mode is manual", "Modus ist manuell"],
+      ["Mode is open, closed or shade", "Modus ist offen, geschlossen oder beschatten"],
+      ["Heat: close fully", "Hitze: ganz schliessen"],
+      ["Sun: shade", "Sonne: beschatten"],
+      ["Otherwise open", "Sonst offen"],
+      // Recipes added in English
+      ["Night, nobody home, hot season", "Nacht, niemand zuhause, Hitzesaison"],
+      ["Night, nobody home", "Nacht, niemand zuhause"],
+      ["Night, someone home", "Nacht, jemand zuhause"],
+      ["Down at dawn: keep until raised", "Unten bei Dämmerung: halten bis hochgefahren"],
+      ["Bedroom at dawn: close until raised", "Schlafzimmer bei Dämmerung: schliessen bis hochgefahren"],
+      ["Morning, workday", "Morgen, Arbeitstag"],
+      ["Morning, weekend or holiday", "Morgen, Wochenende oder Feiertag"],
+      ["Early morning, hot season", "Früher Morgen, Hitzesaison"],
+      ["Calendar event running", "Kalendereintrag läuft"],
+      ["Heat, someone home", "Hitze, jemand zuhause"],
+      ["Door lockout", "Aussperrschutz Tür"],
+      ["Night cooling", "Nachtauskühlung"],
+      // Rule states in the trace
+      [": inactive", ": inaktiv"],
+      [": active", ": aktiv"],
+      [": leaving until raised by hand", ": endet erst, wenn von Hand hochgefahren"],
+      [" (at the latest ", " (spätestens "],
+      [": entering until ", ": startet um "],
+      [": leaving until ", ": endet um "],
+      [": entering", ": startet"],
+      [": leaving", ": endet"],
+      ["(unknown: hold)", "(unbekannt: halten)"],
+      [" (simulation)", " (Simulation)"],
+      ["(test: true)", "(Test: wahr)"],
+      ["(test: false)", "(Test: falsch)"],
+    ],
+    // Reasons: the start of the text, then parts anywhere in it
+    reasons: [
+      ["hold (", "halten ("],
+      ["no rule", "keine Zeile"],
+      ["unchanged", "unverändert"],
+      ["would be sent", "würde gesendet"],
+      ["cover unavailable: sent when it's back", "Store nicht verfügbar: wird gesendet, sobald er zurück ist"],
+      ["mode set without sending: blind taken as it is", "Modus ohne Senden gesetzt: Store bleibt, wie er ist"],
+      ["re-sent", "erneut gesendet"],
+      ["sent", "gesendet"],
+      ["): no command", "): kein Befehl"],
+      [" (simulation: ", " (Simulation: "],
+      [" (not below the lowest position, ", " (nicht unter der tiefsten Position, "],
+      [" (not above the highest position, ", " (nicht über der höchsten Position, "],
+    ],
+    commands: {
+      open: "offen",
+      closed: "geschlossen",
+      shade: "beschatten",
+      protected: "geschützt",
+    },
     inputNames: {
       sun_sensor: "Sonnensensor",
       shade_delay_enable: "Beschattungsverzögerung nur solange",
@@ -299,6 +408,7 @@ async function sunExposure(hass) {
  */
 function collect(entities, hass, windowEntities) {
   const controller = {};
+  const groupCovers = {};
   const blinds = new Map();
   for (const entity of entities) {
     if (entity.platform !== DOMAIN || entity.disabled_by) continue;
@@ -308,6 +418,9 @@ function collect(entities, hass, windowEntities) {
     const key = `${domain}.${entity.translation_key}`;
     if (device.model === "Controller") {
       if (CONTROLLER_ROLES[key]) controller[CONTROLLER_ROLES[key]] = entity.entity_id;
+      // The group covers, by their key (unique ID <entry>_group_<key>)
+      const group = domain === "cover" && entity.unique_id?.split("_group_")[1];
+      if (group) groupCovers[group] = entity.entity_id;
       continue;
     }
     if (!blinds.has(device.id)) {
@@ -317,7 +430,10 @@ function collect(entities, hass, windowEntities) {
         name: device.name_by_user || device.name || "",
         awning: device.model === "Awning",
         area: area?.name || null,
-        floor: floor ? { name: floor.name, level: floor.level ?? null } : null,
+        areaId: area?.area_id || null,
+        floor: floor
+          ? { name: floor.name, level: floor.level ?? null, id: floor.floor_id }
+          : null,
       });
     }
     const blind = blinds.get(device.id);
@@ -340,7 +456,11 @@ function collect(entities, hass, windowEntities) {
     blind.sunUntil = window?.until ?? null;
     blind.sunNext = window?.next ?? null;
   }
-  return { controller, blinds: [...blinds.values()].filter((b) => b.cover) };
+  return {
+    controller,
+    groupCovers,
+    blinds: [...blinds.values()].filter((b) => b.cover),
+  };
 }
 
 function byName(a, b) {
@@ -376,9 +496,33 @@ function groups(blinds, by, t) {
     if (name === t.other) return Infinity;
     return by === "floor" ? named.get(name)[0].floor.level ?? Infinity : 0;
   };
+  // The key of shade_control's group cover for it (groups.py)
+  const key = (name) => {
+    const first = named.get(name)[0];
+    if (name === t.other) return null;
+    if (by === "floor") return first.floor?.id ? `floor_${first.floor.id}` : null;
+    return first.areaId ? `area_${first.areaId}` : null;
+  };
   return [...named.keys()]
     .sort((a, b) => level(a) - level(b) || a.localeCompare(b))
-    .map((name) => ({ name, blinds: named.get(name) }));
+    .map((name) => ({ name, blinds: named.get(name), key: key(name) }));
+}
+
+const SIDE_KEYS = { N: "facade_north", E: "facade_east", S: "facade_south", W: "facade_west" };
+
+/**
+ * shade_control's group cover for a group of blinds, if it has exactly
+ * these blinds (a facade from a label, or a group_by other than its own,
+ * may differ): its entity ID, else null.
+ */
+function groupCover(found, key, blinds, hass) {
+  const entity = key && found.groupCovers[key];
+  const members = entity && hass.states?.[entity]?.attributes?.entity_id;
+  if (!Array.isArray(members)) return null;
+  const covers = blinds.map((b) => b.cover).sort();
+  const same =
+    members.length === covers.length && [...members].sort().every((c, i) => c === covers[i]);
+  return same ? entity : null;
 }
 
 const tile = (entity, extra = {}) => ({ type: "tile", entity, ...extra });
@@ -447,11 +591,12 @@ function houseSection(controller, t, columns) {
 }
 
 /**
- * Open, stop and close for a group of blinds, by their paced covers: a
- * label and a row of buttons in the entities card. A button row needs an
- * entity; the group's first cover stands in (its state isn't shown).
+ * Open, stop and close for a group of blinds, by their paced covers: one
+ * row of buttons in the entities card, the group's name last. A button row
+ * needs an entity; the group's first cover stands in (its state isn't
+ * shown).
  */
-function groupRows(name, blinds, t, awnings = false) {
+function groupRows(name, blinds, t, awnings = false, group = null) {
   const covers = blinds.map((b) => b.cover);
   const button = (icon, verb, action) => ({
     entity: covers[0],
@@ -478,26 +623,77 @@ function groupRows(name, blinds, t, awnings = false) {
         button("mdi:stop", t.stop, "stop_cover"),
         button("mdi:arrow-down", t.close, "close_cover"),
       ];
-  const count = awnings ? t.awningCount : t.count;
-  return [
-    { type: "section", label: `${name} · ${count(blinds.length)}` },
-    { type: "buttons", entities: buttons },
-  ];
+  // One row per group: the buttons, then its name (after the buttons, so
+  // they line up from row to row). With shade_control's group cover, the
+  // name opens its dialog (position, slats); else it does nothing.
+  const label = {
+    entity: group || covers[0],
+    name,
+    show_name: true,
+    show_icon: false,
+    show_state: false,
+    tap_action: group ? { action: "more-info" } : { action: "none" },
+    hold_action: { action: "none" },
+  };
+  return [{ type: "buttons", entities: [...buttons, label] }];
+}
+
+/**
+ * How many of each group's covers are open, partly open, closed, moving or
+ * unavailable, as a markdown table that Home Assistant keeps up to date.
+ */
+function summaryMarkdown(groupList, t, awnings = false) {
+  const words = awnings ? t.awningStates : t.coverStates;
+  const groupsJson = JSON.stringify(groupList.map(([name, blinds]) => [name, blinds.map((b) => b.cover)]));
+  return `| ${t.group} | ${t.now} |
+|---|---|
+{%- for name, covers in ${groupsJson} %}
+{%- set n = namespace(open=0, partly=0, closed=0, moving=0, other=0) %}
+{%- for c in covers %}
+{%- set s = states(c) %}
+{%- set pos = state_attr(c, 'current_position') %}
+{%- if s == 'closed' %}{% set n.closed = n.closed + 1 %}
+{%- elif s in ['opening', 'closing'] %}{% set n.moving = n.moving + 1 %}
+{%- elif s == 'open' and pos is not none and pos < 100 %}{% set n.partly = n.partly + 1 %}
+{%- elif s == 'open' %}{% set n.open = n.open + 1 %}
+{%- else %}{% set n.other = n.other + 1 %}
+{%- endif %}
+{%- endfor %}
+{%- set parts = namespace(items=[]) %}
+{%- for key, word in [['open', '${words.open}'], ['partly', '${words.partly}'], ['closed', '${words.closed}'], ['moving', '${words.moving}'], ['other', '${words.other}']] %}
+{%- set k = n[key] %}
+{%- if k %}{% set parts.items = parts.items + [k ~ ' ' ~ word] %}{% endif %}
+{%- endfor %}
+| {{ name }} ({{ covers | length }}) | {{ parts.items | join(', ') }} |
+{%- endfor %}`;
 }
 
 /** All blinds, each group, each facade that has blinds: one card. */
-function severalSection(blinds, grouped, t, config) {
-  const rows = [groupRows(t.allBlinds, blinds, t)];
+function severalSection(found, blinds, grouped, t, config, hass) {
+  const list = [[t.allBlinds, blinds, "all_blinds"]];
   if (grouped.length > 1 || grouped[0].name !== null) {
-    for (const group of grouped) rows.push(groupRows(group.name, group.blinds, t));
+    for (const group of grouped) list.push([group.name, group.blinds, group.key]);
   }
   for (const side of ["N", "E", "S", "W"]) {
     const facing = blinds.filter((b) => blindFacade(b, config) === side);
-    if (facing.length) rows.push(groupRows(t.facades[side], facing, t));
+    if (facing.length) list.push([t.facades[side], facing, SIDE_KEYS[side]]);
   }
   return {
     type: "grid",
-    cards: [{ type: "entities", title: t.several, entities: rows.flat() }],
+    cards: [
+      {
+        type: "vertical-stack",
+        cards: [
+          { type: "markdown", title: t.several, content: summaryMarkdown(list, t) },
+          {
+            type: "entities",
+            entities: list.flatMap(([name, group, key]) =>
+              groupRows(name, group, t, false, groupCover(found, key, group, hass))
+            ),
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -573,11 +769,19 @@ function sunBadges(blind, hass) {
   return badges;
 }
 
-/** The slats while the rules shade with them, and the blind's errors. */
+/**
+ * The row that set the target (translated: the target tile can only show
+ * the attribute as it is), the slats while the rules shade with them, and
+ * the blind's errors.
+ */
 function notesMarkdown(blind, t) {
-  return `{%- set t = '${blind.target}' -%}
+  return `${macros(t)}{%- set t = '${blind.target}' -%}
+{%- set rule = state_attr(t, 'rule') -%}
 {%- set tilt = state_attr(t, 'tilt_target') -%}
-{%- if tilt is not none %}${t.slats("{{ tilt }}")}{% endif %}
+{%- if rule %}${t.because} {{ tr(rule) }}{% endif %}
+{%- if tilt is not none %}
+
+${t.slats("{{ tilt }}")}{% endif %}
 {%- for error in state_attr(t, 'errors') or [] %}
 <ha-alert alert-type="error">{{ error }}</ha-alert>
 {%- endfor %}`;
@@ -599,6 +803,7 @@ function blindCard(blind, hass, t, decisionsPath) {
       type: "heading",
       heading: blind.name,
       heading_style: "title",
+      icon: blind.awning ? "mdi:awning-outline" : "mdi:window-shutter",
       badges: sun,
       ...(decisionsPath
         ? {
@@ -617,9 +822,9 @@ function blindCard(blind, hass, t, decisionsPath) {
   ];
   if (blind.target) {
     cards.push(
-      tile(blind.target, { name: t.target, state_content: ["state", "rule"] }),
-      // The slats while they shade, and errors; nothing otherwise
-      { type: "markdown", content: notesMarkdown(blind, t), show_empty: false }
+      tile(blind.target, { name: t.target }),
+      // Without a frame: it belongs to the target above it
+      { type: "markdown", text_only: true, content: notesMarkdown(blind, t), show_empty: false }
     );
   }
   if (blind.mode) {
@@ -661,7 +866,17 @@ function blindSections(grouped, hass, t, columns, decisionsPath) {
     type: "grid",
     column_span: Math.min(group.blinds.length, columns),
     cards: [
-      ...(group.name ? [{ type: "heading", heading: group.name }] : []),
+      // The floor in large type, so it stands out from the blinds' names
+      ...(group.name
+        ? [
+            {
+              type: "markdown",
+              text_only: true,
+              content: `## ${group.name}`,
+              grid_options: { columns: "full" },
+            },
+          ]
+        : []),
       ...group.blinds.map((blind) => blindCard(blind, hass, t, decisionsPath)),
     ],
   }));
@@ -685,7 +900,7 @@ function blindsView(found, hass, t, config, decisionsPath) {
     max_columns: columns,
     sections: [
       houseSection(found.controller, t, columns),
-      severalSection(blinds, grouped, t, config),
+      severalSection(found, blinds, grouped, t, config, hass),
       inputsSection(found.controller, blinds, hass, t, config),
       ...blindSections(grouped, hass, t, columns, decisionsPath),
     ].filter(Boolean),
@@ -723,8 +938,20 @@ function awningsView(found, hass, t, config, decisionsPath) {
           ...(controller.wind ? [protectionBanner(controller.wind, t.windIn)] : []),
           ...(controller.rain ? [protectionBanner(controller.rain, t.rainIn)] : []),
           {
-            type: "entities",
-            entities: groupRows(t.allAwnings, awnings, t, true),
+            type: "vertical-stack",
+            cards: [
+              { type: "markdown", content: summaryMarkdown([[t.allAwnings, awnings]], t, true) },
+              {
+                type: "entities",
+                entities: groupRows(
+                  t.allAwnings,
+                  awnings,
+                  t,
+                  true,
+                  groupCover(found, "all_awnings", awnings, hass)
+                ),
+              },
+            ],
             grid_options: { columns: "full" },
           },
         ],
@@ -739,6 +966,44 @@ function awningsView(found, hass, t, config, decisionsPath) {
 }
 
 /**
+ * Jinja macros for the markdown cards: tr() translates shade_control's
+ * fixed English texts (row names, rule states; longest first, so a name
+ * inside a longer one isn't replaced first), why() a reason (its start,
+ * then the parts), state() an entity's state with its unit.
+ */
+function macros(t) {
+  const longestFirst = (pairs) => [...pairs].sort((a, b) => b[0].length - a[0].length);
+  const phrases = JSON.stringify(longestFirst(t.phrases));
+  const starts = JSON.stringify(t.reasons.filter(([a]) => !a.startsWith(")") && !a.startsWith(" ")));
+  const parts = JSON.stringify(
+    longestFirst([...t.phrases, ...t.reasons.filter(([a]) => a.startsWith(")") || a.startsWith(" "))])
+  );
+  const states = JSON.stringify(t.states);
+  const commands = JSON.stringify(t.commands);
+  return `{%- macro tr(x) -%}
+{%- set m = namespace(s=x | string) -%}
+{%- for a, b in ${phrases} -%}{%- set m.s = m.s | replace(a, b) -%}{%- endfor -%}
+{{ m.s }}
+{%- endmacro -%}
+{%- macro why(x) -%}
+{%- set m = namespace(s=x | string, done=false) -%}
+{%- for a, b in ${starts} if not m.done and m.s.startswith(a) -%}{%- set m.s = b ~ m.s[a | length:] -%}{%- set m.done = true -%}{%- endfor -%}
+{%- for a, b in ${parts} -%}{%- set m.s = m.s | replace(a, b) -%}{%- endfor -%}
+{{ m.s }}
+{%- endmacro -%}
+{%- macro state(e) -%}
+{%- set s = states(e) -%}
+{%- set unit = state_attr(e, 'unit_of_measurement') -%}
+{{ ${states}.get(s, s) }}{{ ' ' ~ unit if unit else '' }}
+{%- endmacro -%}
+{%- macro command(c) -%}
+{%- set words = c | list -%}
+{{ ([${commands}.get(words[0] | string, words[0])] + words[1:]) | join(' ') }}
+{%- endmacro -%}
+`;
+}
+
+/**
  * Why a blind has its target, as a markdown template on its target sensor:
  * every row's state in a table (a list would make the rows' numbers an
  * ordered list; the winning row bold, the rows below it grey, a
@@ -747,7 +1012,7 @@ function awningsView(found, hass, t, config, decisionsPath) {
  */
 function whyMarkdown(blind, t) {
   const names = JSON.stringify(t.inputNames);
-  return `{%- set t = '${blind.target}' -%}
+  return `${macros(t)}{%- set t = '${blind.target}' -%}
 {%- set rule = state_attr(t, 'rule') -%}
 {%- set sim = state_attr(t, 'simulation') -%}
 {%- set ns = namespace(after=false) %}
@@ -756,30 +1021,30 @@ function whyMarkdown(blind, t) {
 {%- for line in state_attr(t, 'trace') or [] %}
 {%- set n, text = line.split('. ', 1) if '. ' in line else ['', line] %}
 {%- if rule and line.startswith(rule ~ ': ') %}
-| **{{ n }}** | **➜ {{ text }}**{{ ' (${t.simulated})' if sim else '' }} |
+| **{{ n }}** | **➜ {{ tr(text) }}**{{ ' (${t.simulated})' if sim else '' }} |
 {%- set ns.after = true %}
 {%- elif ns.after %}
-| <font color="#8a8a8a">{{ n }}</font> | <font color="#8a8a8a">{{ text }}</font> |
+| <font color="#8a8a8a">{{ n }}</font> | <font color="#8a8a8a">{{ tr(text) }}</font> |
 {%- else %}
-| {{ n }} | {{ text }} |
+| {{ n }} | {{ tr(text) }} |
 {%- endif %}
 {%- endfor %}
 
 | | |
 |---|---|
-| ${t.reason} | {{ state_attr(t, 'reason') or '–' }} |
+| ${t.reason} | {{ why(state_attr(t, 'reason')) if state_attr(t, 'reason') else '–' }} |
 {%- set p = state_attr(t, 'pending_until') %}
 | ${t.pending} | {{ as_timestamp(p) | timestamp_custom('%H:%M') if p else '–' }} |
 {%- set c = state_attr(t, 'last_command') %}
 {%- set at = state_attr(t, 'last_command_at') %}
-| ${t.lastCommand} | {{ c | join(' ') if c else '–' }}{{ ' · ' ~ (as_timestamp(at) | timestamp_custom('%d.%m. %H:%M')) if at else '' }} |
+| ${t.lastCommand} | {{ command(c) if c else '–' }}{{ ' · ' ~ (as_timestamp(at) | timestamp_custom('%d.%m. %H:%M')) if at else '' }} |
 {%- if state_attr(t, 'tilt_target') is not none %}
 | ${t.tilt} | {{ state_attr(t, 'profile_angle') }}° → {{ state_attr(t, 'tilt_target') }} % |
 {%- endif %}
 {%- set names = ${names} %}
 {%- for key, value in (state_attr(t, 'inputs') or {}).items() %}
 {%- for e in ([value] if value is string else value) %}
-| {{ names.get(key, key) if loop.first else '' }} | {{ state_attr(e, 'friendly_name') or e }}: **{{ states(e) }}** |
+| {{ names.get(key, key) if loop.first else '' }} | {{ state_attr(e, 'friendly_name') or e }}: **{{ state(e) }}** |
 {%- endfor %}
 {%- endfor %}
 {%- for error in state_attr(t, 'errors') or [] %}
@@ -811,13 +1076,13 @@ function behindMarkdown(controller, t) {
 {%- for s in sensors %}
 {%- set unit = ' ' ~ state_attr(s, 'unit_of_measurement') if state_attr(s, 'unit_of_measurement') else '' %}
 {%- set th = state_attr(e, 'threshold') %}
-| ${name} | {{ state_attr(s, 'friendly_name') or s }} | {{ states(s) }}{{ unit }} | {% if th is not none %}${threshold}{% endif %} |
+| ${name} | {{ state_attr(s, 'friendly_name') or s }} | {{ state(s) }} | {% if th is not none %}${threshold}{% endif %} |
 {%- else %}
 | ${name} | – | | |
 {%- endfor %}`
     )
     .join("\n");
-  return `| | ${t.sensor} | ${t.state} | |
+  return `${macros(t)}| | ${t.sensor} | ${t.state} | |
 |---|---|---|---|
 ${body}`;
 }
@@ -829,7 +1094,7 @@ ${body}`;
 function ruleInputsMarkdown(controller, blinds, t) {
   if (!controller.automation) return null;
   const targets = JSON.stringify(blinds.map((b) => b.target).filter(Boolean));
-  return `{%- set ns = namespace(lines=[]) %}
+  return `${macros(t)}{%- set ns = namespace(lines=[]) %}
 {%- for tg in ${targets} %}
 {%- for line in state_attr(tg, 'trace') or [] %}
 {%- set ns.lines = ns.lines + [line.split('. ', 1)[1] if '. ' in line else line] %}
@@ -838,14 +1103,13 @@ function ruleInputsMarkdown(controller, blinds, t) {
 | ${t.entity} | ${t.state} | ${t.rows} |
 |---|---|---|
 {%- for e, rows in (state_attr('${controller.automation}', 'rule_inputs') or {}).items() %}
-{%- set unit = ' ' ~ state_attr(e, 'unit_of_measurement') if state_attr(e, 'unit_of_measurement') else '' %}
 {%- set shown = namespace(items=[]) %}
 {%- for row in rows %}
 {%- set on = namespace(v=false) %}
 {%- for text in ns.lines if text.startswith(row ~ ': ') and not text[(row | length) + 2:].startswith('inactive') %}{% set on.v = true %}{% endfor %}
-{%- set shown.items = shown.items + ['**' ~ row ~ '**' if on.v else row] %}
+{%- set shown.items = shown.items + ['**' ~ tr(row) ~ '**' if on.v else tr(row)] %}
 {%- endfor %}
-| {{ state_attr(e, 'friendly_name') or e }} | {{ states(e) }}{{ unit }} | {{ shown.items | join(', ') }} |
+| {{ state_attr(e, 'friendly_name') or e }} | {{ state(e) }} | {{ shown.items | join('<br>') }} |
 {%- endfor %}
 
 <font color="#8a8a8a">${t.inUse}</font>`;
@@ -882,6 +1146,8 @@ function decisionsSection(blind, hass, t) {
       {
         type: "heading",
         heading: blind.name,
+        heading_style: "title",
+        icon: blind.awning ? "mdi:awning-outline" : "mdi:window-shutter",
         badges: blind.target
           ? [{ type: "entity", entity: blind.target, show_state: true }]
           : [],

@@ -12,7 +12,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/shade-actions.md`: actions, commands, pacing, block the sun, open limit | `blind.py`, `controller.py`, `shading.py`, `schema.py` |
 | `docs/modes.md` | `select.py`, `blind.py` (`set_mode`), `services.yaml` |
 | `docs/manual-override.md` | `override.py`, `blind.py` |
-| `docs/paced-covers.md` | `cover.py`, `wrapper.py`, `blind.py` (`manual_command`) |
+| `docs/paced-covers.md` | `cover.py`, `wrapper.py`, `groups.py`, `blind.py` (`manual_command`) |
 | `docs/testing.md` | `testing.py`, `blind.py`, `config_flow.py` |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |

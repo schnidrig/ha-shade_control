@@ -39,7 +39,7 @@ async def test_user_move_starts_override_until_target_changes(
     state = hass.states.get("binary_sensor.b_override")
     assert state.state == "on"
     assert state.attributes["cause"] == "user"
-    assert state.attributes["until"] == "target changes"
+    assert state.attributes["until"] == "target_change"
     assert hass.states.get("sensor.b_target").state == "hold"
     # The sun comes: the target changes, the override ends, shade is sent
     hass.states.async_set("binary_sensor.shade", "on")

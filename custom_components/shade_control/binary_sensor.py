@@ -59,7 +59,7 @@ class OverrideSensor(BlindEntity, BinarySensorEntity):
             "since": override.since,
             "until": override.until
             if override.end_mode != END_TARGET_CHANGE
-            else "target changes",
+            else "target_change",
             "cause": override.cause,
         }
 
