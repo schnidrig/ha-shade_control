@@ -578,9 +578,11 @@ flow takes the stored values as the first three steps would unchanged
   the user's profile) as lanes: Target (`history/history_during_period`
   of the target sensor, coloured as the blind card's chip, labelled with
   the translated state), Sunshine (the sun sensor on), Clear-sky sun
-  (the window's clear-sky sensor on, then ahead of now the events of the
-  window's clear-sky calendar, lighter and striped: the forecast; without
-  the sensor the calendar for the whole day); a line at now, the times
+  (the window's clear-sky sensor on, then ahead of now today's periods,
+  lighter and striped: the forecast; from the sensor's `periods_today`,
+  else the events of the window's clear-sky calendar (translation key
+  `clear_sky_sun`; sun_exposure leaves it disabled); without the sensor
+  the calendar for the whole day); a line at now, the times
   below (as many as fit). Loads again when one of them changes (at most
   every 20 s) and every 5 minutes. ‹ day › in the head (`dayNav`): an
   earlier day, the whole day from the history (no forecast note, no now

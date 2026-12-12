@@ -9,8 +9,9 @@
  * Target: the target sensor's states today (coloured as in the blind
  * card). Sunshine: while the blind's sun sensor was on. Clear-sky sun:
  * while its sun_exposure window's clear-sky sun was on, and ahead of now
- * the periods of the window's clear-sky calendar (the forecast), each with
- * its times. A line marks now.
+ * today's periods (the forecast: the clear-sky sensor's periods_today,
+ * else the window's clear-sky calendar, which sun_exposure leaves
+ * disabled), each with its times. A line marks now.
  *
  * ‹ day › in the head goes back to earlier days (the date opens a date
  * picker): the whole day from the history, no forecast. The log card of
@@ -150,6 +151,13 @@ class ShadeControlTimelineCard extends HTMLElement {
     return b ? [b.target, b.sun, b.clearSky].filter(Boolean) : [];
   }
 
+  /** Today's clear-sky periods from the clear-sky sensor, if it has them. */
+  _periodsToday() {
+    const periods = this._hass.states[this._blind?.clearSky]?.attributes?.periods_today;
+    if (!Array.isArray(periods)) return null;
+    return periods.map((p) => ({ start: { dateTime: p.start }, end: { dateTime: p.end } }));
+  }
+
   /** The history and the calendar of the day shown, then render. */
   async _load(force = false) {
     if (!this._hass || !this._blind) {
@@ -176,7 +184,7 @@ class ShadeControlTimelineCard extends HTMLElement {
           no_attributes: true,
           significant_changes_only: false,
         }),
-        b.clearSkyCalendar
+        b.clearSkyCalendar && !(today && this._periodsToday())
           ? hass
               .callApi(
                 "GET",
@@ -212,7 +220,11 @@ class ShadeControlTimelineCard extends HTMLElement {
   _body(t) {
     const hass = this._hass;
     const b = this._blind;
-    const { day, end, today, now, history, events } = this._data;
+    const { day, end, today, now, history } = this._data;
+    // Today: the sensor's periods (current), else the calendar's events
+    const periodsToday = today ? this._periodsToday() : null;
+    const events = periodsToday ?? this._data.events;
+    const forecast = today && (periodsToday || b.clearSkyCalendar);
     const first = Math.max(0, Math.min(23, Number(this._config.start ?? 0)));
     const last = Math.max(first + 1, Math.min(24, Number(this._config.end ?? 24)));
     const from = day + first * 3600000;
@@ -283,7 +295,7 @@ class ShadeControlTimelineCard extends HTMLElement {
           <div class="bar">${segs}${nowLine}</div></div>`)
         .join("")}
       <div class="ticks">${ticks.join("")}</div>
-      ${today && b.clearSkyCalendar ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
+      ${forecast ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
   }
 }
 

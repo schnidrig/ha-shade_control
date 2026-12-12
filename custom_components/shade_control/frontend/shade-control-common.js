@@ -556,6 +556,7 @@ export function collect(entities, hass, windowEntities) {
             e.platform === "sun_exposure" &&
             e.config_entry_id === window.entryId &&
             e.entity_id.startsWith("calendar.") &&
+            e.translation_key === "clear_sky_sun" &&
             !e.disabled_by
         )?.entity_id) ||
       null;
