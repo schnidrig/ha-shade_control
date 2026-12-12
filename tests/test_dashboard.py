@@ -38,11 +38,22 @@ async def test_serves_the_dashboard_strategy(hass: HomeAssistant, hass_client) -
     why = await _get(client, f"{FRONTEND_URL}/shade-control-why-card.js")
     timeline = await _get(client, f"{FRONTEND_URL}/shade-control-timeline-card.js")
     log = await _get(client, f"{FRONTEND_URL}/shade-control-log-card.js")
+    inputs = await _get(client, f"{FRONTEND_URL}/shade-control-inputs-card.js")
+    sensors = await _get(client, f"{FRONTEND_URL}/shade-control-sensors-card.js")
     assert "ll-strategy-dashboard-shade-control" in strategy
     # It loads the others with its own version
     assert "shade-control-common.js${VERSION}" in strategy
     assert "shade-control-${card}-card.js${VERSION}" in strategy
-    for card_type in ("blind", "groups", "status", "why", "timeline", "log"):
+    for card_type in (
+        "blind",
+        "groups",
+        "status",
+        "why",
+        "timeline",
+        "log",
+        "inputs",
+        "sensors",
+    ):
         assert f"custom:shade-control-{card_type}-card" in strategy
     # sun_exposure's dashboard: its windows (for the facades) and its pages
     assert "ll-strategy-dashboard-sun-exposure" in common
@@ -56,6 +67,8 @@ async def test_serves_the_dashboard_strategy(hass: HomeAssistant, hass_client) -
         (why, "why"),
         (timeline, "timeline"),
         (log, "log"),
+        (inputs, "inputs"),
+        (sensors, "sensors"),
     ):
         assert f'const CARD = "shade-control-{card_type}-card"' in text
         assert "window.customCards" in text

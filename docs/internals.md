@@ -583,6 +583,22 @@ flow takes the stored values as the first three steps would unchanged
   the sensor the calendar for the whole day); a line at now, the times
   below (as many as fit). Loads again when one of them changes (at most
   every 20 s) and every 5 minutes.
+- `shade-control-inputs-card.js`: the inputs card
+  (`custom:shade-control-inputs-card`; `title` (`false`: none), `rows`
+  (default true), `hide_sun_sensors`, `add`, `hide`). The master switch's
+  `rule_inputs` (and `add`), without `hide`, the blinds' sun sensors if
+  asked and entities without a state, as tiles: name and state, below
+  the rows using it (translated); a tile is marked while one of its rows
+  is active (not `inactive`) in some blind's `trace`, and that row is
+  bold. A tap (or Enter) opens the entity's dialog.
+- `shade-control-sensors-card.js`: the sensors card
+  (`custom:shade-control-sensors-card`; `title`). A tile each for the
+  shading season, the hot season, wind and rain protection (those the
+  controller has): its state, marked in the status card's colour while
+  on; each sensor behind it (`sensors`, else `sensor`) with its state,
+  a tap opening its dialog; a season's `threshold` as "on from …, off
+  below …" (threshold minus `hysteresis`, with the sensor's unit). A tap
+  elsewhere on the tile opens the controller's entity.
 - `shade-control-log-card.js`: the log card
   (`custom:shade-control-log-card`; `blind`, `hours` (default 24, at
   most a week), `title` (`false`: none); the blind card's editor). One
@@ -631,18 +647,17 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   the queue).
 - What the rules look at: the master switch's `rule_inputs` and
   `inputs.add`, without `inputs.hide`, the blinds' sun sensors and
-  entities without a state. An entities card, so helpers can be switched.
+  entities without a state. The inputs card (`hide_sun_sensors: true`,
+  the dashboard's `inputs.add` and `inputs.hide`); a tap opens the
+  entity's dialog, where a helper can be switched.
 - Per blind: the blind card, its name leading to the blind's own
   Decisions subview. Floors (or areas) have a large markdown title
   (`## …`, text only, full width) above their blinds, so they stand out
   from the blinds' names.
 - Awnings page (only with awnings): the status card (`awnings: true`),
   the groups card with all awnings, and per awning the blind card.
-- Decisions page: the status card; a table of the
-  sensors behind the seasons and protection (their `sensor`, `threshold`
-  and `hysteresis`, or `sensors`), and one of the rule inputs with their
-  state and rows, a row bold while it isn't inactive in some blind's
-  `trace` (markdown cards, rendered by Home Assistant); then per blind
+- Decisions page: the status card; the sensors card and the inputs card
+  (all inputs, with their rows), each across all columns; then per blind
   (blinds first, then awnings) the why card, the timeline card and the
   log card (Home Assistant's logbook of cover, override and mode for one
   without a target sensor), each card across the whole
@@ -657,12 +672,11 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   so all tabs show names. If it throws, the dashboard has no sun pages
   instead of failing.
 - Labels in English and German (by the user's language); entity states
-  in tiles, rows and the blind card are translated by Home Assistant. The markdown cards
-  translate the rest themselves (Jinja macros): entity states (a few
-  common ones), shade_control's fixed English texts (the default list's
-  row names, which are stored in English, recipe names added in English,
-  rule states, reasons and the first word of `last_command`), longest
-  text first. Entity names come from Home Assistant's system language.
+  are translated by Home Assistant (`formatEntityState`). The cards
+  translate shade_control's fixed English texts themselves (the default
+  list's row names, which are stored in English, recipe names added in
+  English, rule states, reasons and the first word of `last_command`),
+  longest text first. Entity names come from Home Assistant's system language.
 
 ## Group covers (`groups.py`)
 

@@ -174,7 +174,8 @@ or moved.
 
 The cards also work on your own dashboards: *Add card*, then *Shade
 Control blind*, *why*, *timeline* or *log* (pick the blind: its paced cover),
-*Shade Control groups* or *Shade Control house*. Nothing to install.
+*Shade Control groups*, *house*, *rule inputs* or *sensors*. Nothing to
+install.
 
 ```yaml
 type: custom:shade-control-blind-card

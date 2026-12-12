@@ -53,11 +53,9 @@ export const TEXT = {
     resend: "Re-send",
     behind: "Sensors for seasons and protection",
     sensor: "Sensor",
-    state: "State",
     threshold: (on, off) => `on from ${on}, off below ${off}`,
     rows: "Rows",
-    entity: "Entity",
-    inUse: "Bold: a row that is active for a blind now.",
+    inUse: "Marked, row in bold: used by a row that is active for a blind now.",
     because: "Row",
     coverStates: {
       open: "open",
@@ -75,7 +73,6 @@ export const TEXT = {
     },
     // Entity states in the markdown cards (Home Assistant translates them
     // only in its own rows and tiles)
-    states: { below_horizon: "below the horizon", above_horizon: "above the horizon", not_home: "away" },
     // Fixed English texts of shade_control (row names of the default list,
     // rule states, reasons, commands): none to translate in English
     phrases: [],
@@ -138,6 +135,11 @@ export const TEXT = {
       controllerRulesHint:
         "Press ⚙ next to “Shade control” at the top: it opens at the rules (within 2 minutes, once).",
       blindRulesHint: (name) => `Press ⚙ next to “${name}”: it opens at its rules (within 2 minutes, once).`,
+      inputsPickerName: "Shade Control rule inputs",
+      inputsPickerDescription: "What the rules look at: every entity in the rule conditions with its state and the rows using it.",
+      noInputs: "The rules look at no entities.",
+      sensorsPickerName: "Shade Control sensors",
+      sensorsPickerDescription: "The sensors behind the shading and hot seasons and wind and rain protection, with the thresholds.",
       logPickerName: "Shade Control log",
       logPickerDescription:
         "What happened to one blind: target changes with their row and reason, commands sent, hand moves, mode changes and moves. A click opens the entity.",
@@ -233,11 +235,9 @@ export const TEXT = {
     resend: "Erneut senden",
     behind: "Sensoren für Saison und Schutz",
     sensor: "Sensor",
-    state: "Zustand",
     threshold: (on, off) => `an ab ${on}, aus unter ${off}`,
     rows: "Zeilen",
-    entity: "Entität",
-    inUse: "Fett: eine Zeile, die jetzt für einen Store aktiv ist.",
+    inUse: "Markiert, Zeile fett: von einer Zeile verwendet, die jetzt für einen Store aktiv ist.",
     because: "Zeile",
     coverStates: {
       open: "offen",
@@ -252,18 +252,6 @@ export const TEXT = {
       closed: "eingefahren",
       moving: "fährt",
       other: "nicht verfügbar",
-    },
-    states: {
-      on: "an",
-      off: "aus",
-      open: "offen",
-      closed: "geschlossen",
-      home: "zuhause",
-      not_home: "abwesend",
-      unknown: "unbekannt",
-      unavailable: "nicht verfügbar",
-      below_horizon: "unter dem Horizont",
-      above_horizon: "über dem Horizont",
     },
     phrases: [
       // The default list's row names (stored in English)
@@ -381,6 +369,11 @@ export const TEXT = {
       controllerRulesHint:
         "Drücke ⚙ neben «Shade control» zuoberst: es öffnet bei den Regeln (innert 2 Minuten, einmal).",
       blindRulesHint: (name) => `Drücke ⚙ neben «${name}»: es öffnet bei seinen Regeln (innert 2 Minuten, einmal).`,
+      inputsPickerName: "Shade Control Regel-Eingänge",
+      inputsPickerDescription: "Worauf die Regeln schauen: jede Entität in den Regelbedingungen mit ihrem Zustand und den Zeilen, die sie verwenden.",
+      noInputs: "Die Regeln schauen auf keine Entitäten.",
+      sensorsPickerName: "Shade Control Sensoren",
+      sensorsPickerDescription: "Die Sensoren hinter Beschattungs- und Hitzesaison, Wind- und Regenschutz, mit den Schwellen.",
       logPickerName: "Shade Control Protokoll",
       logPickerDescription:
         "Was mit einem Store geschah: Zieländerungen mit Zeile und Grund, gesendete Befehle, Handbewegungen, Moduswechsel und Bewegungen. Ein Klick öffnet die Entität.",
@@ -970,4 +963,34 @@ export async function openRules(node, hass, entityId, controller, name) {
   };
   window.addEventListener("dialog-closed", closed);
   button.click();
+}
+
+/** The tiles of the inputs and sensors cards: name and state, a line below. */
+export const TILE_STYLE = `
+  ha-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .tile { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--divider-color); cursor: pointer; font-size: 13px;
+    color: var(--primary-text-color);
+    background: color-mix(in srgb, var(--secondary-text-color) 4%, transparent); }
+  .tile:hover { filter: brightness(0.97); }
+  .tile.on { background: color-mix(in srgb, var(--tile-colour, #d97706) 10%, transparent);
+    border-color: color-mix(in srgb, var(--tile-colour, #d97706) 45%, transparent); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .state { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .sub { font-size: 12px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+  .sub strong { color: var(--primary-text-color); }
+  .note { font-size: 12px; color: var(--secondary-text-color); }
+`;
+
+/** Enter or Space on an element with role button acts as a click. */
+export function onEnter(root, handler) {
+  root.addEventListener("keydown", (ev) => {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest?.("[role=button]")) {
+      ev.preventDefault();
+      handler(ev);
+    }
+  });
 }

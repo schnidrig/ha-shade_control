@@ -75,7 +75,7 @@ const {
   texts,
 } = await import(`./shade-control-common.js${VERSION}`);
 await Promise.all(
-  ["blind", "groups", "status", "why", "timeline", "log"].map((card) => import(`./shade-control-${card}-card.js${VERSION}`))
+  ["blind", "groups", "status", "why", "timeline", "log", "inputs", "sensors"].map((card) => import(`./shade-control-${card}-card.js${VERSION}`))
 );
 
 const DEFAULT_COLUMNS = 3;
@@ -249,7 +249,14 @@ function inputsSection(controller, blinds, hass, t, config) {
   if (!shown.length) return null;
   return {
     type: "grid",
-    cards: [{ type: "entities", title: t.inputs, entities: shown, state_color: true }],
+    cards: [
+      {
+        type: "custom:shade-control-inputs-card",
+        hide_sun_sensors: true,
+        ...(config.inputs?.add ? { add: config.inputs.add } : {}),
+        ...(config.inputs?.hide ? { hide: config.inputs.hide } : {}),
+      },
+    ],
   };
 }
 
@@ -355,106 +362,6 @@ function awningsView(found, hass, t, config, decisionsPath) {
 }
 
 /**
- * Jinja macros for the markdown cards: tr() translates shade_control's
- * fixed English texts (row names, rule states; longest first, so a name
- * inside a longer one isn't replaced first), why() a reason (its start,
- * then the parts), state() an entity's state with its unit.
- */
-function macros(t) {
-  const longestFirst = (pairs) => [...pairs].sort((a, b) => b[0].length - a[0].length);
-  const phrases = JSON.stringify(longestFirst(t.phrases));
-  const starts = JSON.stringify(t.reasons.filter(([a]) => !a.startsWith(")") && !a.startsWith(" ")));
-  const parts = JSON.stringify(
-    longestFirst([...t.phrases, ...t.reasons.filter(([a]) => a.startsWith(")") || a.startsWith(" "))])
-  );
-  const states = JSON.stringify(t.states);
-  const commands = JSON.stringify(t.commands);
-  return `{%- macro tr(x) -%}
-{%- set m = namespace(s=x | string) -%}
-{%- for a, b in ${phrases} -%}{%- set m.s = m.s | replace(a, b) -%}{%- endfor -%}
-{{ m.s }}
-{%- endmacro -%}
-{%- macro why(x) -%}
-{%- set m = namespace(s=x | string, done=false) -%}
-{%- for a, b in ${starts} if not m.done and m.s.startswith(a) -%}{%- set m.s = b ~ m.s[a | length:] -%}{%- set m.done = true -%}{%- endfor -%}
-{%- for a, b in ${parts} -%}{%- set m.s = m.s | replace(a, b) -%}{%- endfor -%}
-{{ m.s }}
-{%- endmacro -%}
-{%- macro state(e) -%}
-{%- set s = states(e) -%}
-{%- set unit = state_attr(e, 'unit_of_measurement') -%}
-{{ ${states}.get(s, s) }}{{ ' ' ~ unit if unit else '' }}
-{%- endmacro -%}
-{%- macro command(c) -%}
-{%- set words = c | list -%}
-{{ ([${commands}.get(words[0] | string, words[0])] + words[1:]) | join(' ') }}
-{%- endmacro -%}
-`;
-}
-
-/**
- * The sensors behind the seasons and protection (from their attributes):
- * each with its state, and a season's threshold and hysteresis.
- */
-function behindMarkdown(controller, t) {
-  const rows = [
-    ["season", t.season],
-    ["hot", t.hot],
-    ["wind", t.wind],
-    ["rain", t.rain],
-  ].filter(([role]) => controller[role]);
-  if (!rows.length) return null;
-  const threshold = t.threshold(
-    "{{ th }}{{ unit }}",
-    "{{ (th - state_attr(e, 'hysteresis')) | round(1) }}{{ unit }}"
-  );
-  const body = rows
-    .map(
-      ([role, name]) => `{%- set e = '${controller[role]}' %}
-{%- set sensors = state_attr(e, 'sensors') if state_attr(e, 'sensors') is not none else [state_attr(e, 'sensor')] | reject('none') | list %}
-{%- for s in sensors %}
-{%- set unit = ' ' ~ state_attr(s, 'unit_of_measurement') if state_attr(s, 'unit_of_measurement') else '' %}
-{%- set th = state_attr(e, 'threshold') %}
-| ${name} | {{ state_attr(s, 'friendly_name') or s }} | {{ state(s) }} | {% if th is not none %}${threshold}{% endif %} |
-{%- else %}
-| ${name} | – | | |
-{%- endfor %}`
-    )
-    .join("\n");
-  return `${macros(t)}| | ${t.sensor} | ${t.state} | |
-|---|---|---|---|
-${body}`;
-}
-
-/**
- * Every entity the rules look at, with its state and the rows that use it;
- * a row in bold while it isn't inactive for some blind (from their traces).
- */
-function ruleInputsMarkdown(controller, blinds, t) {
-  if (!controller.automation) return null;
-  const targets = JSON.stringify(blinds.map((b) => b.target).filter(Boolean));
-  return `${macros(t)}{%- set ns = namespace(lines=[]) %}
-{%- for tg in ${targets} %}
-{%- for line in state_attr(tg, 'trace') or [] %}
-{%- set ns.lines = ns.lines + [line.split('. ', 1)[1] if '. ' in line else line] %}
-{%- endfor %}
-{%- endfor %}
-| ${t.entity} | ${t.state} | ${t.rows} |
-|---|---|---|
-{%- for e, rows in (state_attr('${controller.automation}', 'rule_inputs') or {}).items() %}
-{%- set shown = namespace(items=[]) %}
-{%- for row in rows %}
-{%- set on = namespace(v=false) %}
-{%- for text in ns.lines if text.startswith(row ~ ': ') and not text[(row | length) + 2:].startswith('inactive') %}{% set on.v = true %}{% endfor %}
-{%- set shown.items = shown.items + ['**' ~ tr(row) ~ '**' if on.v else tr(row)] %}
-{%- endfor %}
-| {{ state_attr(e, 'friendly_name') or e }} | {{ state(e) }} | {{ shown.items | join('<br>') }} |
-{%- endfor %}
-
-<font color="#8a8a8a">${t.inUse}</font>`;
-}
-
-/**
  * One blind or awning: why it has its target (with Re-send), today as
  * lanes, its log (HA's logbook for one without a target sensor); across all columns (the table needs the room).
  */
@@ -487,10 +394,11 @@ function decisionsViews(found, hass, t, config) {
   const blinds = [...sorted.filter((b) => !b.awning), ...sorted.filter((b) => b.awning)];
   const { controller } = found;
   const house = houseSection(columns);
-  const behind = behindMarkdown(controller, t);
-  const inputs = ruleInputsMarkdown(controller, blinds, t);
-  const markdown = (title, content) =>
-    content ? [{ type: "grid", cards: [{ type: "markdown", title, content }] }] : [];
+  const card = (type, wide) => ({
+    type: "grid",
+    column_span: wide,
+    cards: [{ type, grid_options: FULL }],
+  });
   return [
     {
       title: t.decisions,
@@ -499,8 +407,10 @@ function decisionsViews(found, hass, t, config) {
       max_columns: columns,
       sections: [
         house,
-        ...markdown(t.behind, behind),
-        ...markdown(t.inputs, inputs),
+        ...(["season", "hot", "wind", "rain"].some((role) => controller[role])
+          ? [card("custom:shade-control-sensors-card", columns)]
+          : []),
+        ...(controller.automation ? [card("custom:shade-control-inputs-card", columns)] : []),
         ...blinds.map((blind) => decisionsSection(blind, t, columns)),
       ],
     },
