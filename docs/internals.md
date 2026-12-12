@@ -582,7 +582,9 @@ flow takes the stored values as the first three steps would unchanged
   window's clear-sky calendar, lighter and striped: the forecast; without
   the sensor the calendar for the whole day); a line at now, the times
   below (as many as fit). Loads again when one of them changes (at most
-  every 20 s) and every 5 minutes.
+  every 20 s) and every 5 minutes. ‹ day › in the head (`dayNav`): an
+  earlier day, the whole day from the history (no forecast note, no now
+  line), and no reloads on changes.
 - `shade-control-inputs-card.js`: the inputs card
   (`custom:shade-control-inputs-card`; `title` (`false`: none), `rows`
   (default true), `hide_sun_sensors`, `add`, `hide`). The master switch's
@@ -615,6 +617,18 @@ flow takes the stored values as the first three steps would unchanged
   position between 0 and 100). A click (or Enter) opens the entity's
   dialog (`hass-more-info`). Loads again 3 s after one of the entities
   changed; at most 60 lines, in a box about 10 lines high that scrolls.
+  ‹ day › next to the title: an earlier day shows that whole day (its
+  lines without the day before the time), and doesn't reload on changes.
+- The day shown (`dayShown`, `showDay`, `onDayChange`, `dayNav`,
+  `handleDayNav` in the shared part): per blind (its cover, the cards'
+  `blind`), shared by its timeline and log cards, so both switch
+  together; kept until the page is loaded again; today when none or not
+  in the past. ‹ the day before, › the day after (not past today), the
+  day's name (Today, Yesterday, else weekday and date) opens the
+  browser's date picker (`showPicker` of a hidden `input type=date`,
+  `max` today). Days are midnights in the time zone of the user's
+  profile (`startOfDay`; the next one 36 h later, so 23 and 25 hour days
+  work).
 - `escape`, `fire`, the texts, the target colours, the translation of
   reasons and commands, the trace's lines, times and today's midnight are
   in the shared part. A blind's window also gives its clear-sky calendar

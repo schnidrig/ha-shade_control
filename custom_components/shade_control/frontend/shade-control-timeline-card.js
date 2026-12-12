@@ -1,5 +1,5 @@
 /**
- * The timeline card: today for one blind or awning, as three lanes.
+ * The timeline card: a day for one blind or awning, as three lanes.
  *
  *   type: custom:shade-control-timeline-card
  *   blind: cover.living_room   # the blind's paced cover
@@ -12,12 +12,29 @@
  * the periods of the window's clear-sky calendar (the forecast), each with
  * its times. A line marks now.
  *
+ * ‹ day › in the head goes back to earlier days (the date opens a date
+ * picker): the whole day from the history, no forecast. The log card of
+ * the same blind follows (dayShown in the shared part).
+ *
  * History comes from Home Assistant's recorder; the card loads it again
  * when one of the three changes (at most every 20 s) and every 5 minutes.
  */
 
 const VERSION = new URL(import.meta.url).search;
-const { escape, findBlind, formatTime, startOfDay, targetColour, texts } = await import(
+const {
+  DAY_NAV_STYLE,
+  dayNav,
+  dayShown,
+  escape,
+  findBlind,
+  formatTime,
+  handleDayNav,
+  nextDay,
+  onDayChange,
+  startOfDay,
+  targetColour,
+  texts,
+} = await import(
   `./shade-control-common.js${VERSION}`
 );
 
@@ -42,7 +59,8 @@ function periods(list, from, to) {
 
 const STYLE = `
   ha-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-  h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+  .head { margin: -6px 0 0 -8px; }
+${DAY_NAV_STYLE}
   .lane { display: flex; align-items: center; gap: 12px; }
   .label { width: 84px; flex: none; font-size: 13px; color: var(--secondary-text-color); }
   .bar { flex: 1 1 0; height: 26px; position: relative; border-radius: 6px; overflow: hidden;
@@ -82,14 +100,18 @@ class ShadeControlTimelineCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._blind === undefined && !this._finding) this._find();
-    // Load again when one of the three changes
+    // Load again when one of the three changes (today only)
     const watched = this._entities().map((e) => hass.states[e]);
-    if (this._watched && watched.some((s, i) => s !== this._watched[i])) this._load();
+    const today = this._data?.today !== false;
+    if (today && this._watched && watched.some((s, i) => s !== this._watched[i])) this._load();
     this._watched = watched;
   }
 
   connectedCallback() {
     this._timer = setInterval(() => this._load(true), REFRESH);
+    this._offDay = onDayChange((key) => {
+      if (key === this._config?.blind) this._load(true);
+    });
     // The time labels depend on the width
     this._resize = new ResizeObserver(() => {
       const width = this.clientWidth;
@@ -104,6 +126,7 @@ class ShadeControlTimelineCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     this._resize?.disconnect();
+    this._offDay?.();
   }
 
   getCardSize() {
@@ -127,7 +150,7 @@ class ShadeControlTimelineCard extends HTMLElement {
     return b ? [b.target, b.sun, b.clearSky].filter(Boolean) : [];
   }
 
-  /** The history and the calendar of today, then render. */
+  /** The history and the calendar of the day shown, then render. */
   async _load(force = false) {
     if (!this._hass || !this._blind) {
       this._render();
@@ -138,14 +161,16 @@ class ShadeControlTimelineCard extends HTMLElement {
     this._loaded = now;
     const hass = this._hass;
     const b = this._blind;
-    const day = startOfDay(hass);
-    const end = new Date(day.getTime() + 24 * 3600 * 1000);
+    const dayMs = dayShown(hass, this._config.blind);
+    const today = dayMs === startOfDay(hass).getTime();
+    const day = new Date(dayMs);
+    const end = new Date(nextDay(hass, dayMs));
     try {
       const [history, events] = await Promise.all([
         hass.callWS({
           type: "history/history_during_period",
           start_time: day.toISOString(),
-          end_time: new Date(now).toISOString(),
+          end_time: new Date(today ? now : end.getTime()).toISOString(),
           entity_ids: this._entities(),
           minimal_response: true,
           no_attributes: true,
@@ -160,17 +185,20 @@ class ShadeControlTimelineCard extends HTMLElement {
               .catch(() => [])
           : Promise.resolve([]),
       ]);
-      this._data = { day: day.getTime(), now, history, events };
+      this._data = { day: dayMs, end: end.getTime(), today, now, history, events };
     } catch (err) {
       console.error(`${CARD}: loading the history failed`, err);
-      this._data = { day: day.getTime(), now, history: {}, events: [] };
+      this._data = { day: dayMs, end: end.getTime(), today, now, history: {}, events: [] };
     }
     this._render();
   }
 
   _render() {
     if (!this._config || !this._hass) return;
-    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      handleDayNav(this.shadowRoot, () => this._hass, () => this._config.blind);
+    }
     const t = texts(this._hass);
     let body = "";
     if (this._blind === null || (this._blind && !this._blind.target)) {
@@ -184,11 +212,11 @@ class ShadeControlTimelineCard extends HTMLElement {
   _body(t) {
     const hass = this._hass;
     const b = this._blind;
-    const { day, now, history, events } = this._data;
+    const { day, end, today, now, history, events } = this._data;
     const first = Math.max(0, Math.min(23, Number(this._config.start ?? 0)));
     const last = Math.max(first + 1, Math.min(24, Number(this._config.end ?? 24)));
     const from = day + first * 3600000;
-    const to = day + last * 3600000;
+    const to = last === 24 ? end : day + last * 3600000;
     const span = to - from;
     const pos = (ms) => ((Math.min(Math.max(ms, from), to) - from) / span) * 100;
     const seg = (start, end, colour, text, forecast = false) => {
@@ -249,13 +277,13 @@ class ShadeControlTimelineCard extends HTMLElement {
     for (let h = first; h <= last; h += step) {
       ticks.push(`<span style="left: ${((h - first) / (last - first)) * 100}%">${escape(formatTime(hass, new Date(day + h * 3600000)))}</span>`);
     }
-    return `<h3>${escape(t.card.today)}</h3>
+    return `<div class="head">${dayNav(hass, t, day)}</div>
       ${lanes
         .map(([label, segs]) => `<div class="lane"><span class="label">${escape(label)}</span>
           <div class="bar">${segs}${nowLine}</div></div>`)
         .join("")}
       <div class="ticks">${ticks.join("")}</div>
-      ${b.clearSkyCalendar ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
+      ${today && b.clearSkyCalendar ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
   }
 }
 

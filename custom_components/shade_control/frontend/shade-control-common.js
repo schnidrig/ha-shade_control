@@ -140,6 +140,10 @@ export const TEXT = {
       noInputs: "The rules look at no entities.",
       sensorsPickerName: "Shade Control sensors",
       sensorsPickerDescription: "The sensors behind the shading and hot seasons and wind and rain protection, with the thresholds.",
+      yesterdayTitle: "Yesterday",
+      previousDay: "Previous day",
+      nextDay: "Next day",
+      pickDay: "Pick a day",
       logPickerName: "Shade Control log",
       logPickerDescription:
         "What happened to one blind: target changes with their row and reason, commands sent, hand moves, mode changes and moves. A click opens the entity.",
@@ -153,6 +157,7 @@ export const TEXT = {
         mode: (mode) => `Mode: ${mode}`,
         cover: (state, awning) => `${awning ? "Awning" : "Blind"}: ${state}`,
         empty: (hours) => `Nothing in the last ${hours} hours.`,
+        emptyDay: "Nothing on this day.",
         yesterday: "yesterday",
       },
       timelinePickerName: "Shade Control timeline",
@@ -374,6 +379,10 @@ export const TEXT = {
       noInputs: "Die Regeln schauen auf keine Entitäten.",
       sensorsPickerName: "Shade Control Sensoren",
       sensorsPickerDescription: "Die Sensoren hinter Beschattungs- und Hitzesaison, Wind- und Regenschutz, mit den Schwellen.",
+      yesterdayTitle: "Gestern",
+      previousDay: "Vorheriger Tag",
+      nextDay: "Nächster Tag",
+      pickDay: "Tag wählen",
       logPickerName: "Shade Control Protokoll",
       logPickerDescription:
         "Was mit einem Store geschah: Zieländerungen mit Zeile und Grund, gesendete Befehle, Handbewegungen, Moduswechsel und Bewegungen. Ein Klick öffnet die Entität.",
@@ -387,6 +396,7 @@ export const TEXT = {
         mode: (mode) => `Modus: ${mode}`,
         cover: (state, awning) => `${awning ? "Markise" : "Store"}: ${state}`,
         empty: (hours) => `Nichts in den letzten ${hours} Stunden.`,
+        emptyDay: "Nichts an diesem Tag.",
         yesterday: "gestern",
       },
       timelinePickerName: "Shade Control Tagesverlauf",
@@ -992,5 +1002,111 @@ export function onEnter(root, handler) {
       ev.preventDefault();
       handler(ev);
     }
+  });
+}
+
+// The day the timeline and log cards of a blind show (key: the blind's
+// cover), as its midnight in ms; none: today. Shared, so both switch
+// together; it lasts until the page is loaded again.
+const shownDays = new Map();
+const dayChanges = new EventTarget();
+
+/** The midnight of the day shown for key (today's if none or not past). */
+export function dayShown(hass, key) {
+  const today = startOfDay(hass).getTime();
+  const day = shownDays.get(key);
+  return day != null && day < today ? day : today;
+}
+
+/** Show this day (midnight in ms; null: today) in the cards of key. */
+export function showDay(key, day) {
+  if (day == null) shownDays.delete(key);
+  else shownDays.set(key, day);
+  dayChanges.dispatchEvent(new CustomEvent("day", { detail: key }));
+}
+
+/** handler(key) whenever the day of a key changes; returns the unsubscribe. */
+export function onDayChange(handler) {
+  const listener = (ev) => handler(ev.detail);
+  dayChanges.addEventListener("day", listener);
+  return () => dayChanges.removeEventListener("day", listener);
+}
+
+/** The midnight after the day of midnight day (23 to 25 hours later). */
+export function nextDay(hass, day) {
+  return startOfDay(hass, new Date(day + 36 * 3600 * 1000)).getTime();
+}
+
+/** The midnight before the day of midnight day. */
+export function previousDay(hass, day) {
+  return startOfDay(hass, new Date(day - 12 * 3600 * 1000)).getTime();
+}
+
+/** Today, Yesterday, else the weekday and date. */
+export function dayLabel(hass, t, day) {
+  const today = startOfDay(hass).getTime();
+  if (day === today) return t.card.today;
+  if (day === previousDay(hass, today)) return t.card.yesterdayTitle;
+  return new Intl.DateTimeFormat(hass.locale?.language || hass.language || "en", {
+    weekday: "short",
+    day: "numeric",
+    month: "numeric",
+    timeZone: timeZone(hass),
+  }).format(new Date(day + 12 * 3600 * 1000));
+}
+
+export const DAY_NAV_STYLE = `
+  .days { display: flex; align-items: center; gap: 2px; }
+  .days button { display: flex; align-items: center; justify-content: center; min-width: 32px;
+    height: 32px; padding: 0 6px; border: none; border-radius: 8px; background: none;
+    color: var(--primary-text-color); font: inherit; cursor: pointer; }
+  .days button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+  .days button:disabled { opacity: 0.3; cursor: default; }
+  .days button.day { font-size: 16px; font-weight: 600; padding: 0 8px; }
+  .days ha-icon { --mdc-icon-size: 20px; }
+  .days input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+`;
+
+/** ‹ day › (the day opens a date picker); handle with handleDayNav. */
+export function dayNav(hass, t, day) {
+  const today = startOfDay(hass).getTime();
+  return `<div class="days">
+    <button data-day="previous" aria-label="${escape(t.card.previousDay)}" title="${escape(t.card.previousDay)}">
+      <ha-icon icon="mdi:chevron-left"></ha-icon></button>
+    <button class="day" data-day="pick" title="${escape(t.card.pickDay)}">${escape(dayLabel(hass, t, day))}</button>
+    <input type="date" data-day-input value="${dayOf(hass, new Date(day + 12 * 3600 * 1000))}"
+      max="${dayOf(hass, new Date())}" tabindex="-1" aria-hidden="true">
+    <button data-day="next" aria-label="${escape(t.card.nextDay)}" title="${escape(t.card.nextDay)}"
+      ${day >= today ? "disabled" : ""}><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+  </div>`;
+}
+
+/** Clicks and the date picker of dayNav, in root (a shadow root): once. */
+export function handleDayNav(root, getHass, key) {
+  root.addEventListener("click", (ev) => {
+    const action = ev.target.closest?.("[data-day]")?.dataset.day;
+    if (!action) return;
+    const hass = getHass();
+    const day = dayShown(hass, key());
+    const today = startOfDay(hass).getTime();
+    if (action === "previous") showDay(key(), previousDay(hass, day));
+    else if (action === "next") {
+      const next = nextDay(hass, day);
+      showDay(key(), next >= today ? null : next);
+    } else if (action === "pick") {
+      const input = root.querySelector("[data-day-input]");
+      try {
+        input.showPicker();
+      } catch {
+        input.focus();
+      }
+    }
+  });
+  root.addEventListener("change", (ev) => {
+    if (!ev.target.matches?.("[data-day-input]") || !ev.target.value) return;
+    const hass = getHass();
+    // Noon UTC is on that date in nearly every time zone
+    const day = startOfDay(hass, new Date(`${ev.target.value}T12:00:00Z`)).getTime();
+    showDay(key(), day >= startOfDay(hass).getTime() ? null : day);
   });
 }

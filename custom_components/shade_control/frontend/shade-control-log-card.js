@@ -3,17 +3,36 @@
  *
  *   type: custom:shade-control-log-card
  *   blind: cover.living_room   # the blind's paced cover
- *   hours: 24                  # optional, how far back
+ *   hours: 24                  # optional, how far back today
  *
  * From the history of the target sensor (target changes with their row
  * and reason, commands sent), the override (hand moves and their end),
  * the mode and the cover. Newest first, about 10 lines high, then it
  * scrolls; a click on a line opens Home Assistant's dialog of its entity.
+ *
+ * ‹ day › in the head shows an earlier day instead (the whole day); the
+ * timeline card of the same blind follows (dayShown in the shared part).
  */
 
 const VERSION = new URL(import.meta.url).search;
-const { dayOf, escape, findBlind, fire, formatTime, texts, translate, translateCommand, translateReason } =
-  await import(`./shade-control-common.js${VERSION}`);
+const {
+  DAY_NAV_STYLE,
+  dayNav,
+  dayOf,
+  dayShown,
+  escape,
+  findBlind,
+  fire,
+  formatTime,
+  handleDayNav,
+  nextDay,
+  onDayChange,
+  startOfDay,
+  texts,
+  translate,
+  translateCommand,
+  translateReason,
+} = await import(`./shade-control-common.js${VERSION}`);
 
 const CARD = "shade-control-log-card";
 // Reload at most this often while the blind's entities change
@@ -26,7 +45,11 @@ const MOVING = new Set(["opening", "closing"]);
 
 const STYLE = `
   ha-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
-  h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 4px 12px; margin: -4px -8px 2px 0; }
+  h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+  .days button.day { font-size: 14px; font-weight: 500; }
+${DAY_NAV_STYLE}
   .line { display: flex; gap: 12px; align-items: flex-start; padding: 6px 8px; margin: 0 -8px;
     border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--primary-text-color); }
   .line:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
@@ -83,11 +106,15 @@ class ShadeControlLogCard extends HTMLElement {
 
   connectedCallback() {
     if (this._blind && this._hass) this._load();
+    this._offDay = onDayChange((key) => {
+      if (key === this._config?.blind) this._load();
+    });
   }
 
   disconnectedCallback() {
     clearTimeout(this._timer);
     this._timer = null;
+    this._offDay?.();
   }
 
   async _find() {
@@ -123,6 +150,8 @@ class ShadeControlLogCard extends HTMLElement {
       this._render();
       return;
     }
+    // An earlier day doesn't change
+    if (this._data?.today === false) return;
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this._load(), DEBOUNCE);
   }
@@ -138,21 +167,25 @@ class ShadeControlLogCard extends HTMLElement {
     const hass = this._hass;
     if (!hass || !this._blind) return;
     const now = Date.now();
-    const start = now - this._hours() * 3600 * 1000;
+    // Today: the last hours; an earlier day: all of it
+    const day = dayShown(hass, this._config.blind);
+    const today = day === startOfDay(hass).getTime();
+    const start = today ? now - this._hours() * 3600 * 1000 : day;
+    const end = today ? now : nextDay(hass, day);
     try {
       const history = await hass.callWS({
         type: "history/history_during_period",
         start_time: new Date(start).toISOString(),
-        end_time: new Date(now).toISOString(),
+        end_time: new Date(end).toISOString(),
         entity_ids: this._entities(),
         minimal_response: false,
         no_attributes: false,
         significant_changes_only: false,
       });
-      this._data = { start, history };
+      this._data = { day, today, start, end, history };
     } catch (err) {
       console.error(`${CARD}: loading the history failed`, err);
-      this._data = { start, history: {} };
+      this._data = { day, today, start, end, history: {} };
     }
     this._seen = { language: hass.language, states: this._entities().map((e) => hass.states[e]) };
     this._render();
@@ -162,10 +195,10 @@ class ShadeControlLogCard extends HTMLElement {
   _events(t) {
     const hass = this._hass;
     const b = this._blind;
-    const { start, history } = this._data;
+    const { start, end, history } = this._data;
     const events = [];
     const add = (at, entity, icon, text, more = "") => {
-      if (at >= start) events.push({ at, entity, icon, text, more });
+      if (at >= start && at < end) events.push({ at, entity, icon, text, more });
     };
     const format = (entity, state) => {
       const stateObj = hass.states[entity];
@@ -256,8 +289,9 @@ class ShadeControlLogCard extends HTMLElement {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+      handleDayNav(this.shadowRoot, () => this._hass, () => this._config.blind);
       this.shadowRoot.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest?.(".line")) {
           ev.preventDefault();
           this._click(ev);
         }
@@ -266,16 +300,19 @@ class ShadeControlLogCard extends HTMLElement {
     const hass = this._hass;
     const t = texts(hass);
     const parts = [];
-    if (this._config.title !== false) parts.push(`<h2>${escape(this._config.title || t.logbook)}</h2>`);
+    const title = this._config.title === false ? "" : `<h2>${escape(this._config.title || t.logbook)}</h2>`;
+    const day = this._data?.day ?? startOfDay(hass).getTime();
+    parts.push(`<div class="head">${title}${dayNav(hass, t, day)}</div>`);
     if (this._blind === null || (this._blind && !this._blind.target)) {
       parts.push(`<div class="empty">${escape(t.card.notABlind)}</div>`);
     } else if (this._data) {
       const events = this._events(t);
       const today = dayOf(hass, new Date());
       const yesterday = dayOf(hass, new Date(Date.now() - 24 * 3600 * 1000));
-      const day = (date) => {
+      // The day only for lines before today in today's view
+      const prefix = (date) => {
         const key = dayOf(hass, date);
-        if (key === today) return "";
+        if (key === today || !this._data.today) return "";
         if (key === yesterday) return `${t.card.log.yesterday} `;
         return `${new Intl.DateTimeFormat(hass.locale?.language || "en", { day: "numeric", month: "numeric" }).format(date)} `;
       };
@@ -283,15 +320,21 @@ class ShadeControlLogCard extends HTMLElement {
       for (const e of events) {
         const date = new Date(e.at);
         lines.push(`<div class="line" data-entity="${escape(e.entity)}" role="button" tabindex="0">
-          <span class="time">${escape(day(date) + formatTime(hass, date))}</span>
+          <span class="time">${escape(prefix(date) + formatTime(hass, date))}</span>
           <ha-icon icon="${e.icon}"></ha-icon>
           <span class="text">${escape(e.text)}${e.more ? `<span class="more">${escape(e.more)}</span>` : ""}</span>
         </div>`);
       }
       if (lines.length) parts.push(`<div class="lines">${lines.join("")}</div>`);
-      if (!events.length) parts.push(`<div class="empty">${escape(t.card.log.empty(this._hours()))}</div>`);
+      if (!events.length) {
+        const empty = this._data.today ? t.card.log.empty(this._hours()) : t.card.log.emptyDay;
+        parts.push(`<div class="empty">${escape(empty)}</div>`);
+      }
     }
-    const scrolled = this.shadowRoot.querySelector(".lines")?.scrollTop ?? 0;
+    // Keep the scroll position, unless another day is shown
+    const sameDay = this._shownDay === this._data?.day;
+    this._shownDay = this._data?.day;
+    const scrolled = sameDay ? (this.shadowRoot.querySelector(".lines")?.scrollTop ?? 0) : 0;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${parts.join("")}</ha-card>`;
     const box = this.shadowRoot.querySelector(".lines");
     if (box) box.scrollTop = scrolled;

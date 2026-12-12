@@ -160,10 +160,11 @@ rule row and its state (the winning row marked), what is pending, the
 last command, the entities it looks at, a button to send the target
 again and, for admins, buttons to edit the controller's or the blind's
 rules (they open the rule list in the integration's settings dialog;
-closing it comes back); today as lanes (target, sunshine, clear-sky sun with the rest of
+closing it comes back); a day as lanes (target, sunshine, clear-sky sun with the rest of
 the day as forecast) and its log: what changed, with the row and reason,
 the commands sent, hand moves, mode changes and moves (tap a line for
-the entity's own dialog). At the top: the sensors behind the
+the entity's own dialog); ‹ and › go back to earlier days (tap the
+date to pick one), both together. At the top: the sensors behind the
 seasons and protection, and the entities your rules look at with the rows
 using them. Tap a blind's name on the other pages to see only that blind.
 
