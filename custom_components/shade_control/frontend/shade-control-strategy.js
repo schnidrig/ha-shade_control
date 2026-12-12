@@ -34,10 +34,12 @@
  *
  * Page "Decisions", for whoever looks after the rules: the house, the
  * sensors behind the seasons and protection, the rule inputs with
- * the rows using them (bold while in use), then per blind and awning why it has its target
- * (every row's state, the winning one marked), the reason, what's pending,
- * the last command, the inputs and any errors; the last 24 hours of
- * target, sun sensor and clear-sky sun; the logbook; Re-send. Each blind
+ * the rows using them (bold while in use), then per blind and awning the
+ * why card (every row's state, the winning one marked, the reason, what's
+ * pending, the last command, the inputs, any errors, Re-send), the
+ * timeline card (today's target, sunshine and clear-sky sun) and the
+ * log card (target changes with row and reason, commands, hand moves,
+ * mode changes, moves; a click opens the entity). Each blind
  * also has a subview with only its part, where its name on the Blinds and
  * Awnings pages leads.
  *
@@ -73,10 +75,12 @@ const {
   texts,
 } = await import(`./shade-control-common.js${VERSION}`);
 await Promise.all(
-  ["blind", "groups", "status"].map((card) => import(`./shade-control-${card}-card.js${VERSION}`))
+  ["blind", "groups", "status", "why", "timeline", "log"].map((card) => import(`./shade-control-${card}-card.js${VERSION}`))
 );
 
 const DEFAULT_COLUMNS = 3;
+/** A card across its whole section. */
+const FULL = { columns: "full" };
 const GROUP_BY = ["floor", "area", "none"];
 
 /**
@@ -172,8 +176,6 @@ function groupCover(found, key, blinds, hass) {
     members.length === covers.length && [...members].sort().every((c, i) => c === covers[i]);
   return same ? entity : null;
 }
-
-const tile = (entity, extra = {}) => ({ type: "tile", entity, ...extra });
 
 /**
  * The house in one card (shade-control-status-card.js): the master switch,
@@ -391,56 +393,6 @@ function macros(t) {
 }
 
 /**
- * Why a blind has its target, as a markdown template on its target sensor:
- * every row's state in a table (a list would make the rows' numbers an
- * ordered list; the winning row bold, the rows below it grey, a
- * simulation marked), then the reason, what's pending, the last command,
- * the slats, the inputs with their states and any errors.
- */
-function whyMarkdown(blind, t) {
-  const names = JSON.stringify(t.inputNames);
-  return `${macros(t)}{%- set t = '${blind.target}' -%}
-{%- set rule = state_attr(t, 'rule') -%}
-{%- set sim = state_attr(t, 'simulation') -%}
-{%- set ns = namespace(after=false) %}
-| # | ${t.row} |
-|---|---|
-{%- for line in state_attr(t, 'trace') or [] %}
-{%- set n, text = line.split('. ', 1) if '. ' in line else ['', line] %}
-{%- if rule and line.startswith(rule ~ ': ') %}
-| **{{ n }}** | **➜ {{ tr(text) }}**{{ ' (${t.simulated})' if sim else '' }} |
-{%- set ns.after = true %}
-{%- elif ns.after %}
-| <font color="#8a8a8a">{{ n }}</font> | <font color="#8a8a8a">{{ tr(text) }}</font> |
-{%- else %}
-| {{ n }} | {{ tr(text) }} |
-{%- endif %}
-{%- endfor %}
-
-| | |
-|---|---|
-| ${t.reason} | {{ why(state_attr(t, 'reason')) if state_attr(t, 'reason') else '–' }} |
-{%- set p = state_attr(t, 'pending_until') %}
-| ${t.pending} | {{ as_timestamp(p) | timestamp_custom('%H:%M') if p else '–' }} |
-{%- set c = state_attr(t, 'last_command') %}
-{%- set at = state_attr(t, 'last_command_at') %}
-| ${t.lastCommand} | {{ command(c) if c else '–' }}{{ ' · ' ~ (as_timestamp(at) | timestamp_custom('%d.%m. %H:%M')) if at else '' }} |
-{%- if state_attr(t, 'tilt_target') is not none %}
-| ${t.tilt} | {{ state_attr(t, 'profile_angle') }}° → {{ state_attr(t, 'tilt_target') }} % |
-{%- endif %}
-{%- set names = ${names} %}
-{%- for key, value in (state_attr(t, 'inputs') or {}).items() %}
-{%- for e in ([value] if value is string else value) %}
-| {{ names.get(key, key) if loop.first else '' }} | {{ state_attr(e, 'friendly_name') or e }}: **{{ state(e) }}** |
-{%- endfor %}
-{%- endfor %}
-{%- for error in state_attr(t, 'errors') or [] %}
-
-<ha-alert alert-type="error">{{ error }}</ha-alert>
-{%- endfor %}`;
-}
-
-/**
  * The sensors behind the seasons and protection (from their attributes):
  * each with its state, and a season's threshold and hysteresis.
  */
@@ -502,37 +454,23 @@ function ruleInputsMarkdown(controller, blinds, t) {
 <font color="#8a8a8a">${t.inUse}</font>`;
 }
 
-/** One blind or awning: why, the last 24 hours, the logbook, Re-send. */
-function decisionsSection(blind, hass, t) {
-  // Named by what they are: their own names all start with the window's.
-  const history = [
-    { entity: blind.target, name: t.target },
-    { entity: blind.sun, name: t.sunshine },
-    { entity: blind.clearSky, name: t.clearSky },
-  ].filter(({ entity }) => entity && hass.states?.[entity]);
+/**
+ * One blind or awning: why it has its target (with Re-send), today as
+ * lanes, its log (HA's logbook for one without a target sensor); across all columns (the table needs the room).
+ */
+function decisionsSection(blind, t, columns) {
   const logbook = [blind.cover, blind.override, blind.mode].filter(Boolean);
   return {
     type: "grid",
+    column_span: columns,
     cards: [
-      {
-        type: "heading",
-        heading: blind.name,
-        heading_style: "title",
-        icon: blind.awning ? "mdi:awning-outline" : "mdi:window-shutter",
-        badges: blind.target
-          ? [{ type: "entity", entity: blind.target, show_state: true }]
-          : [],
-      },
       ...(blind.target
-        ? [{ type: "markdown", title: t.why, content: whyMarkdown(blind, t) }]
-        : []),
-      ...(history.length
-        ? [{ type: "history-graph", title: t.history, hours_to_show: 24, entities: history }]
-        : []),
-      { type: "logbook", title: t.logbook, hours_to_show: 24, entities: logbook },
-      ...(blind.resend
-        ? [tile(blind.resend, { name: t.resend, hide_state: true })]
-        : []),
+        ? [
+            { type: "custom:shade-control-why-card", blind: blind.cover, grid_options: FULL },
+            { type: "custom:shade-control-timeline-card", blind: blind.cover, grid_options: FULL },
+            { type: "custom:shade-control-log-card", blind: blind.cover, grid_options: FULL },
+          ]
+        : [{ type: "logbook", title: t.logbook, hours_to_show: 24, entities: logbook, grid_options: FULL }]),
     ],
   };
 }
@@ -563,7 +501,7 @@ function decisionsViews(found, hass, t, config) {
         house,
         ...markdown(t.behind, behind),
         ...markdown(t.inputs, inputs),
-        ...blinds.map((blind) => decisionsSection(blind, hass, t)),
+        ...blinds.map((blind) => decisionsSection(blind, t, columns)),
       ],
     },
     ...blinds.map((blind) => ({
@@ -571,8 +509,8 @@ function decisionsViews(found, hass, t, config) {
       path: `decisions-${blindSlug(blind)}`,
       subview: true,
       type: "sections",
-      max_columns: 1,
-      sections: [decisionsSection(blind, hass, t)],
+      max_columns: columns,
+      sections: [decisionsSection(blind, t, columns)],
     })),
   ];
 }

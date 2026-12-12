@@ -30,20 +30,12 @@ const {
   findBlind,
   fire,
   formatTime,
+  targetColour,
   texts,
   translate,
 } = await import(`./shade-control-common.js${VERSION}`);
 
 const CARD = "shade-control-blind-card";
-
-// Colours of the target chip, by target (an awning's open is in, as closed)
-const COLOURS = {
-  open: "#2563eb",
-  closed: "#6b7280",
-  shade: "#d97706",
-  protected: "#7c3aed",
-  hold: "#64748b",
-};
 
 function navigate(path) {
   history.pushState(null, "", path);
@@ -255,9 +247,7 @@ class ShadeControlBlindCard extends HTMLElement {
     let chip = "";
     if (target) {
       const simulated = target.state.endsWith("_simulation");
-      let key = target.state.replace(/_simulation$/, "");
-      if (b.awning && key === "open") key = "closed";
-      const colour = COLOURS[key] || COLOURS.hold;
+      const colour = targetColour(target.state, b.awning);
       chip = `<span class="chip ${simulated ? "simulated" : ""}" style="background:
         color-mix(in srgb, ${colour} 16%, transparent); color: color-mix(in srgb, ${colour}
         75%, var(--primary-text-color)); border-color: ${simulated ? colour : "transparent"}">

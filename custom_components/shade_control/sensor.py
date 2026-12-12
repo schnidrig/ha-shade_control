@@ -36,6 +36,8 @@ class TargetSensor(BlindEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = TARGET_STATES
+    # The rule list changes rarely: not stored with every change of the target
+    _unrecorded_attributes = frozenset({"rows"})
 
     def __init__(self, blind) -> None:
         """The blind's target; an awning's says in and out."""
@@ -53,8 +55,8 @@ class TargetSensor(BlindEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Why: the winning rule, every rule's state, the inputs, the last
-        command."""
+        """Why: the winning rule, every rule's state and the rows, the
+        inputs, the last command."""
         blind = self.blind
         decision = blind.decision
         rule = decision.rule
@@ -65,6 +67,11 @@ class TargetSensor(BlindEntity, SensorEntity):
                 else None
             ),
             "trace": blind.trace(),
+            # The blind's rows as stored, in the trace's order (for the
+            # dashboard's why card: when each applies and its target)
+            "rows": [
+                {k: v for k, v in rule.items() if k != RULE_ID} for rule in blind.rules
+            ],
             **(
                 {"simulation": _row_name(*decision.simulation)}
                 if decision.simulation is not None

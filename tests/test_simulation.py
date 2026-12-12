@@ -79,6 +79,12 @@ async def test_master_off_simulates(hass: HomeAssistant, covers, setup) -> None:
     assert state.attributes["simulation"] == "3. Master switch off"
     assert state.attributes["rule"] == "9. Otherwise open"
     assert "3. Master switch off: active (simulation)" in state.attributes["trace"]
+    # The rows behind the trace, in its order (without their ids)
+    rows = state.attributes["rows"]
+    assert len(rows) == len(state.attributes["trace"])
+    assert rows[2]["target"] == "simulation"
+    assert rows[2]["blind_conditions"] == ["master_off"]
+    assert "id" not in rows[2]
     # The sun comes: shade would be sent, once
     hass.states.async_set(SUN, "on")
     await wait_idle(hass, entry)

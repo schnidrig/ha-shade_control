@@ -156,9 +156,14 @@ banner says when wind or rain protection keeps them in), retract, stop
 and extend for all awnings, and a card per awning.
 
 The **Decisions** page shows, per blind, why it has its target: every
-rule row and its state (the winning row in bold), what is pending, the
-last command, the entities it looks at, its last 24 hours and logbook,
-and a button to send the target again. At the top: the sensors behind the
+rule row and its state (the winning row marked), what is pending, the
+last command, the entities it looks at, a button to send the target
+again and, for admins, buttons to edit the controller's or the blind's
+rules (they open the rule list in the integration's settings dialog;
+closing it comes back); today as lanes (target, sunshine, clear-sky sun with the rest of
+the day as forecast) and its log: what changed, with the row and reason,
+the commands sent, hand moves, mode changes and moves (tap a line for
+the entity's own dialog). At the top: the sensors behind the
 seasons and protection, and the entities your rules look at with the rows
 using them. Tap a blind's name on the other pages to see only that blind.
 
@@ -168,8 +173,8 @@ detectors. The dashboard follows blinds and awnings being added, renamed
 or moved.
 
 The cards also work on your own dashboards: *Add card*, then *Shade
-Control blind* (pick the blind: its paced cover), *Shade Control groups*
-or *Shade Control house*. Nothing to install.
+Control blind*, *why*, *timeline* or *log* (pick the blind: its paced cover),
+*Shade Control groups* or *Shade Control house*. Nothing to install.
 
 ```yaml
 type: custom:shade-control-blind-card
@@ -188,6 +193,19 @@ groups:                                 # optional: all groups by default
 
 ```yaml
 type: custom:shade-control-status-card
+```
+
+```yaml
+type: custom:shade-control-timeline-card   # or shade-control-why-card
+blind: cover.living_room
+start: 5    # optional: the hours shown, default 0 to 24
+end: 22
+```
+
+```yaml
+type: custom:shade-control-log-card
+blind: cover.living_room
+hours: 24   # optional: how far back
 ```
 
 Options of the dashboard (edit it, then the raw configuration):

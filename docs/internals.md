@@ -462,6 +462,10 @@ suggested by device class (`window`, `door`, `opening`; `occupancy`,
 - `pending_until`, `last_command`, `last_command_at`.
 - `errors`: conditions that aren't valid (such rows never match) and
   unknown blind conditions.
+- `rows`: the blind's rule rows as stored (without `id`), in the order of
+  `trace`: blind conditions, modes, conditions, target, timing and shade
+  action. Not recorded (`_unrecorded_attributes`): it only changes with
+  the configuration. For the why card.
 
 ## Dashboard (`dashboard.py`, `frontend/`)
 
@@ -474,6 +478,31 @@ on any dashboard without a resource. Its `?v=` is a hash of the folder's
 a commit); the strategy loads the other files with the same `?v=`
 (`import()` of `import.meta.url`'s query), so a browser never mixes old
 and new files.
+
+*Edit rules* (the why card's *Controller rules* and *Blind's rules*,
+admins only; `openRules` in the shared part): a card can't open Home
+Assistant's flow dialogs (they load only on its settings pages, and no URL
+starts an options or reconfigure flow). So the card calls the websocket
+command `shade_control/edit_rules` (admin; `entity_id`: one of the
+blind's entities, `controller`: true for the controller's rules), which
+marks the config entry (or the blind's subentry) for `EDIT_RULES_TIME` (2
+minutes) and returns `entry_id` and `subentry_id`. The card then goes to
+`/config/integrations/integration/shade_control?config_entry=<entry_id>`,
+waits (up to 8 s) for the button there and presses it: the controller's
+⚙ (`ha-config-entry-row[data-entry-id]`, its `ha-row-item`'s
+`ha-icon-button[slot=end]`) or the blind's (the
+`ha-config-sub-entry-row` whose `data.subEntry.subentry_id` is the
+blind's, its `ha-icon-button[slot=end]`). On `dialog-closed` of
+`dialog-data-entry-flow` it waits for the dialog's own step back in the
+history, steps back once more (to the page with the button) and, if
+that didn't leave the integration's page, goes there; not if the user
+went elsewhere meanwhile. These are Home Assistant's internals: if the
+button isn't found, a hint says which ⚙ to press (the mark still holds).
+The next options flow (`init`) or reconfigure flow of that blind takes
+the mark (`take_edit_rules`, once) and starts at `rules`; the blind's
+flow takes the stored values as the first three steps would unchanged
+(`_take_basics`), so *Save* there stores the blind as it was (plus
+`ignore_season: false`, as any save).
 
 - `shade-control-common.js`: texts (English, German), the entity roles,
   finding the blinds, the controller and the group covers (`collect`),
@@ -523,7 +552,57 @@ and new files.
   tap: their dialog), *Re-send all*; while the master switch is off, the
   simulation banner with a button (`switch.turn_on`); while wind or rain
   protection is on, a banner with its `until`.
-- `escape`, `fire` and the texts are in the shared part.
+- `shade-control-why-card.js`: the why card
+  (`custom:shade-control-why-card`; `blind`, `name`; the blind card's
+  editor). "Name: why <target>?" (the target as a chip) with *Re-send*
+  and, for admins, *Controller rules* and *Blind's rules* (see *Edit
+  rules* above);
+  the `trace` as a table: each row's number, name (translated) and
+  state (active green, inactive grey), and from `rows` its *When* (blind
+  conditions, modes and HA conditions in words, `and`/`or`/`not`
+  nested; "always" for none) with the timing below it (wait, keep,
+  "only while", keep until raised, the blind's delays) and its *Target*
+  (with the shade action: lift, tilt, open limit, block the sun, the
+  awnings'). The words come from the integration's selector
+  translations (`loadBackendTranslation`). Below 440 px card width
+  (container query) *When* and *Target* move under the name. The row named by `rule` bold with
+  "➜" and "(simulated)" while `simulation` is set, the rows below it
+  grey, "not checked". Then `reason` (translated), `pending_until`,
+  `last_command` (first word translated) with `last_command_at`, the
+  slats (`profile_angle` → `tilt_target`), each of `inputs` with its
+  name and state, `errors` as alerts. Renders again when the target or
+  an input changes.
+- `shade-control-timeline-card.js`: the timeline card
+  (`custom:shade-control-timeline-card`; `blind`, `start` and `end`: the
+  hours shown, default 0 and 24). Today (midnight in the time zone of
+  the user's profile) as lanes: Target (`history/history_during_period`
+  of the target sensor, coloured as the blind card's chip, labelled with
+  the translated state), Sunshine (the sun sensor on), Clear-sky sun
+  (the window's clear-sky sensor on, then ahead of now the events of the
+  window's clear-sky calendar, lighter and striped: the forecast; without
+  the sensor the calendar for the whole day); a line at now, the times
+  below (as many as fit). Loads again when one of them changes (at most
+  every 20 s) and every 5 minutes.
+- `shade-control-log-card.js`: the log card
+  (`custom:shade-control-log-card`; `blind`, `hours` (default 24, at
+  most a week), `title` (`false`: none); the blind card's editor). One
+  line per event, newest first, from `history/history_during_period`
+  with attributes of the target sensor, the override, the mode and the
+  cover: a target change ("Target Shade (7. Heat: close fully)", the
+  translated `reason` below; a state without `rule`, as while Home
+  Assistant starts, is left out and a change counts against the last
+  target shown, so a restart leaves no line), a command (a new
+  `last_command_at`; on the line of the last target change up to a
+  minute before it, else a line of its own), a hand move (override on:
+  `cause` and `until`, or "the next target change") and its end, a mode
+  change, the cover where it stopped (not opening or closing, with the
+  position between 0 and 100). A click (or Enter) opens the entity's
+  dialog (`hass-more-info`). Loads again 3 s after one of the entities
+  changed; at most 60 lines, in a box about 10 lines high that scrolls.
+- `escape`, `fire`, the texts, the target colours, the translation of
+  reasons and commands, the trace's lines, times and today's midnight are
+  in the shared part. A blind's window also gives its clear-sky calendar
+  (the sun_exposure calendar entity of the same config entry).
 - `shade-control-strategy.js`: the pages. Options: `columns` (default 3), `group_by`
 (`floor`, `area`, `none`; default floor if any blind's area has one, else
 area if any has one), `sun` (sun_exposure's options for its pages),
@@ -563,20 +642,15 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   sensors behind the seasons and protection (their `sensor`, `threshold`
   and `hysteresis`, or `sensors`), and one of the rule inputs with their
   state and rows, a row bold while it isn't inactive in some blind's
-  `trace`; then per blind (blinds
-  first, then awnings) a heading with the target as a badge, and a
-  markdown card rendered by Home Assistant from the target sensor: the
-  `trace` as a table (a list would turn the row numbers into an ordered
-  list), the row named by `rule` bold with "➜" and "(simulated)" while a
-  `simulation` applies, the rows below it grey; then `reason`,
-  `pending_until`, `last_command`, the slats (`profile_angle` →
-  `tilt_target`), each of `inputs` with its name and state, and `errors`.
-  Below it a 24 h history graph (target, sun sensor, clear sky, named
-  Target, Sunshine, Clear sky instead of their entity names), a 24 h
-  logbook (cover, override, mode) and a tile that presses *Re-send*.
-  Each blind's section also is a subview of its own,
-  `decisions-<paced cover object ID without _wrapper>`, which its heading
-  on the other pages leads to (a dashboard can't scroll to a section).
+  `trace` (markdown cards, rendered by Home Assistant); then per blind
+  (blinds first, then awnings) the why card, the timeline card and the
+  log card (Home Assistant's logbook of cover, override and mode for one
+  without a target sensor), each card across the whole
+  width (the section spans all columns; the why table needs the room).
+  Each blind's section also is a
+  subview of its own, `decisions-<paced cover object ID without
+  _wrapper>`, which its name on the other pages leads to (a dashboard
+  can't scroll to a section).
 - Sun pages: if sun_exposure's strategy is there (the same wait as for
   `windowEntities`), its `generate` with the option `sun` (its `columns`,
   `group_by`, `order`), its pages appended unchanged but without icons,

@@ -1,0 +1,273 @@
+/**
+ * The timeline card: today for one blind or awning, as three lanes.
+ *
+ *   type: custom:shade-control-timeline-card
+ *   blind: cover.living_room   # the blind's paced cover
+ *   start: 5                   # optional: the first hour shown (default 0)
+ *   end: 22                    # optional: the last hour shown (default 24)
+ *
+ * Target: the target sensor's states today (coloured as in the blind
+ * card). Sunshine: while the blind's sun sensor was on. Clear-sky sun:
+ * while its sun_exposure window's clear-sky sun was on, and ahead of now
+ * the periods of the window's clear-sky calendar (the forecast), each with
+ * its times. A line marks now.
+ *
+ * History comes from Home Assistant's recorder; the card loads it again
+ * when one of the three changes (at most every 20 s) and every 5 minutes.
+ */
+
+const VERSION = new URL(import.meta.url).search;
+const { escape, findBlind, formatTime, startOfDay, targetColour, texts } = await import(
+  `./shade-control-common.js${VERSION}`
+);
+
+const CARD = "shade-control-timeline-card";
+const SUN = "#f59e0b";
+const REFRESH = 5 * 60 * 1000;
+const THROTTLE = 20 * 1000;
+
+/** [{ state, from, to }] from a history list (compressed states). */
+function periods(list, from, to) {
+  const out = [];
+  const entries = (list ?? [])
+    .map((e) => ({ state: e.s, at: (e.lu ?? e.lc ?? 0) * 1000 }))
+    .sort((a, b) => a.at - b.at);
+  entries.forEach((e, i) => {
+    const start = Math.max(e.at, from);
+    const end = Math.min(i + 1 < entries.length ? entries[i + 1].at : to, to);
+    if (end > start) out.push({ state: e.state, from: start, to: end });
+  });
+  return out;
+}
+
+const STYLE = `
+  ha-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+  .lane { display: flex; align-items: center; gap: 12px; }
+  .label { width: 84px; flex: none; font-size: 13px; color: var(--secondary-text-color); }
+  .bar { flex: 1 1 0; height: 26px; position: relative; border-radius: 6px; overflow: hidden;
+    background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
+  .seg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; padding: 5px 4px;
+    font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: var(--primary-text-color); }
+  .seg.forecast { opacity: 0.55; background-image: repeating-linear-gradient(135deg,
+    transparent 0 6px, rgba(255, 255, 255, 0.35) 6px 9px); }
+  .now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary-text-color); }
+  .ticks { position: relative; height: 14px; margin-left: 96px; font-size: 11px;
+    color: var(--secondary-text-color); }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+  .ticks span:first-child { transform: none; }
+  .ticks span:last-child { transform: translateX(-100%); }
+  .note { margin: 2px 0 0; font-size: 12px; color: var(--secondary-text-color); }
+  .warning { font-size: 13px; color: var(--secondary-text-color); }
+`;
+
+class ShadeControlTimelineCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("shade-control-blind-card-editor");
+  }
+
+  static getStubConfig(hass) {
+    return customElements.get("shade-control-blind-card").getStubConfig(hass);
+  }
+
+  setConfig(config) {
+    if (!config?.blind) throw new Error("blind: the blind's paced cover is required");
+    this._config = config;
+    this._blind = undefined;
+    this._data = null;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._blind === undefined && !this._finding) this._find();
+    // Load again when one of the three changes
+    const watched = this._entities().map((e) => hass.states[e]);
+    if (this._watched && watched.some((s, i) => s !== this._watched[i])) this._load();
+    this._watched = watched;
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => this._load(true), REFRESH);
+    // The time labels depend on the width
+    this._resize = new ResizeObserver(() => {
+      const width = this.clientWidth;
+      if (Math.abs(width - (this._width ?? 0)) > 40) {
+        this._width = width;
+        this._render();
+      }
+    });
+    this._resize.observe(this);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._timer);
+    this._resize?.disconnect();
+  }
+
+  getCardSize() {
+    return 4;
+  }
+
+  async _find() {
+    this._finding = true;
+    try {
+      this._blind = await findBlind(this._hass, this._config.blind);
+    } catch (err) {
+      console.error(`${CARD}: finding ${this._config.blind} failed`, err);
+      this._blind = null;
+    }
+    this._finding = false;
+    this._load(true);
+  }
+
+  _entities() {
+    const b = this._blind;
+    return b ? [b.target, b.sun, b.clearSky].filter(Boolean) : [];
+  }
+
+  /** The history and the calendar of today, then render. */
+  async _load(force = false) {
+    if (!this._hass || !this._blind) {
+      this._render();
+      return;
+    }
+    const now = Date.now();
+    if (!force && this._loaded && now - this._loaded < THROTTLE) return;
+    this._loaded = now;
+    const hass = this._hass;
+    const b = this._blind;
+    const day = startOfDay(hass);
+    const end = new Date(day.getTime() + 24 * 3600 * 1000);
+    try {
+      const [history, events] = await Promise.all([
+        hass.callWS({
+          type: "history/history_during_period",
+          start_time: day.toISOString(),
+          end_time: new Date(now).toISOString(),
+          entity_ids: this._entities(),
+          minimal_response: true,
+          no_attributes: true,
+          significant_changes_only: false,
+        }),
+        b.clearSkyCalendar
+          ? hass
+              .callApi(
+                "GET",
+                `calendars/${b.clearSkyCalendar}?start=${encodeURIComponent(day.toISOString())}&end=${encodeURIComponent(end.toISOString())}`
+              )
+              .catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      this._data = { day: day.getTime(), now, history, events };
+    } catch (err) {
+      console.error(`${CARD}: loading the history failed`, err);
+      this._data = { day: day.getTime(), now, history: {}, events: [] };
+    }
+    this._render();
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const t = texts(this._hass);
+    let body = "";
+    if (this._blind === null || (this._blind && !this._blind.target)) {
+      body = `<div class="warning">${escape(t.card.notABlind)}</div>`;
+    } else if (this._blind && this._data) {
+      body = this._body(t);
+    }
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${body}</ha-card>`;
+  }
+
+  _body(t) {
+    const hass = this._hass;
+    const b = this._blind;
+    const { day, now, history, events } = this._data;
+    const first = Math.max(0, Math.min(23, Number(this._config.start ?? 0)));
+    const last = Math.max(first + 1, Math.min(24, Number(this._config.end ?? 24)));
+    const from = day + first * 3600000;
+    const to = day + last * 3600000;
+    const span = to - from;
+    const pos = (ms) => ((Math.min(Math.max(ms, from), to) - from) / span) * 100;
+    const seg = (start, end, colour, text, forecast = false) => {
+      const left = pos(start);
+      const width = pos(end) - left;
+      if (width <= 0) return "";
+      return `<div class="seg ${forecast ? "forecast" : ""}" title="${escape(text)}"
+        style="left: ${left}%; width: ${width}%; background-color: color-mix(in srgb, ${colour} 45%, transparent)">
+        ${width > 7 ? escape(text) : ""}</div>`;
+    };
+    const until = Math.min(now, to);
+    const lanes = [];
+
+    // Target
+    const target = hass.states[b.target];
+    const targetSegs = periods(history[b.target], from, until)
+      .filter((p) => !["unknown", "unavailable"].includes(p.state))
+      .map((p) =>
+        seg(p.from, p.to, targetColour(p.state, b.awning), target ? hass.formatEntityState(target, p.state) : p.state)
+      );
+    lanes.push([t.target, targetSegs.join("")]);
+
+    // Sunshine: while the sun sensor was on
+    if (b.sun) {
+      const segs = periods(history[b.sun], from, until)
+        .filter((p) => p.state === "on")
+        .map((p) => seg(p.from, p.to, SUN, `${formatTime(hass, new Date(p.from))}–${formatTime(hass, new Date(p.to))}`));
+      lanes.push([t.sunshine, segs.join("")]);
+    }
+
+    // Clear-sky sun: so far from its history, ahead from the calendar
+    if (b.clearSky || b.clearSkyCalendar) {
+      const segs = [];
+      const time = (ms) => formatTime(hass, new Date(ms));
+      if (b.clearSky) {
+        for (const p of periods(history[b.clearSky], from, until).filter((p) => p.state === "on")) {
+          segs.push(seg(p.from, p.to, SUN, `${time(p.from)}–${time(p.to)}`));
+        }
+      }
+      for (const event of events ?? []) {
+        const start = Date.parse(event.start?.dateTime ?? event.start?.date ?? "");
+        const end = Date.parse(event.end?.dateTime ?? event.end?.date ?? "");
+        if (Number.isNaN(start) || Number.isNaN(end)) continue;
+        // Without the history, the calendar shows the whole day
+        const ahead = b.clearSky ? Math.max(start, until) : start;
+        if (end > ahead) segs.push(seg(ahead, end, SUN, `${time(start)}–${time(end)}`, ahead >= until));
+      }
+      lanes.push([t.clearSky, segs.join("")]);
+    }
+
+    const nowLine = now >= from && now <= to ? `<div class="now" style="left: ${pos(now)}%"></div>` : "";
+    const ticks = [];
+    // Room for a label about every 70 px (the card's width isn't known
+    // before it's shown: 4 to 8 steps)
+    const width = this.shadowRoot?.host?.clientWidth || 360;
+    const steps = Math.max(2, Math.min(8, Math.floor((width - 110) / 70)));
+    const step = [1, 2, 3, 4, 6, 8, 12].find((h) => (last - first) / h <= steps) ?? 12;
+    for (let h = first; h <= last; h += step) {
+      ticks.push(`<span style="left: ${((h - first) / (last - first)) * 100}%">${escape(formatTime(hass, new Date(day + h * 3600000)))}</span>`);
+    }
+    return `<h3>${escape(t.card.today)}</h3>
+      ${lanes
+        .map(([label, segs]) => `<div class="lane"><span class="label">${escape(label)}</span>
+          <div class="bar">${segs}${nowLine}</div></div>`)
+        .join("")}
+      <div class="ticks">${ticks.join("")}</div>
+      ${b.clearSkyCalendar ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
+  }
+}
+
+if (!customElements.get(CARD)) {
+  customElements.define(CARD, ShadeControlTimelineCard);
+  const t = texts({ language: document.documentElement.lang || navigator.language });
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: CARD,
+    name: t.card.timelinePickerName,
+    description: t.card.timelinePickerDescription,
+    preview: true,
+    documentationURL: "https://github.com/schnidrig/ha-shade_control#dashboard",
+  });
+}

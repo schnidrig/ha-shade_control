@@ -42,14 +42,11 @@ export const TEXT = {
     rainOn: "**Rain protection** is on",
     until: "until",
     decisions: "Decisions",
-    why: "Why",
-    row: "Row and its state",
     reason: "Reason",
     pending: "Pending until",
     lastCommand: "Last command",
     simulated: "simulated",
     tilt: "Slats",
-    history: "Last 24 hours",
     sunshine: "Sunshine",
     clearSky: "Clear sky",
     logbook: "Logbook",
@@ -129,6 +126,63 @@ export const TEXT = {
       statusPickerName: "Shade Control house",
       statusPickerDescription:
         "The automation switch, wind and rain protection, the seasons, and Re-send all.",
+      whyTitle: (name, target) => `${name}: why ${target}?`,
+      today: "Today",
+      forecast: "The clear-sky sun ahead of now is the forecast.",
+      notChecked: "not checked",
+      whyPickerName: "Shade Control why",
+      whyPickerDescription:
+        "Why a blind has its target: every rule row and its state, the reason, the last command and the inputs.",
+      controllerRules: "Controller rules",
+      blindRules: (awning) => (awning ? "Awning's rules" : "Blind's rules"),
+      controllerRulesHint:
+        "Press ⚙ next to “Shade control” at the top: it opens at the rules (within 2 minutes, once).",
+      blindRulesHint: (name) => `Press ⚙ next to “${name}”: it opens at its rules (within 2 minutes, once).`,
+      logPickerName: "Shade Control log",
+      logPickerDescription:
+        "What happened to one blind: target changes with their row and reason, commands sent, hand moves, mode changes and moves. A click opens the entity.",
+      log: {
+        target: (state, rule) => (rule ? `Target ${state} (${rule})` : `Target ${state}`),
+        sent: (command) => `Sent: ${command}`,
+        override: (cause, until) => `Moved by hand${cause ? ` (${cause})` : ""}: paused${until ? ` until ${until}` : ""}`,
+        nextTarget: "the next target change",
+        overrideEnd: "Pause ended",
+        causes: { user: "dashboard or app", automation: "automation", remote: "switch or remote" },
+        mode: (mode) => `Mode: ${mode}`,
+        cover: (state, awning) => `${awning ? "Awning" : "Blind"}: ${state}`,
+        empty: (hours) => `Nothing in the last ${hours} hours.`,
+        yesterday: "yesterday",
+      },
+      timelinePickerName: "Shade Control timeline",
+      timelinePickerDescription:
+        "Today for one blind: its target, the sunshine and the clear-sky sun, with the rest of the day as forecast.",
+      when: "When",
+      to: "Target",
+      state: "State",
+      always: "always",
+      words: {
+        and: "and",
+        or: "or",
+        not: "not",
+        above: "above",
+        below: "below",
+        after: "after",
+        before: "before",
+        sunrise: "sunrise",
+        sunset: "sunset",
+        is: "is",
+        in: "in",
+        template: "template",
+        mode: "Mode",
+        wait: (m) => `after ${m} min`,
+        waitWhile: "only while",
+        keep: (m) => `keeps ${m} min`,
+        keepWhile: "only while",
+        blindDelays: "the blind's shade and open delay",
+        latch: "until raised by hand",
+        weekdays: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
+        condition: (name) => `${name} condition`,
+      },
       pickerName: "Shade Control blind",
       pickerDescription:
         "One blind or awning of Shade Control: target, sun, position, slats and mode.",
@@ -168,14 +222,11 @@ export const TEXT = {
     rainOn: "**Regenschutz** ist an",
     until: "bis",
     decisions: "Entscheide",
-    why: "Warum",
-    row: "Zeile und ihr Zustand",
     reason: "Grund",
     pending: "Ausstehend bis",
     lastCommand: "Letzter Befehl",
     simulated: "simuliert",
     tilt: "Lamellen",
-    history: "Letzte 24 Stunden",
     sunshine: "Sonnenschein",
     clearSky: "Klarer Himmel",
     logbook: "Logbuch",
@@ -318,6 +369,63 @@ export const TEXT = {
       statusPickerName: "Shade Control Haus",
       statusPickerDescription:
         "Der Automatik-Schalter, Wind- und Regenschutz, die Saisons und Alle erneut senden.",
+      whyTitle: (name, target) => `${name}: warum ${target}?`,
+      today: "Heute",
+      forecast: "Die Sonne bei klarem Himmel nach jetzt ist die Vorhersage.",
+      notChecked: "nicht geprüft",
+      whyPickerName: "Shade Control Warum",
+      whyPickerDescription:
+        "Warum ein Store sein Ziel hat: jede Regelzeile mit ihrem Zustand, der Grund, der letzte Befehl und die Eingänge.",
+      controllerRules: "Regeln der Steuerung",
+      blindRules: (awning) => (awning ? "Regeln der Markise" : "Regeln des Stores"),
+      controllerRulesHint:
+        "Drücke ⚙ neben «Shade control» zuoberst: es öffnet bei den Regeln (innert 2 Minuten, einmal).",
+      blindRulesHint: (name) => `Drücke ⚙ neben «${name}»: es öffnet bei seinen Regeln (innert 2 Minuten, einmal).`,
+      logPickerName: "Shade Control Protokoll",
+      logPickerDescription:
+        "Was mit einem Store geschah: Zieländerungen mit Zeile und Grund, gesendete Befehle, Handbewegungen, Moduswechsel und Bewegungen. Ein Klick öffnet die Entität.",
+      log: {
+        target: (state, rule) => (rule ? `Ziel ${state} (${rule})` : `Ziel ${state}`),
+        sent: (command) => `Gesendet: ${command}`,
+        override: (cause, until) => `Von Hand bewegt${cause ? ` (${cause})` : ""}: pausiert${until ? ` bis ${until}` : ""}`,
+        nextTarget: "zur nächsten Zieländerung",
+        overrideEnd: "Pause beendet",
+        causes: { user: "Dashboard oder App", automation: "Automation", remote: "Schalter oder Fernbedienung" },
+        mode: (mode) => `Modus: ${mode}`,
+        cover: (state, awning) => `${awning ? "Markise" : "Store"}: ${state}`,
+        empty: (hours) => `Nichts in den letzten ${hours} Stunden.`,
+        yesterday: "gestern",
+      },
+      timelinePickerName: "Shade Control Tagesverlauf",
+      timelinePickerDescription:
+        "Heute für einen Store: sein Ziel, der Sonnenschein und die Sonne bei klarem Himmel, der Rest des Tages als Vorhersage.",
+      when: "Wann",
+      to: "Ziel",
+      state: "Zustand",
+      always: "immer",
+      words: {
+        and: "und",
+        or: "oder",
+        not: "nicht",
+        above: "über",
+        below: "unter",
+        after: "nach",
+        before: "vor",
+        sunrise: "Sonnenaufgang",
+        sunset: "Sonnenuntergang",
+        is: "ist",
+        in: "in",
+        template: "Template",
+        mode: "Modus",
+        wait: (m) => `nach ${m} Min.`,
+        waitWhile: "nur solange",
+        keep: (m) => `hält ${m} Min.`,
+        keepWhile: "nur solange",
+        blindDelays: "Beschattungs- und Öffnungsverzögerung des Stores",
+        latch: "bis von Hand hochgefahren",
+        weekdays: { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" },
+        condition: (name) => `Bedingung ${name}`,
+      },
       pickerName: "Shade Control Store",
       pickerDescription:
         "Ein Store oder eine Markise von Shade Control: Ziel, Sonne, Position, Lamellen und Modus.",
@@ -437,6 +545,17 @@ export function collect(entities, hass, windowEntities) {
     blind.sunshine = window?.sunshine ?? null;
     blind.sunUntil = window?.until ?? null;
     blind.sunNext = window?.next ?? null;
+    // The window's calendar of clear-sky sun (today's periods, ahead too)
+    blind.clearSkyCalendar =
+      (window?.entryId &&
+        entities.find(
+          (e) =>
+            e.platform === "sun_exposure" &&
+            e.config_entry_id === window.entryId &&
+            e.entity_id.startsWith("calendar.") &&
+            !e.disabled_by
+        )?.entity_id) ||
+      null;
   }
   return {
     controller,
@@ -498,10 +617,14 @@ export function translate(text, t) {
   return out;
 }
 
+/** The time zone for times: the server's if the user chose it, else the browser's. */
+export function timeZone(hass) {
+  return hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
+}
+
 /** A time as HH:MM in the user's time zone (or the server's). */
 export function formatTime(hass, date) {
-  const zone =
-    hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
+  const zone = timeZone(hass);
   return new Intl.DateTimeFormat(hass.locale?.language || hass.language || "en", {
     hour: "2-digit",
     minute: "2-digit",
@@ -511,8 +634,7 @@ export function formatTime(hass, date) {
 
 /** The day of a date in the time zone formatTime uses, as YYYY-MM-DD. */
 export function dayOf(hass, date) {
-  const zone =
-    hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
+  const zone = timeZone(hass);
   return new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(date);
 }
 
@@ -527,4 +649,325 @@ export function escape(text) {
 /** An event for Home Assistant's frontend (hass-more-info, config-changed…). */
 export function fire(node, type, detail) {
   node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+}
+
+/** The colour of a target (an awning's open is in, as closed). */
+export const TARGET_COLOURS = {
+  open: "#2563eb",
+  closed: "#6b7280",
+  shade: "#d97706",
+  protected: "#7c3aed",
+  hold: "#64748b",
+};
+
+export function targetColour(state, awning = false) {
+  let key = String(state ?? "").replace(/_simulation$/, "");
+  if (awning && key === "open") key = "closed";
+  return TARGET_COLOURS[key] ?? TARGET_COLOURS.hold;
+}
+
+/**
+ * A reason in the user's language: its start, then its parts (as the why()
+ * macro of the markdown cards does).
+ */
+export function translateReason(text, t) {
+  let out = String(text ?? "");
+  const starts = t.reasons.filter(([a]) => !a.startsWith(")") && !a.startsWith(" "));
+  const start = starts.find(([a]) => out.startsWith(a));
+  if (start) out = start[1] + out.slice(start[0].length);
+  const parts = [...t.phrases, ...t.reasons.filter(([a]) => a.startsWith(")") || a.startsWith(" "))];
+  for (const [a, b] of parts.sort((x, y) => y[0].length - x[0].length)) {
+    out = out.split(a).join(b);
+  }
+  return out;
+}
+
+/** The last command (a list: target, then its details), first word translated. */
+export function translateCommand(command, t) {
+  const words = Array.isArray(command) ? command : [command];
+  return [t.commands[words[0]] ?? words[0], ...words.slice(1)].join(" ");
+}
+
+/**
+ * One line of a target sensor's trace ("7. Heat: close fully: active (…)"):
+ * { number, name, state, active }, the state being what follows the row's
+ * name (active, inactive, entering…, leaving…), with anything after it.
+ */
+export function parseTrace(line) {
+  const text = String(line ?? "");
+  const match = /^(\d+)\. (.*?): ((?:active|inactive|entering|leaving)\b.*)$/.exec(text);
+  if (!match) {
+    const [number, ...rest] = text.split(". ");
+    return { number, name: rest.join(". ") || text, state: "", active: false };
+  }
+  const [, number, name, state] = match;
+  return { number, name, state, active: !state.startsWith("inactive") };
+}
+
+/** Midnight today in the time zone formatTime uses, as a Date. */
+export function startOfDay(hass, now = new Date()) {
+  const guess = Date.parse(`${dayOf(hass, now)}T00:00:00Z`);
+  // The zone's time at UTC midnight is its offset (24-hour, whatever the language)
+  const [hours, minutes] = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: timeZone(hass),
+  })
+    .format(new Date(guess))
+    .split(":")
+    .map(Number);
+  let offset = hours * 60 + minutes;
+  if (offset > 12 * 60) offset -= 24 * 60;
+  return new Date(guess - offset * 60000);
+}
+
+/**
+ * shade_control's own translations of the options flow (blind conditions,
+ * targets, modes, shade actions), as a function of a key below
+ * component.shade_control.selector (and the values for its placeholders);
+ * loaded once per language.
+ */
+const selectorTexts = new Map();
+export function loadSelectorTexts(hass) {
+  const language = hass.language;
+  if (!selectorTexts.has(language)) {
+    const prefix = `component.${DOMAIN}.selector.`;
+    selectorTexts.set(
+      language,
+      (hass.loadBackendTranslation?.("selector", DOMAIN) ?? Promise.resolve(null))
+        .then((localize) => (key, values) => (localize ? localize(prefix + key, values) : "") || "")
+        .catch(() => () => "")
+    );
+  }
+  return selectorTexts.get(language);
+}
+
+/** Text of an option, without its explanation: "Hold (send nothing)" → "Hold". */
+function option(selector, group, value) {
+  return (selector(`${group}.options.${value}`) || value).split(" (")[0];
+}
+
+/** An entity's name, or its ID. */
+function entityName(hass, entityId) {
+  return (
+    hass.states[entityId]?.attributes?.friendly_name ||
+    hass.entities?.[entityId]?.name ||
+    entityId
+  );
+}
+
+/** One Home Assistant condition (or a list of them, ANDed) in words. */
+export function describeCondition(condition, hass, t) {
+  const w = t.card.words;
+  if (Array.isArray(condition)) {
+    return condition.map((c) => describeCondition(c, hass, t)).join(` ${w.and} `);
+  }
+  if (typeof condition === "string") return w.template;
+  if (!condition || typeof condition !== "object") return String(condition ?? "");
+  const list = (value) => (Array.isArray(value) ? value : value == null ? [] : [value]);
+  const group = (items, word) => {
+    const parts = list(items).map((c) => describeCondition(c, hass, t));
+    return parts.length > 1 ? `(${parts.join(` ${word} `)})` : parts[0] ?? "";
+  };
+  const names = (ids) => list(ids).map((e) => entityName(hass, e)).join(", ");
+  const time = (value) =>
+    typeof value === "string" && value.includes(".") ? entityName(hass, value) : String(value).slice(0, 5);
+  switch (condition.condition) {
+    case "and":
+      return group(condition.conditions, w.and);
+    case "or":
+      return group(condition.conditions, w.or);
+    case "not":
+      return `${w.not} ${group(condition.conditions, w.or)}`;
+    case "state": {
+      const entities = list(condition.entity_id);
+      const states = list(condition.state).map((value) => {
+        const state = hass.states[entities[0]];
+        return condition.attribute || !state ? String(value) : hass.formatEntityState(state, String(value));
+      });
+      const attribute = condition.attribute ? ` (${condition.attribute})` : "";
+      return `${names(entities)}${attribute} ${w.is} ${states.join(` ${w.or} `)}`;
+    }
+    case "numeric_state": {
+      const attribute = condition.attribute ? ` (${condition.attribute})` : "";
+      const bounds = [];
+      const bound = (value) => (typeof value === "string" && value.includes(".") ? entityName(hass, value) : value);
+      if (condition.above != null) bounds.push(`${w.above} ${bound(condition.above)}`);
+      if (condition.below != null) bounds.push(`${w.below} ${bound(condition.below)}`);
+      return `${names(condition.entity_id)}${attribute} ${bounds.join(` ${w.and} `)}`;
+    }
+    case "time": {
+      const parts = [];
+      if (condition.after != null) parts.push(`${w.after} ${time(condition.after)}`);
+      if (condition.before != null) parts.push(`${w.before} ${time(condition.before)}`);
+      const days = list(condition.weekday).map((d) => w.weekdays[d] ?? d);
+      if (days.length) parts.push(days.join(", "));
+      return parts.join(", ");
+    }
+    case "sun": {
+      const parts = [];
+      for (const key of ["after", "before"]) {
+        if (!condition[key]) continue;
+        const offset = condition[`${key}_offset`];
+        const shown = offset && !/^-?0+(:0+)*$/.test(String(offset)) ? ` ${String(offset).startsWith("-") ? "" : "+"}${offset}` : "";
+        parts.push(`${w[key]} ${w[condition[key]] ?? condition[key]}${shown}`);
+      }
+      return parts.join(` ${w.and} `);
+    }
+    case "zone":
+      return `${names(condition.entity_id)} ${w.in} ${names(condition.zone)}`;
+    case "template":
+      return w.template;
+    default:
+      return w.condition(condition.condition ?? "?");
+  }
+}
+
+/**
+ * A row of the rule list in words: when it applies (blind conditions,
+ * modes, conditions; then its wait and keep) and its target (with its own
+ * shade action). selector: loadSelectorTexts()'s function.
+ */
+export function describeRow(row, hass, t, selector) {
+  const w = t.card.words;
+  const when = [
+    ...(row.blind_conditions ?? []).map((c) => selector(`blind_condition.options.${c}`) || c),
+    ...(row.modes?.length
+      ? [`${w.mode} ${row.modes.map((m) => option(selector, "mode", m)).join(` ${w.or} `)}`]
+      : []),
+    ...(row.conditions?.length ? [describeCondition(row.conditions, hass, t)] : []),
+  ];
+  const timing = [];
+  if (row.blind_delays) timing.push(w.blindDelays);
+  else {
+    if (row.wait) {
+      const only = row.wait_while?.length ? ` (${w.waitWhile} ${describeCondition(row.wait_while, hass, t)})` : "";
+      timing.push(w.wait(row.wait) + only);
+    }
+    if (row.keep) {
+      const only = row.keep_while?.length ? ` (${w.keepWhile} ${describeCondition(row.keep_while, hass, t)})` : "";
+      timing.push(w.keep(row.keep) + only);
+    }
+  }
+  if (row.keep_until_raised) timing.push(w.latch);
+  let target = option(selector, "target", row.target ?? "hold");
+  const action = row.target === "shade" ? describeAction(row.shade_action, selector) : "";
+  if (action) target += ` (${action})`;
+  return { when: when.join(` ${w.and} `) || t.card.always, timing: timing.join(", "), target };
+}
+
+/** A row's own shade action, as the options flow's rule labels say it. */
+function describeAction(action, selector) {
+  if (!action) return "";
+  // Home Assistant fills in the values ({position} …)
+  const text = (key, values = {}) => selector(`rule_label.options.${key}`, values) || key;
+  const parts = [];
+  const blind = action.shade_action;
+  if (blind === "position") parts.push(text("position", { position: action.shade_position ?? "?" }));
+  else if (blind === "tilt") {
+    const lift = [];
+    if (action.lift_mode === "open_limit") lift.push(text("lift_open_limit"));
+    if (action.tilt_mode === "block_sun") lift.push(text("tilt_block_sun"));
+    if (!lift.length) lift.push(text("lift_tilt", { lift: action.shade_position ?? "?", tilt: action.shade_tilt ?? "?" }));
+    parts.push(lift.join(", "));
+  } else if (blind) parts.push(option(selector, "shade_action", blind));
+  const awning = action.awning_action;
+  if (awning === "position") parts.push(text("awnings", { action: text("position", { position: action.awning_position ?? "?" }) }));
+  else if (awning) parts.push(text("awnings", { action: option(selector, "awning_action", awning) }));
+  return parts.join("; ");
+}
+
+/** Go to a page of Home Assistant's frontend, as its own links do. */
+export function navigate(path, replace = false) {
+  if (replace) history.replaceState(null, "", path);
+  else history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
+}
+
+/** The first element under root, through shadow roots, that matches. */
+function deepFind(root, match) {
+  for (const el of root.querySelectorAll("*")) {
+    if (match(el)) return el;
+    if (el.shadowRoot) {
+      const found = deepFind(el.shadowRoot, match);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/** What find returns, once it returns something (null after timeout ms). */
+async function waitFor(find, timeout) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const found = find();
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
+}
+
+// How long to wait for the integration's page and its button
+const PAGE_WAIT = 8000;
+// How long Home Assistant takes to step back in the history as a dialog closes
+const CLOSE_WAIT = 400;
+
+/**
+ * Open the rules of the controller (controller) or of the blind of
+ * entityId in Home Assistant's flow dialog. A card can't open that dialog
+ * (it loads only on the settings pages, and no URL starts an options or
+ * reconfigure flow), so: mark the flow to start at the rules
+ * (shade_control/edit_rules), go to the integration's page, press the
+ * controller's or the blind's ⚙ there, and come back once the dialog is
+ * closed. If the button isn't found (Home Assistant changed its page), a
+ * hint says which to press.
+ */
+export async function openRules(node, hass, entityId, controller, name) {
+  const t = texts(hass);
+  const { entry_id: entryId, subentry_id: subentryId } = await hass.callWS({
+    type: "shade_control/edit_rules",
+    entity_id: entityId,
+    controller,
+  });
+  const back = location.pathname + location.search + location.hash;
+  const page = `/config/integrations/integration/${DOMAIN}`;
+  // On Home Assistant's root: once the page changed, the card is gone
+  const hint = () =>
+    fire(document.querySelector("home-assistant") ?? node, "hass-notification", {
+      message: controller ? t.card.controllerRulesHint : t.card.blindRulesHint(name),
+      duration: 15000,
+    });
+  navigate(`${page}?config_entry=${encodeURIComponent(entryId)}`);
+  const button = await waitFor(() => {
+    const row = deepFind(
+      document,
+      (el) => el.localName === "ha-config-entry-row" && el.dataset.entryId === entryId
+    );
+    if (!row?.shadowRoot) return null;
+    if (!subentryId) return row.shadowRoot.querySelector("ha-row-item > ha-icon-button[slot=end]");
+    const sub = [...row.shadowRoot.querySelectorAll("ha-config-sub-entry-row")].find(
+      (el) => (el.data?.subEntry ?? el.subEntry)?.subentry_id === subentryId
+    );
+    return sub?.shadowRoot?.querySelector("ha-icon-button[slot=end]") ?? null;
+  }, PAGE_WAIT);
+  if (!button) {
+    console.warn("shade_control: the button to open the rules wasn't found");
+    hint();
+    return;
+  }
+  const closed = async (ev) => {
+    if (ev.detail?.dialog !== "dialog-data-entry-flow") return;
+    window.removeEventListener("dialog-closed", closed);
+    // Home Assistant's dialogs step back in the history as they close:
+    // after that, back to where the button was (unless the user went
+    // elsewhere meanwhile)
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT));
+    if (location.pathname !== page) return;
+    history.back();
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT));
+    if (location.pathname === page) navigate(back);
+  };
+  window.addEventListener("dialog-closed", closed);
+  button.click();
 }

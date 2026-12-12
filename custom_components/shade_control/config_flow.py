@@ -147,6 +147,7 @@ from .const import (
     TILT_FIXED,
 )
 from .controller import state_float
+from .dashboard import take_edit_rules
 from .rules import (
     CHANGEABLE,
     RECIPES,
@@ -1609,8 +1610,10 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """The main menu."""
+        """The main menu, or the rules if a card asked for them."""
         _ = self.options
+        if take_edit_rules(self.hass, self.config_entry.entry_id):
+            return await self.async_step_rules()
         return self.async_show_menu(
             step_id="init",
             menu_options=[
@@ -2312,8 +2315,13 @@ class BlindSubentryFlow(ConfigSubentryFlow):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Edit a blind: the basics."""
+        """Edit a blind: the basics, or the rules if a card asked for them
+        (everything else as stored)."""
         subentry = self._get_reconfigure_subentry()
+        if user_input is None and take_edit_rules(self.hass, subentry.subentry_id):
+            values = dict(subentry.data)
+            self._take_basics(subentry, values, values)
+            return await self.async_step_rules()
         return await self._basics_form(
             "reconfigure", subentry, dict(subentry.data), user_input
         )
@@ -2363,28 +2371,7 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             elif lowest is not None and highest is not None and lowest >= highest:
                 errors["base"] = "limits_order"
             else:
-                self._subentry = subentry
-                self._basics = {
-                    k: user_input[k]
-                    for k in BLIND_KEYS
-                    if user_input.get(k) not in (None, "", [])
-                }
-                self._basics.setdefault(CONF_IGNORE_SEASON, False)
-                ids = {r[RULE_ID] for r in complete(controller.get(CONF_RULES))}
-                stored = {k: values[k] for k in RULE_KEYS if values.get(k)}
-                self._diffs, stale = _without_stale(stored, ids)
-                self._stale += stale
-                for key in (CONF_SHADE_DELAY, CONF_OPEN_DELAY):
-                    if user_input.get(key) is None:
-                        own.pop(key, None)
-                    else:
-                        own[key] = user_input[key]
-                self._own = own
-                self._values = {
-                    k: v
-                    for k, v in values.items()
-                    if v is not None and k not in OVERRIDABLE_DEFAULTS
-                }
+                self._take_basics(subentry, values, user_input)
                 return await self.async_step_shade()
             # A delay left empty is missing from the input
             delays = (CONF_SHADE_DELAY, CONF_OPEN_DELAY)
@@ -2466,6 +2453,39 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 **await _controller_defaults(self.hass, controller),
             },
         )
+
+    def _take_basics(
+        self,
+        subentry: ConfigSubentry | None,
+        values: dict[str, Any],
+        user_input: dict[str, Any],
+    ) -> None:
+        """The basics form's input (checked) into the flow, with the stored
+        values: the blind's own settings, rule differences and per-blind
+        values."""
+        own = {k: values[k] for k in OVERRIDABLE_DEFAULTS if values.get(k) is not None}
+        self._subentry = subentry
+        self._basics = {
+            k: user_input[k]
+            for k in BLIND_KEYS
+            if user_input.get(k) not in (None, "", [])
+        }
+        self._basics.setdefault(CONF_IGNORE_SEASON, False)
+        ids = {r[RULE_ID] for r in complete(self._controller.get(CONF_RULES))}
+        stored = {k: values[k] for k in RULE_KEYS if values.get(k)}
+        self._diffs, stale = _without_stale(stored, ids)
+        self._stale += stale
+        for key in (CONF_SHADE_DELAY, CONF_OPEN_DELAY):
+            if user_input.get(key) is None:
+                own.pop(key, None)
+            else:
+                own[key] = user_input[key]
+        self._own = own
+        self._values = {
+            k: v
+            for k, v in values.items()
+            if v is not None and k not in OVERRIDABLE_DEFAULTS
+        }
 
     async def async_step_shade(
         self, user_input: dict[str, Any] | None = None
