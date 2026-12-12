@@ -114,6 +114,8 @@ const TEXT = {
     simulated: "simulated",
     tilt: "Slats",
     history: "Last 24 hours",
+    sunshine: "Sunshine",
+    clearSky: "Clear sky",
     logbook: "Logbook",
     resend: "Re-send",
     slats: (pct) => `**Slats** at ${pct} %: just enough to block the sun.`,
@@ -209,6 +211,8 @@ const TEXT = {
     simulated: "simuliert",
     tilt: "Lamellen",
     history: "Letzte 24 Stunden",
+    sunshine: "Sonnenschein",
+    clearSky: "Klarer Himmel",
     logbook: "Logbuch",
     resend: "Erneut senden",
     slats: (pct) => `**Lamellen** auf ${pct} %: gerade genug gegen die Sonne.`,
@@ -1136,9 +1140,12 @@ function decisionsHouseSection(controller, t, columns) {
 
 /** One blind or awning: why, the last 24 hours, the logbook, Re-send. */
 function decisionsSection(blind, hass, t) {
-  const history = [blind.target, blind.sun, blind.clearSky].filter(
-    (entity) => entity && hass.states?.[entity]
-  );
+  // Named by what they are: their own names all start with the window's.
+  const history = [
+    { entity: blind.target, name: t.target },
+    { entity: blind.sun, name: t.sunshine },
+    { entity: blind.clearSky, name: t.clearSky },
+  ].filter(({ entity }) => entity && hass.states?.[entity]);
   const logbook = [blind.cover, blind.override, blind.mode].filter(Boolean);
   return {
     type: "grid",

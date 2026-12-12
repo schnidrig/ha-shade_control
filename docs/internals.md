@@ -532,7 +532,8 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   `simulation` applies, the rows below it grey; then `reason`,
   `pending_until`, `last_command`, the slats (`profile_angle` →
   `tilt_target`), each of `inputs` with its name and state, and `errors`.
-  Below it a 24 h history graph (target, sun sensor, clear sky), a 24 h
+  Below it a 24 h history graph (target, sun sensor, clear sky, named
+  Target, Sunshine, Clear sky instead of their entity names), a 24 h
   logbook (cover, override, mode) and a tile that presses *Re-send*.
   Each blind's section also is a subview of its own,
   `decisions-<paced cover object ID without _wrapper>`, which its heading
