@@ -110,7 +110,8 @@ class ShadeControlInputsCard extends HTMLElement {
     const showRows = this._config.rows !== false;
     const tiles = entities.map((entity) => {
       const state = hass.states[entity];
-      const name = hass.entities?.[entity]?.name || state.attributes.friendly_name || entity;
+      // The full name: the short one ("Sunshine") doesn't say whose it is
+      const name = state.attributes.friendly_name || hass.entities?.[entity]?.name || entity;
       const rows = listed[entity] || [];
       const on = rows.some((row) => active.has(row));
       const used = rows

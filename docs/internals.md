@@ -596,7 +596,8 @@ flow takes the stored values as the first three steps would unchanged
   (`custom:shade-control-inputs-card`; `title` (`false`: none), `rows`
   (default true), `hide_sun_sensors`, `add`, `hide`). The master switch's
   `rule_inputs` (and `add`), without `hide`, the blinds' sun sensors if
-  asked and entities without a state, as tiles: name and state, below
+  asked and entities without a state, as tiles: full name (friendly name,
+  as "Kitchen Sunshine", not "Sunshine") and state, below
   the rows using it (translated); a tile is marked while one of its rows
   is active (not `inactive`) in some blind's `trace`, and that row is
   bold. A tap (or Enter) opens the entity's dialog.
