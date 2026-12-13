@@ -10,7 +10,7 @@
  * It shows the name and the target (a coloured chip, dashed while the
  * master switch only simulates), the row that set it, the sun at the
  * window, a drawing of the blind with open, stop and close, the slats
- * (where the cover tilts), the mode as buttons, the pause after a move by
+ * (where the cover tilts), the mode as buttons, the manual override after a move by
  * hand (with End) and any errors. An awning reaches out instead, with
  * extend, stop and retract, and offers the modes manual, in, out and auto.
  *
@@ -124,10 +124,10 @@ const STYLE = `
   .modes button:first-child { border-left: none; }
   .modes button.on { background: var(--primary-text-color); color: var(--card-background-color, #fff);
     font-weight: 600; }
-  .paused { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  .override { display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 8px 10px; border-radius: 8px; font-size: 13px;
     background: color-mix(in srgb, #2563eb 10%, transparent); }
-  .paused button { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--divider-color);
+  .override button { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--divider-color);
     background: var(--card-background-color, #fff); color: var(--primary-text-color);
     font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
   .warning { font-size: 13px; color: var(--secondary-text-color); }
@@ -288,7 +288,7 @@ class ShadeControlBlindCard extends HTMLElement {
         .join("")}</div>`);
     }
 
-    // The pause after a move by hand
+    // The manual override after a move by hand
     const override = b.override ? hass.states[b.override] : null;
     if (override?.state === "on") {
       const cause = override.attributes.cause
@@ -298,7 +298,7 @@ class ShadeControlBlindCard extends HTMLElement {
       let untilText = "";
       if (until) untilText = t.card.untilTime(when(hass, until, t));
       else if (override.attributes.until === "target_change") untilText = t.card.untilTarget;
-      parts.push(`<div class="paused"><span>${escape(t.card.pausedBy(cause, untilText))}</span>
+      parts.push(`<div class="override"><span>${escape(t.card.overrideBy(cause, untilText))}</span>
         ${b.overrideReset ? `<button data-action="end">${escape(t.card.end)}</button>` : ""}</div>`);
     }
 

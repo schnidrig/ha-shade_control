@@ -169,7 +169,7 @@ entity IDs, unique IDs and states are a blind's.
 
 ### Pacing
 
-One queue per controller, one command after another, with a pause
+One queue per controller, one command after another, with a gap
 between any two (default 2 s, 0–10 s). A new command for a blind replaces
 one still waiting for it. A cover that is unavailable: its command is
 skipped and logged, and the target is sent when it's back.
@@ -286,6 +286,11 @@ the cut-off angle
   position or tilt, ending up open after closed (or the other way round)
   does. 0: every change of that value counts. Remote presses and
   paced-cover commands are judged by how far the blind actually moves.
+- **During a hold:** with the end *when the target changes*, a counted
+  move while the target without the override row is `hold` starts no
+  override (it would hold the blind just the same and end with the
+  hold); the trace keeps naming the holding row. With an end after N
+  minutes or at a time of day it starts as usual.
 - `binary_sensor.<blind>_override` has `since`, `until` (a time, or
   `target_change`) and `cause` (`user`, `automation` or `remote`); the
   values that aren't times are translated in the frontend.

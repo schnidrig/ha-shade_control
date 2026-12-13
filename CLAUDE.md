@@ -78,7 +78,13 @@ internals. Where docs and code disagree, ask which one is meant.
   if unchanged. Also ended by the keep time (latest end), *keep only
   while*, `set_mode` and a fully open cover (no latch starts then either).
   It survives restarts, re-sends and the master switch.
-- One send queue for the controller with a pause between any two commands
+- A hand move while the target is `hold` starts no override when the
+  override ends at a target change (it would change nothing); with an
+  end after minutes or at a time it does. "Pause" isn't used for the
+  override in any text: it is the *manual override* (*Manuelle
+  Übersteuerung*); the queue has a *gap between commands* (*Abstand
+  zwischen Befehlen*).
+- One send queue for the controller with a gap between any two commands
   (some blind controllers lose commands that come too quickly).
 - A blind stores only the overridable settings set for it (choice ≠
   Controller default, field not empty), even if equal to the controller's;

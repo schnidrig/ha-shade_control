@@ -25,11 +25,19 @@ Raising a blind that a row [keeps down until raised by
 hand](rules.md#keep-until-raised-by-hand) starts no override: the rules
 decide at once.
 
+A move while the target is already **hold** starts no override if the
+override would end when the target changes (the default): the hold
+already leaves the blind alone, and a new target would end the override
+anyway. The target sensor then still names the row that holds. With an
+end after some minutes or at a time of day, the move starts an override
+as usual, so the blind stays where it was left after the hold ends.
+
 ## What happens
 
-The blind gets no commands until the override ends.
-`binary_sensor.<blind>_override` is on meanwhile. Wind and rain protection
-still act.
+`binary_sensor.<blind>_override` turns on. The default row *Manual
+override* then holds the blind (target hold): it gets no commands until
+the override ends. Only the rows above it still act: wind and rain
+protection.
 
 ## When it ends
 

@@ -137,10 +137,10 @@
           "command_section": {
             "name": "Commands",
             "data": {
-              "command_gap": "Pause between commands"
+              "command_gap": "Gap between commands"
             },
             "data_description": {
-              "command_gap": "Commands go out one after another with this pause (some blind controllers lose commands that come too quickly)."
+              "command_gap": "Commands go out one after another with this gap (some blind controllers lose commands that come too quickly)."
             }
           }
         }
@@ -218,8 +218,8 @@
       "override_values": {
         "title": "Manual override",
         "data": {
-          "override_minutes": "Pause for",
-          "override_time": "Pause until",
+          "override_minutes": "Override for",
+          "override_time": "Override until",
           "override_min_move": "Minimum position change",
           "override_min_tilt": "Minimum tilt change",
           "travel_time": "Travel time"
@@ -472,7 +472,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -550,7 +550,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -628,7 +628,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the pause between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -769,8 +769,8 @@
             "override": {
               "name": "Manual override",
               "data": {
-                "override_minutes": "Pause for",
-                "override_time": "Pause until",
+                "override_minutes": "Override for",
+                "override_time": "Override until",
                 "override_min_move": "Minimum position change",
                 "override_min_tilt": "Minimum tilt change",
                 "travel_time": "Travel time"
@@ -1118,10 +1118,10 @@
     "manual_override": {
       "options": {
         "default": "Controller default",
-        "off": "Ignore them (no pause)",
-        "target_change": "Pause until the target changes",
-        "minutes": "Pause for a number of minutes",
-        "time": "Pause until a time of day"
+        "off": "Ignore them (no override)",
+        "target_change": "Override until the target changes",
+        "minutes": "Override for a number of minutes",
+        "time": "Override until a time of day"
       }
     },
     "blind_condition": {

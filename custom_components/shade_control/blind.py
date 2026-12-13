@@ -89,6 +89,7 @@ from .const import (
     CONF_TILT_MARGIN,
     CONF_TRAVEL_TIME,
     CONF_WINDOW_SENSORS,
+    END_TARGET_CHANGE,
     KIND_AWNING,
     LIFT_OPEN_LIMIT,
     MODE_AUTO,
@@ -605,7 +606,7 @@ class Blind:
         return self.controller.master_on
 
     def override_active(self) -> bool:
-        """Whether a manual override pauses this blind."""
+        """Whether this blind's manual override is on."""
         if self.test is not None and self.test.has(IN_OVERRIDE):
             return self.test.get(IN_OVERRIDE)
         return self.override.active
@@ -1317,11 +1318,20 @@ class Blind:
             or self.target == TARGET_PROTECTED
         ):
             return
+        target = self._resolve(self.without_override.target)
+        # During a hold, an override that ends when the target changes
+        # would change nothing: the rows already leave the blind alone,
+        # and a new target ends the override anyway.
+        if (
+            target == TARGET_HOLD
+            and self.settings[CONF_OVERRIDE_END] == END_TARGET_CHANGE
+        ):
+            return
         cause = cause or cause_of(context.user_id, context.parent_id)
         _LOGGER.debug("%s moved by %s: manual override", self.cover, cause)
         self.override.start(
             now,
-            self._resolve(self.without_override.target),
+            target,
             cause,
             self.settings[CONF_OVERRIDE_END],
             float(self.settings[CONF_OVERRIDE_MINUTES]),

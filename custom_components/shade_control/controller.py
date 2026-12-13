@@ -6,7 +6,7 @@ last commands and overrides across restarts. It listens to every input entity an
 changes on.
 
 CommandQueue sends cover commands one after another, with a configurable
-pause between them (some controllers lose commands that come too quickly).
+gap between them (some controllers lose commands that come too quickly).
 A tilt sequence (lift, then tilt once the cover stops moving)
 is two commands; the second is queued when the first has finished.
 """
@@ -144,7 +144,7 @@ class CommandQueue:
 
     @property
     def gap(self) -> float:
-        """The pause between commands, in seconds."""
+        """The gap between commands, in seconds."""
         return float(self.controller.options[CONF_COMMAND_GAP])
 
     def start(self) -> None:

@@ -7,7 +7,7 @@ automations. Here is where each part goes.
 1. **Install** shade_control and add your covers (**Add integration >
    Shade Control** adds several at once). Pick the shading season, wind
    and rain sensors, if you have them. If your blind controller loses
-   commands sent quickly, raise the **pause between commands**.
+   commands sent quickly, raise the **gap between commands**.
 2. **Mode helpers** become the blinds' mode selects
    (`select.<blind>_mode`). **Scenes** that set them become scripts that
    call `shade_control.set_mode`.

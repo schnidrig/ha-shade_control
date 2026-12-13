@@ -3,11 +3,11 @@
 Home Assistant's cover groups, area and floor targets, labels and voice
 send to every cover at once. Some blind controllers lose commands that come
 too quickly. shade_control sends its own commands one after another, with a
-[pause between them](shade-actions.md#pacing).
+[gap between them](shade-actions.md#pacing).
 
 So each blind has a **paced cover**: it shows the original cover's state
 and sends its commands through shade_control's queue. Use it wherever you
-used the original, and every command gets the pause.
+used the original, and every command gets the gap.
 
 Stop is sent at once. A move made through the paced cover counts as a
 [manual move](manual-override.md), like a wall switch.

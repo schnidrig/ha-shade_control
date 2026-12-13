@@ -12,14 +12,14 @@
  *   each floor (or area) and each facade that has blinds. The facade comes
  *   from the orientation of the blind's sun_exposure window, else from a
  *   label (the facades option). The commands go to the group cover, or
- *   the paced covers, so they are queued with the pause between them, and
+ *   the paced covers, so they are queued with the gap between them, and
  *   count as moves by hand.
  * - What the rules look at: the entities in the master switch's
  *   rule_inputs (presence, a holiday helper…), without the blinds' sun
  *   sensors, which are on the blinds' cards.
  * - One blind card per blind (shade-control-blind-card.js): the target
  *   and the row that set it, the sun at the window, the position with
- *   open, stop and close, the slats, the mode, the pause after a move by
+ *   open, stop and close, the slats, the mode, the manual override after a move by
  *   hand (with End) and any errors.
  *
  * Page "Awnings" (only if there are any), for everyone in the house:

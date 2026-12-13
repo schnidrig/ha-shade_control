@@ -59,7 +59,7 @@
         "menu_options": {
           "settings": "Einstellungen",
           "shade_action": "Beschattungsaktion",
-          "override": "Manuelle Bedienung",
+          "override": "Manuelle Übersteuerung",
           "rules": "Regelliste",
           "add_blinds": "Storen hinzufügen",
           "test": "Einen Store testen",
@@ -137,10 +137,10 @@
           "command_section": {
             "name": "Befehle",
             "data": {
-              "command_gap": "Pause zwischen Befehlen"
+              "command_gap": "Abstand zwischen Befehlen"
             },
             "data_description": {
-              "command_gap": "Befehle gehen nacheinander mit dieser Pause raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
+              "command_gap": "Befehle gehen nacheinander mit diesem Abstand raus (manche Storensteuerungen verlieren zu schnelle Befehle)."
             }
           }
         }
@@ -206,7 +206,7 @@
         }
       },
       "override": {
-        "title": "Manuelle Bedienung",
+        "title": "Manuelle Übersteuerung",
         "description": "Für alle Storen; jeder Store kann abweichen. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
         "data": {
           "manual_override": "Manuelle Bewegungen"
@@ -216,16 +216,16 @@
         }
       },
       "override_values": {
-        "title": "Manuelle Bedienung",
+        "title": "Manuelle Übersteuerung",
         "data": {
-          "override_minutes": "Pause für",
-          "override_time": "Pause bis",
+          "override_minutes": "Übersteuerung für",
+          "override_time": "Übersteuerung bis",
           "override_min_move": "Mindeständerung Position",
           "override_min_tilt": "Mindeständerung Neigung",
           "travel_time": "Laufzeit"
         },
         "data_description": {
-          "override_min_move": "Eine manuelle Bewegung pausiert erst, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt.",
+          "override_min_move": "Eine manuelle Bewegung startet erst dann eine manuelle Übersteuerung, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt.",
           "override_min_tilt": "Dasselbe für die Neigung. 0: jede Neigungsänderung zählt.",
           "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
         }
@@ -320,7 +320,7 @@
             },
             "data_description": {
               "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht.",
-              "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Bedienung."
+              "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Übersteuerung."
             }
           },
           "place_section": {
@@ -412,7 +412,7 @@
               "rain": "Regenschutz",
               "occupied": "Belegt",
               "master": "Hauptschalter",
-              "override": "Manuelle Bedienung",
+              "override": "Manuelle Übersteuerung",
               "shade_delay_enable": "Beschattungsverzögerung nur solange",
               "open_delay_enable": "Öffnungsverzögerung nur solange",
               "mode": "Modus",
@@ -472,9 +472,9 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {
             "sun_section": {
               "name": "Sonne",
@@ -550,9 +550,9 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {
             "sun_section": {
               "name": "Sonne",
@@ -628,9 +628,9 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit der Pause dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
-          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Bedienung, dann die Regeln.\n\n{error}",
+          "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {
             "sun_section": {
               "name": "Sonne",
@@ -699,7 +699,7 @@
           }
         },
         "shade": {
-          "title": "Beschattungsaktion und manuelle Bedienung",
+          "title": "Beschattungsaktion und manuelle Übersteuerung",
           "description": "**Standard der Steuerung** folgt der Einstellung der Steuerung, auch wenn sie später geändert wird. Jede andere Auswahl gilt nur für diesen Store. Der nächste Schritt fragt nur, was diese Auswahl braucht.",
           "data": {
             "shade_choice": "Beschattungsaktion",
@@ -767,16 +767,16 @@
               }
             },
             "override": {
-              "name": "Manuelle Bedienung",
+              "name": "Manuelle Übersteuerung",
               "data": {
-                "override_minutes": "Pause für",
-                "override_time": "Pause bis",
+                "override_minutes": "Übersteuerung für",
+                "override_time": "Übersteuerung bis",
                 "override_min_move": "Mindeständerung Position",
                 "override_min_tilt": "Mindeständerung Neigung",
                 "travel_time": "Laufzeit"
               },
               "data_description": {
-                "override_min_move": "Eine manuelle Bewegung pausiert erst, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt. Leer: der Wert der Steuerung, zurzeit {override_min_move_default} %.",
+                "override_min_move": "Eine manuelle Bewegung startet erst dann eine manuelle Übersteuerung, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt. Leer: der Wert der Steuerung, zurzeit {override_min_move_default} %.",
                 "override_min_tilt": "Dasselbe für die Neigung. 0: jede Neigungsänderung zählt. Leer: der Wert der Steuerung, zurzeit {override_min_tilt_default} %.",
                 "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell. Leer: der Wert der Steuerung, zurzeit {travel_time_default} s.",
                 "override_minutes": "Leer: der Wert der Steuerung, zurzeit {override_minutes_default} min.",
@@ -869,7 +869,7 @@
               },
               "data_description": {
                 "blind_delays": "Ein: die Zeile wartet die Beschattungsverzögerung des Stores und hält für seine Öffnungsverzögerung, jeweils nur, solange der zugehörige \"nur solange\"-Sensor ein ist (wie die Standardzeile Sonne). Die Felder Warten und Halten unten gelten dann nicht.",
-                "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Bedienung."
+                "keep_until_raised": "Ein: wenn die Bedingung endet, gilt die Zeile weiter, bis der Store von Hand hochgefahren wird (tiefer fahren oder die Lamellen kippen zählt nicht). Eine Zeit in Halten danach (Minuten) ist dann eine Grenze: die Zeile endet nach dieser Zeit, auch wenn niemand den Store hochgefahren hat (leer: keine Grenze). Sie endet auch, wenn eine Bedingung in Halten nur während nicht mehr zutrifft (z. B. \"jemand ist zu Hause\": sie endet, wenn alle gegangen sind). Hochfahren beendet die Zeile sofort, und die Regeln entscheiden: keine manuelle Übersteuerung."
               }
             },
             "place_section": {
@@ -993,7 +993,7 @@
     },
     "binary_sensor": {
       "override": {
-        "name": "Manuelle Bedienung",
+        "name": "Manuelle Übersteuerung",
         "state_attributes": {
           "since": {
             "name": "Seit"
@@ -1032,7 +1032,7 @@
         "name": "Erneut senden"
       },
       "override_reset": {
-        "name": "Manuelle Bedienung beenden"
+        "name": "Manuelle Übersteuerung beenden"
       },
       "resend_all": {
         "name": "Alle erneut senden"
@@ -1118,10 +1118,10 @@
     "manual_override": {
       "options": {
         "default": "Standard der Steuerung",
-        "off": "Ignorieren (keine Pause)",
-        "target_change": "Pause, bis sich das Ziel ändert",
-        "minutes": "Pause für eine Anzahl Minuten",
-        "time": "Pause bis zu einer Uhrzeit"
+        "off": "Ignorieren (keine Übersteuerung)",
+        "target_change": "Übersteuerung, bis sich das Ziel ändert",
+        "minutes": "Übersteuerung für eine Anzahl Minuten",
+        "time": "Übersteuerung bis zu einer Uhrzeit"
       }
     },
     "blind_condition": {
@@ -1140,7 +1140,7 @@
         "window_closed": "Fenster geschlossen",
         "occupied": "Belegt",
         "not_occupied": "Nicht belegt",
-        "override": "Manuelle Bedienung aktiv",
+        "override": "Manuelle Übersteuerung aktiv",
         "master_on": "Hauptschalter ein",
         "master_off": "Hauptschalter aus",
         "cover_open": "Store ganz offen",
@@ -1276,7 +1276,7 @@
     },
     "test_text": {
       "options": {
-        "live": "**Aktuelle Sensorwerte:** Sonnensensor {sun}, Fenster offen {window}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Regenschutz {rain}{no_rain}, belegt {occupied}, Hauptschalter {master}, manuelle Bedienung {override}, Modus {mode}.",
+        "live": "**Aktuelle Sensorwerte:** Sonnensensor {sun}, Fenster offen {window}, Beschattungssaison {season}{ignore}, Hitzesaison {hot}, Windschutz {wind}, Regenschutz {rain}{no_rain}, belegt {occupied}, Hauptschalter {master}, manuelle Übersteuerung {override}, Modus {mode}.",
         "ignore": "(dieser Store ignoriert die Beschattungssaison)",
         "no_rain": "(nicht für diesen Store)",
         "numbers": "Profilwinkel {profile_angle}, Öffnungsgrenze {open_limit}.",
@@ -1299,7 +1299,7 @@
   "services": {
     "set_mode": {
       "name": "Modus setzen",
-      "description": "Setzt den Modus von Storen und beendet eine manuelle Bedienung. Sendet das Ziel erneut, auch beim selben Modus, ausser Senden ist aus.",
+      "description": "Setzt den Modus von Storen und beendet eine manuelle Übersteuerung. Sendet das Ziel erneut, auch beim selben Modus, ausser Senden ist aus.",
       "fields": {
         "mode": {
           "name": "Modus",
@@ -1313,7 +1313,7 @@
     },
     "resend": {
       "name": "Erneut senden",
-      "description": "Sendet das aktuelle Ziel von Storen erneut und beendet eine manuelle Bedienung."
+      "description": "Sendet das aktuelle Ziel von Storen erneut und beendet eine manuelle Übersteuerung."
     }
   }
 }

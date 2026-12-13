@@ -38,7 +38,7 @@ async def async_setup_entry(
 
 
 class OverrideSensor(BlindEntity, BinarySensorEntity):
-    """On while a manual override pauses the blind."""
+    """On while the blind's manual override is on."""
 
     def __init__(self, blind) -> None:
         """The blind's override."""
@@ -46,7 +46,7 @@ class OverrideSensor(BlindEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        """Whether the blind is paused."""
+        """Whether the manual override is on."""
         return self.blind.override.active
 
     @property

@@ -50,7 +50,7 @@ first row whose condition is true sets the target, and the rows below it
 are ignored. Out of the box, the default rule list works with no edits:
 
 - wind and rain protection, in every mode and with the automation off
-- modes set by hand, and a pause after someone moves a blind by hand
+- modes set by hand, and a manual override after someone moves a blind by hand
 - sun: shade while the sun shines on the window in the shading season.
   On blinds with slats, the slats can tilt just enough to block direct
   sun, so as much daylight as possible gets in.
@@ -79,9 +79,9 @@ hand and shows what it would do.
 
 **Actuators** are the blinds and awnings: covers from their own
 integrations. shade_control sends commands one after another, with a
-pause between them, and works with any cover, including one-way radio
-motors. It notices when someone moves a blind by hand and pauses that
-blind.
+gap between them, and works with any cover, including one-way radio
+motors. It notices when someone moves a blind by hand and then, for a while,
+moves that blind only for wind and rain protection (a manual override).
 
 **Status and monitoring** are shade_control's own entities: what each blind
 should do and why, overrides, the seasons, and wind and rain protection.
@@ -116,10 +116,10 @@ id: `cover.living_room` gives `select.living_room_mode`.
 | **Per blind** | |
 | `select.<blind>_mode` | The mode: `auto`, `open`, `closed`, `shade` or `manual`. An awning's are labelled In and Out. |
 | `sensor.<blind>_target` | What the rules ask for, and in its attributes why. |
-| `binary_sensor.<blind>_override` | On while a manual move pauses the blind. |
+| `binary_sensor.<blind>_override` | On while the blind's manual override is on: a move by hand counted, and the default row *Manual override* holds the blind. |
 | `button.<blind>_resend` | Re-sends the target (and ends an override). |
 | `button.<blind>_override_reset` | Ends an override. |
-| `cover.<blind>` or `cover.<blind>_wrapper` | The [paced cover](docs/paced-covers.md): the cover, with a pause between commands. Use it in groups and dashboards. |
+| `cover.<blind>` or `cover.<blind>_wrapper` | The [paced cover](docs/paced-covers.md): the cover, with a gap between commands. Use it in groups and dashboards. |
 | **For the house** | |
 | `switch.shade_control_automation` | The master switch: turns the whole automation on and off. |
 | `binary_sensor.shade_control_shading_season` | On in the shading season. |
@@ -148,7 +148,7 @@ dashboard). Its **Blinds** page has, for everyone in the house:
 - the entities your rules look at, such as presence or a holiday helper;
 - a card per blind: its target and why, the sun (with sun_exposure also
   until when, or when next), a drawing of the blind with open, stop and
-  close, the slats, the mode as buttons, the pause after a move by hand
+  close, the slats, the mode as buttons, the manual override after a move by hand
   (with *End*) and any errors.
 
 The **Awnings** page (if you have awnings) has the same house card (its

@@ -77,11 +77,12 @@ async def test_lowered_at_night_stays_until_raised(
     hass: HomeAssistant, covers, setup
 ) -> None:
     entry = await night(hass, covers, setup)
-    # Lowered partly at night: the row applies (below the override the
-    # move started), nothing is sent
+    # Lowered partly at night: the row applies, nothing is sent. The
+    # target was hold, so the move starts no override
     move(hass, 40)
     await wait_idle(hass, entry)
     assert trace(hass, "7. Keep down") == "active"
+    assert hass.states.get("binary_sensor.b_override").state == "off"
     # Dawn: the row's condition ends, the latch holds it
     sun(hass, -5)
     await wait_idle(hass, entry)
@@ -98,12 +99,32 @@ async def test_lowered_at_night_stays_until_raised(
     await wait_idle(hass, entry)
     assert trace(hass, "7. Keep down") == "leaving until raised by hand"
     assert target(hass).state == "hold"
+    assert target(hass).attributes["rule"] == "7. Keep down"
+    assert hass.states.get("binary_sensor.b_override").state == "off"
     # Raised: the latch ends, no override, the rules decide at once
     move(hass, 60)
     await wait_idle(hass, entry)
     assert hass.states.get("binary_sensor.b_override").state == "off"
     assert target(hass).state == "shade"
     assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_override_with_an_end_time_starts_during_a_hold(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """An override that ends after some minutes keeps the blind still
+    after the hold ends, so a hand move during a hold starts one."""
+    entry = await night(
+        hass, covers, setup, {"override_end": "minutes", "override_minutes": 30}
+    )
+    move(hass, 40)
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    move(hass, 40, tilt=80)
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "on"
+    assert target(hass).attributes["rule"] == "4. Manual override"
 
 
 async def test_raised_without_sun_opens_even_if_open_was_sent_last(

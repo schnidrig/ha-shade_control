@@ -34,7 +34,7 @@ sun](#tilt-that-blocks-the-sun).
 
 ### Pacing
 
-All commands go out one after another, with a **pause between commands**
+All commands go out one after another, with a **gap between commands**
 (default 2 s). Some blind controllers lose commands that come too
 quickly. A cover that is unavailable gets its command when it's back.
 

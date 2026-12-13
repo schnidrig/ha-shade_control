@@ -2,7 +2,7 @@
 
 It shows the original cover's state and sends its commands through the
 send queue, so HA's own grouping (cover groups, area and floor targets,
-labels) gets the pause between commands. A command through it is a manual
+labels) gets the gap between commands. A command through it is a manual
 command: it starts an override, as a wall switch would (blind.py,
 manual_command). Its ID depends on hiding the original (wrapper.py).
 """

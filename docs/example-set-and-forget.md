@@ -47,7 +47,7 @@ bothers nobody, and leaves the rest to the people in the house.
 | Hot season sensor | the same sensor, 20 °C, 1 K hysteresis | The house's own data: from an average of about 20 °C, the bedrooms go above 25 °C on most days. |
 | Occupancy sensors | none | Presence comes from `zone.home` in the rows (see [below](#presence-from-zonehome)). |
 | Shade delay / open delay | 0 / 15 min (defaults) | Shade at once; a passing cloud doesn't open the blinds. |
-| Manual moves | the default: pause the blind | Someone who moves a blind by hand during the day means it. The rules leave that blind alone for a while. |
+| Manual moves | the default: manual override until the target changes | Someone who moves a blind by hand during the day means it. The rules leave that blind alone for a while. |
 
 ### Each blind
 

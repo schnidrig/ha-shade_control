@@ -1717,7 +1717,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Shading and hot season, wind, rain, delays, pause between
+        """Shading and hot season, wind, rain, delays, gap between
         commands."""
         if user_input is not None:
             # group_covers: an option that was removed
