@@ -106,6 +106,17 @@ def test_minimum_move() -> None:
     # 0: every change of that value counts, not the other's
     assert moved_far(snap("open", 50, 10), snap("open", 51, 10), 0, 50)
     assert not moved_far(snap("open", 50, 10), snap("open", 50, 20), 0, 50)
+    # The tilt counts only at rest, after a move of less than 3 % in position
+    t = OverrideTracker(min_move=15, min_tilt=50)
+    assert not t.moved_enough(snap("open", 50, 100), snap("closing", 50, 0))
+    assert not t.moved_enough(
+        snap("closing", 50, 0), snap("open", 45, 0), snap("open", 50, 100)
+    )
+    assert t.moved_enough(
+        snap("open", 45, 0), snap("open", 46, 60), snap("open", 45, 0)
+    )
+    # (None: the tilt doesn't count)
+    assert not moved_far(snap("open", 85, 0), snap("open", 85, 100), 15, None)
     # Without position or tilt: a change between open and closed counts
     assert not moved_far(snap("open"), snap("closing"), 15, 50)
     assert moved_far(snap("open"), snap("closed"), 15, 50)

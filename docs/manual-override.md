@@ -21,6 +21,10 @@ the **minimum position change** (default 15 %) or the **minimum tilt
 change** (default 50 %). Small nudges add up. So *close* then *stop* on a
 remote, to lower a blind a little, doesn't start one.
 
+A blind's slats turn fully whenever it goes up or down. So the slats
+count only when the blind moved less than 3 % in position: raising a
+blind by 5 % counts as a 5 % move, not as a slat change.
+
 Raising a blind that a row [keeps down until raised by
 hand](rules.md#keep-until-raised-by-hand) starts no override: the rules
 decide at once.

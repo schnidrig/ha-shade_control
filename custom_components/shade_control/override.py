@@ -12,7 +12,10 @@ automation (a parent context), or a remote press that the cover reports.
 A manual change starts an override only once the cover is at least
 min_move % in position, or min_tilt % in tilt, away from where it was last
 left: where our own command took it, or where the last counted move did.
-Smaller nudges add up until they reach it.
+Smaller nudges add up until they reach it. A blind's slats turn fully
+whenever it lifts, so the tilt counts only once the cover has stopped, and
+only if the position moved less than SLAT_MOVE_LIFT % in that hand move:
+a lift counts by its position alone.
 
 Pure logic: blind.py hands it the states and contexts.
 """
@@ -20,7 +23,7 @@ Pure logic: blind.py hands it the states and contexts.
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta
 from typing import Any
 
@@ -30,6 +33,9 @@ MOVING = ("opening", "closing")
 CAUSE_USER = "user"
 CAUSE_AUTOMATION = "automation"
 CAUSE_REMOTE = "remote"
+# A hand move that changes the position by less than this is a slat move:
+# turning the slats can shift the reported position a little.
+SLAT_MOVE_LIFT = 3
 
 # What a hand move led to, strongest first: a move that passes through
 # several (a nudge that grows into an override) keeps the strongest.
@@ -164,13 +170,27 @@ class OverrideTracker:
                 heading = True
         return last if heading else None
 
-    def moved_enough(self, old: CoverSnapshot, new: CoverSnapshot) -> bool:
+    def moved_enough(
+        self,
+        old: CoverSnapshot,
+        new: CoverSnapshot,
+        origin: CoverSnapshot | None = None,
+    ) -> bool:
         """Whether a manual change (old to new) takes the cover at least
         min_move in position or min_tilt in tilt away from where it was left;
-        if so, it's left at new."""
+        if so, it's left at new. origin: where the hand move started. The
+        tilt counts only at rest, and only if the move was a slat move
+        (see slat_move); slats turned by a lift that doesn't count are
+        measured from there."""
         if self.anchor is None:
             self.anchor = old
-        if not moved_far(self.anchor, new, self.min_move, self.min_tilt):
+        slats = slat_move(origin or old, new)
+        if not moved_far(
+            self.anchor, new, self.min_move, self.min_tilt if slats else None
+        ):
+            if new.state not in MOVING and not slats:
+                # Slats turned by a lift: measured from where it left them
+                self.anchor = replace(self.anchor, tilt=new.tilt)
             return False
         self.anchor = new
         return True
@@ -273,18 +293,29 @@ def cause_of(user_id: str | None, parent_id: str | None) -> str:
     return CAUSE_REMOTE
 
 
+def slat_move(origin: CoverSnapshot, new: CoverSnapshot) -> bool:
+    """Whether a hand move from origin, now at new, may count by its tilt:
+    the cover has stopped, and its position moved less than SLAT_MOVE_LIFT
+    (or isn't known). While a blind lifts, its slats turn fully first."""
+    if new.state in MOVING:
+        return False
+    if origin.position is None or new.position is None:
+        return True
+    return abs(new.position - origin.position) < SLAT_MOVE_LIFT
+
+
 def moved_far(
-    old: CoverSnapshot, new: CoverSnapshot, min_move: int, min_tilt: int
+    old: CoverSnapshot, new: CoverSnapshot, min_move: int, min_tilt: int | None
 ) -> bool:
     """Whether the cover moved at least min_move % in position or min_tilt %
-    in tilt. A cover without either: when it ends up open or closed after
-    being in the other state (or moving)."""
+    in tilt (None: the tilt doesn't count). A cover without either: when it
+    ends up open or closed after being in the other state (or moving)."""
     known = False
     for a, b, least in (
         (old.position, new.position, min_move),
         (old.tilt, new.tilt, min_tilt),
     ):
-        if a is None or b is None:
+        if a is None or b is None or least is None:
             continue
         known = True
         if a != b and abs(b - a) >= least:

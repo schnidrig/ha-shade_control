@@ -288,6 +288,15 @@ the cut-off angle
   position or tilt, ending up open after closed (or the other way round)
   does. 0: every change of that value counts. Remote presses and
   paced-cover commands are judged by how far the blind actually moves.
+- **Slats turned by a lift:** a blind turns its slats fully before it
+  lifts, and a remote press reports position and tilt together once it
+  stops. So the tilt counts only at rest (not while `opening`/`closing`),
+  and only if the position moved less than 3 % in that hand move (turning
+  the slats can shift the reported position by a percent or two). A hand
+  move with a bigger position change counts by its position alone; if
+  that's below the minimum, the slats are measured from where it left
+  them, so the next small change doesn't count the lift's tilt. Fixed,
+  not a setting. Position or tilt unknown: the tilt counts at rest.
 - **During a hold:** with the end *when the target changes*, a counted
   move while the target without the override row is `hold` starts no
   override (it would hold the blind just the same and end with the

@@ -111,3 +111,31 @@ async def test_last_move_survives_a_restart(hass: HomeAssistant, covers, setup) 
     assert await hass.config_entries.async_reload(entry.entry_id)
     await wait_idle(hass, entry)
     assert last_move(hass) == found
+
+
+async def test_slats_turned_by_a_lift_dont_count(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """A blind's slats turn fully whenever it lifts: a small lift counts by
+    its position alone, a slat move (position moved < 3 %) by its tilt."""
+    entry = await started(hass, covers, setup)
+    # Slats open (no context, within the reset's travel time: ours)
+    move(hass, "open", 100, 100)
+    await wait_idle(hass, entry)
+    # Down 5 %: the slats close first, while it moves
+    for state, pos, tilt in (("closing", 100, 0), ("open", 95, 0)):
+        move(hass, state, pos, tilt, context=USER)
+        await wait_idle(hass, entry)
+        assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert last_move(hass)["outcome"] == "below_minimum"
+    # Only the slats (the position shifts a little): that counts
+    move(hass, "open", 94, 0, context=USER)
+    move(hass, "open", 96, 40, context=USER)
+    await wait_idle(hass, entry)
+    # (measured from where the lift left the slats: 0)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    move(hass, "opening", 96, 40, context=USER)
+    move(hass, "open", 97, 80, context=USER)
+    await wait_idle(hass, entry)
+    assert last_move(hass)["outcome"] == "override_started"
+    assert last_move(hass)["outcome"] == "override_started"

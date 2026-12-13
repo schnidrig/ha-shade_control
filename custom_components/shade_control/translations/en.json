@@ -226,7 +226,7 @@
         },
         "data_description": {
           "override_min_move": "A manual move starts an override only once the position is this far from where the blind was left; smaller nudges add up. 0: every position change counts.",
-          "override_min_tilt": "The same for the tilt. 0: every tilt change counts.",
+          "override_min_tilt": "The same for the tilt. Only when the position moved less than 3 % (the slats turn fully when a blind lifts). 0: every tilt change counts.",
           "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual."
         }
       },
@@ -777,7 +777,7 @@
               },
               "data_description": {
                 "override_min_move": "A manual move starts an override only once the position is this far from where the blind was left; smaller nudges add up. 0: every position change counts. Empty: the controller's, now {override_min_move_default} %.",
-                "override_min_tilt": "The same for the tilt. 0: every tilt change counts. Empty: the controller's, now {override_min_tilt_default} %.",
+                "override_min_tilt": "The same for the tilt. Only when the position moved less than 3 % (the slats turn fully when a blind lifts). 0: every tilt change counts. Empty: the controller's, now {override_min_tilt_default} %.",
                 "travel_time": "Cover changes within this time after our own command, heading towards its target, don't count as manual. Empty: the controller's, now {travel_time_default} s.",
                 "override_minutes": "Empty: the controller's, now {override_minutes_default} min.",
                 "override_time": "Empty: the controller's, now {override_time_default}."

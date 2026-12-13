@@ -1291,7 +1291,7 @@ class Blind:
             before,
         )
         anchor = self.override.anchor or before
-        if self.override.moved_enough(before, after):
+        if self.override.moved_enough(before, after, move.origin):
             if raised(anchor, after, self.override.min_move) and self._end_latches(
                 by_command=sent is not None
             ):
