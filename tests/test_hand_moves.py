@@ -139,3 +139,24 @@ async def test_slats_turned_by_a_lift_dont_count(
     await wait_idle(hass, entry)
     assert last_move(hass)["outcome"] == "override_started"
     assert last_move(hass)["outcome"] == "override_started"
+
+
+async def test_slat_steps_after_our_open_add_up(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Slat steps down by remote, right after shade_control's open: not
+    ours (the slats go the other way), so they add up to an override. The
+    last report before "open" can have the final position already."""
+    entry = await started(hass, covers, setup)
+    move(hass, "open", 100, 100)  # (ours: within the open's travel time)
+    await wait_idle(hass, entry)
+    for tilt in (90, 80, 70, 60):
+        move(hass, "closing", 100, tilt + 10)
+        move(hass, "open", 100, tilt)
+        await wait_idle(hass, entry)
+        assert hass.states.get("binary_sensor.b_override").state == "off"
+    move(hass, "closing", 100, 59)
+    move(hass, "closing", 100, 50)
+    move(hass, "open", 100, 50)
+    await wait_idle(hass, entry)
+    assert last_move(hass)["outcome"] == "override_started"

@@ -133,6 +133,39 @@ def test_position_against_the_heading_isnt_ours() -> None:
     assert not t.is_own(None, None, later, snap("closed", 0), snap("closed", 5))
 
 
+def test_slats_against_the_command_arent_ours() -> None:
+    t = OverrideTracker(travel_time=timedelta(seconds=120))
+    t.record(OwnCommand("c1", T0, "open"))
+    later = T0 + timedelta(seconds=30)
+    # A slat step down after an open: "open" at the same position
+    assert not t.is_own(
+        None, None, later, snap("closing", 100, 90), snap("open", 100, 80)
+    )
+    assert t.is_own(None, None, later, snap("opening", 90, 0), snap("open", 100, 100))
+    t.record(OwnCommand("c2", T0, "closed"))
+    assert not t.is_own(None, None, later, snap("closed", 0, 0), snap("closed", 0, 30))
+
+
+def test_a_command_is_done_once_the_cover_arrived() -> None:
+    t = OverrideTracker(travel_time=timedelta(seconds=120))
+    command = OwnCommand("c1", T0, "open")
+    t.record(command)
+    later = T0 + timedelta(seconds=30)
+    # Already there (it never moved): the travel time stays
+    t.follow(command, snap("open", 100, 100))
+    assert t.is_own(None, None, later, snap("open", 90, 100), snap("opening", 95, 100))
+    t.follow(command, snap("opening", 50, 0))
+    t.follow(command, snap("open", 100, 0))  # the slats still turning
+    assert not command.arrived
+    t.follow(command, snap("open", 100, 100))
+    assert command.arrived
+    assert not t.is_own(
+        None, None, later, snap("open", 90, 100), snap("opening", 95, 100)
+    )
+    # Its own context still counts
+    assert t.is_own("c1", None, later, snap("open", 90, 100), snap("opening", 95, 100))
+
+
 def test_raised_needs_the_minimum_move_up() -> None:
     assert raised(snap("open", 20), snap("open", 40), 15)
     assert not raised(snap("open", 20), snap("open", 30), 15)

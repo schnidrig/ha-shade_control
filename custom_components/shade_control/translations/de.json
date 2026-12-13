@@ -227,7 +227,7 @@
         "data_description": {
           "override_min_move": "Eine manuelle Bewegung startet erst dann eine manuelle Übersteuerung, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt.",
           "override_min_tilt": "Dasselbe für die Neigung. Nur wenn sich die Position um weniger als 3 % bewegt hat (beim Heben und Senken drehen die Lamellen ganz). 0: jede Neigungsänderung zählt.",
-          "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell."
+          "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell, bis der Behang dort angehalten hat."
         }
       },
       "rules": {
@@ -778,7 +778,7 @@
               "data_description": {
                 "override_min_move": "Eine manuelle Bewegung startet erst dann eine manuelle Übersteuerung, wenn die Position so weit von der zuletzt angefahrenen weg ist; kleinere Schritte zählen zusammen. 0: jede Positionsänderung zählt. Leer: der Wert der Steuerung, zurzeit {override_min_move_default} %.",
                 "override_min_tilt": "Dasselbe für die Neigung. Nur wenn sich die Position um weniger als 3 % bewegt hat (beim Heben und Senken drehen die Lamellen ganz). 0: jede Neigungsänderung zählt. Leer: der Wert der Steuerung, zurzeit {override_min_tilt_default} %.",
-                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell. Leer: der Wert der Steuerung, zurzeit {travel_time_default} s.",
+                "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell, bis der Behang dort angehalten hat. Leer: der Wert der Steuerung, zurzeit {travel_time_default} s.",
                 "override_minutes": "Leer: der Wert der Steuerung, zurzeit {override_minutes_default} min.",
                 "override_time": "Leer: der Wert der Steuerung, zurzeit {override_time_default}."
               }

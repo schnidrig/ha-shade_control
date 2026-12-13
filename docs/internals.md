@@ -275,9 +275,17 @@ the cut-off angle
 - Changes without a context within the **travel time** (default 120 s)
   after its last command, heading toward that command's end state, are
   its own too (some controllers update state and position on their own
-  timer while a blind moves). A position going the other way never is.
+  timer while a blind moves). A position or tilt going the other way
+  never is (slats closing after an open stay `open` at the same position).
   After a favourite-position command (no known end state), every
   context-less change within the travel time counts as its own.
+- The travel time ends early once the cover has moved for the command
+  and then stopped at its end (open/closed: position and tilt too, as some
+  covers report the end position before the slats have turned). A cover
+  that was already there keeps the whole travel time.
+- A hand move that began after the command keeps its context-less
+  changes to the end, even one that looks like the command's: a remote
+  press can report its final position while still `closing`, then `open`.
 - Changes while the cover is unavailable and the first state after it
   comes back don't count; nor do changes while protected or in mode
   `manual`. During a simulation (master switch off) they count.

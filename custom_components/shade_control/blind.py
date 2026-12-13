@@ -1278,6 +1278,18 @@ class Blind:
         sent = self.override.sent_command(
             context.id, context.parent_id, now, before, after, context.user_id
         )
+        if (
+            sent is not None
+            and self.moves.current is not None
+            and sent.at < self.moves.current.start
+            and sent.context_id not in (context.id, context.parent_id)
+        ):
+            # Judged by the travel time only, but a hand move began after
+            # the command: the change is part of it (its last report can
+            # look like ours)
+            sent = None
+        if sent is not None:
+            self.override.follow(sent, after)
         if sent is not None and sent.cause is None:
             self.override.anchor = after
             self._settle(now, after)

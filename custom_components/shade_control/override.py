@@ -70,14 +70,15 @@ class CoverSnapshot:
     tilt: int | None = None
 
 
-@dataclass(frozen=True)
+@dataclass
 class OwnCommand:
     """A command shade_control sent to a cover.
 
     expected: "open" or "closed" (heading), "position" (towards position),
     "tilt" or "any" (favourite position: no known end state). cause: set for
     a paced cover's command (a person's or an automation's): the changes it
-    causes are manual moves with this cause, not ours.
+    causes are manual moves with this cause, not ours. moved, arrived: the
+    cover moved for it, then stopped at its end (see OverrideTracker.follow).
     """
 
     context_id: str
@@ -86,6 +87,32 @@ class OwnCommand:
     position: int | None = None
     tilt: int | None = None
     cause: str | None = None
+    moved: bool = False
+    arrived: bool = False
+
+    def at_end(self, snapshot: CoverSnapshot) -> bool:
+        """Whether the cover stands where this command sends it."""
+        if snapshot.state in MOVING:
+            return False
+        match self.expected:
+            # The slats too: some covers report the end position first
+            case "open":
+                return (
+                    snapshot.state == "open"
+                    and snapshot.position in (None, 100)
+                    and snapshot.tilt in (None, 100)
+                )
+            case "closed":
+                return (
+                    snapshot.state == "closed"
+                    and snapshot.position in (None, 0)
+                    and snapshot.tilt in (None, 0)
+                )
+            case "position":
+                return self.position is not None and snapshot.position == self.position
+            case "tilt":
+                return self.tilt is not None and snapshot.tilt == self.tilt
+        return False
 
 
 def _towards(old: int | None, new: int | None, goal: int | None) -> bool:
@@ -152,23 +179,40 @@ class OverrideTracker:
         if user_id is not None or parent_id is not None or not self.commands:
             return None
         last = self.commands[-1]
-        if now - last.at > self.travel_time:
+        # Once the cover has stopped where the command sent it, later
+        # changes aren't the command's
+        if last.arrived or now - last.at > self.travel_time:
             return None
         match last.expected:
-            # A position going the other way isn't ours, whatever the state
+            # A position or tilt going the other way isn't ours, whatever
+            # the state (slats closing after an open stay "open" at the
+            # same position)
             case "open":
-                heading = not _falling(old, new) and (
-                    new.state in ("opening", "open") or _rising(old, new)
+                heading = (
+                    not _falling(old, new)
+                    and not _tilt_falling(old, new)
+                    and (new.state in ("opening", "open") or _rising(old, new))
                 )
             case "closed":
-                heading = not _rising(old, new) and (
-                    new.state in ("closing", "closed") or _falling(old, new)
+                heading = (
+                    not _rising(old, new)
+                    and not _tilt_rising(old, new)
+                    and (new.state in ("closing", "closed") or _falling(old, new))
                 )
             case "position":
                 heading = _towards(old.position, new.position, last.position)
             case _:  # tilt, favourite: any change during the travel time
                 heading = True
         return last if heading else None
+
+    def follow(self, command: OwnCommand, new: CoverSnapshot) -> None:
+        """A cover change the command caused: once the cover has moved for
+        it and then stopped at its end, the command is done (a cover that
+        was already there keeps the travel time)."""
+        if new.state in MOVING:
+            command.moved = True
+        elif command.moved and command.at_end(new):
+            command.arrived = True
 
     def moved_enough(
         self,
@@ -260,6 +304,14 @@ def _rising(old: CoverSnapshot, new: CoverSnapshot) -> bool:
         and new.position is not None
         and new.position > old.position
     )
+
+
+def _tilt_rising(old: CoverSnapshot, new: CoverSnapshot) -> bool:
+    return old.tilt is not None and new.tilt is not None and new.tilt > old.tilt
+
+
+def _tilt_falling(old: CoverSnapshot, new: CoverSnapshot) -> bool:
+    return old.tilt is not None and new.tilt is not None and new.tilt < old.tilt
 
 
 def _falling(old: CoverSnapshot, new: CoverSnapshot) -> bool:
