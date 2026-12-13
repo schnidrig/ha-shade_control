@@ -289,6 +289,18 @@ the cut-off angle
 - Changes while the cover is unavailable and the first state after it
   comes back don't count; nor do changes while protected or in mode
   `manual`. During a simulation (master switch off) they count.
+- **One hand move, judged at its end:** manual changes belong to one
+  move until none came for 5 s (`MOVE_QUIET`, fixed) while the cover
+  stands still; a wheel's correction is part of it. Then it is judged
+  once, from where it began to where the cover stopped: the minimum move,
+  the slat rule, a raise that ends a keep-until-raised row. So an
+  override starts (and a latch ends) 5 s after the cover stops, not while
+  it moves. When a move begins, a command of ours still waiting in the
+  queue is dropped (it would go out in the middle of it); after a move
+  below the minimum the rules decide again and send it. Sending back
+  within the position limits stays immediate; where our command stops
+  the cover then is where the move ends. During a move our own changes
+  don't move the anchor.
 - **Minimum move:** measured from where the blind was last left (its own
   command, or the last counted move). Position and tilt have their own
   thresholds (default 15 % and 50 %); either is enough. Smaller nudges add
@@ -316,9 +328,9 @@ the cut-off angle
   `move`: the hand move that started it, once the cover stopped.
 - **Hand moves** (`MoveRecorder`, `HandMove` in `override.py`): every
   change that isn't our own belongs to a move, from where the cover last
-  stood still (not opening or closing) to where it stops again, so a
-  remote press with many state updates is one move. Our own changes
-  during it don't end it; unavailable drops it. A finished move that
+  stood still (not opening or closing) to where it stops for 5 s, so a
+  remote press with many state updates, and a correction right after, is
+  one move. Our own changes during it don't end it; unavailable drops it. A finished move that
   changed the state, position or tilt is the override sensor's
   `last_move` (also stored, so it survives a restart): `start` and `end`
   (ISO times), `cause`, `from` and `to` (`state`, `position`, `tilt`),

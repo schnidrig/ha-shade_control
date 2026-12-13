@@ -1,7 +1,13 @@
 """The last move by hand, on the override sensor: from where to where,
 by whom, and what it led to."""
 
+from datetime import timedelta
+
+import pytest
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .conftest import FEATURES, add_cover, blind, blind_of, wait_idle
 
@@ -160,3 +166,67 @@ async def test_slat_steps_after_our_open_add_up(
     move(hass, "open", 100, 50)
     await wait_idle(hass, entry)
     assert last_move(hass)["outcome"] == "override_started"
+
+
+async def quiet(hass, entry, freezer, seconds: float) -> None:
+    freezer.tick(timedelta(seconds=seconds))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await wait_idle(hass, entry)
+
+
+@pytest.mark.real_move_quiet
+async def test_a_correction_is_the_same_move(
+    hass: HomeAssistant, covers, setup, freezer
+) -> None:
+    """The wheel stops 25 % down; corrected 2 s later to 10 % down: one
+    move of 10 %, judged once no change came for 5 s."""
+    entry = await started(hass, covers, setup)
+    await quiet(hass, entry, freezer, 130)  # past the reset's travel time
+    before = last_move(hass)
+    for state, pos in (("closing", 90), ("open", 75)):
+        move(hass, state, pos)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 2)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert last_move(hass) == before
+    for state, pos in (("opening", 80), ("open", 90)):
+        move(hass, state, pos)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 4)
+    assert last_move(hass) == before  # 4 s after the correction: going on
+    await quiet(hass, entry, freezer, 2)
+    found = last_move(hass)
+    assert (found["from"]["position"], found["to"]["position"]) == (100, 90)
+    assert found["outcome"] == "below_minimum"
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    # After a break, a new move: 90 → 70 counts
+    for state, pos in (("closing", 80), ("open", 70)):
+        move(hass, state, pos)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 6)
+    found = last_move(hass)
+    assert (found["from"]["position"], found["to"]["position"]) == (90, 70)
+    assert found["outcome"] == "override_started"
+
+
+@pytest.mark.real_move_quiet
+async def test_a_lift_and_its_slat_correction_are_one_lift(
+    hass: HomeAssistant, covers, setup, freezer
+) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "open", 100, 100)  # (ours: within the open's travel time)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 130)
+    # Down 5 % (the slats close), then the slats opened again a bit
+    for state, pos, tilt in (("closing", 98, 0), ("open", 95, 0)):
+        move(hass, state, pos, tilt)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 2)
+    for state, pos, tilt in (("opening", 95, 30), ("open", 95, 60)):
+        move(hass, state, pos, tilt)
+    await wait_idle(hass, entry)
+    await quiet(hass, entry, freezer, 6)
+    found = last_move(hass)
+    assert (found["to"]["position"], found["to"]["tilt"]) == (95, 60)
+    assert found["outcome"] == "below_minimum"
+    assert hass.states.get("binary_sensor.b_override").state == "off"

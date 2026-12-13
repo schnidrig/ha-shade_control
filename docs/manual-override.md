@@ -21,6 +21,12 @@ the **minimum position change** (default 15 %) or the **minimum tilt
 change** (default 50 %). Small nudges add up. So *close* then *stop* on a
 remote, to lower a blind a little, doesn't start one.
 
+Moves that follow each other with less than 5 seconds in between are one
+move, judged once the blind has stood still for 5 seconds: from where it
+started to where it ended up. So a remote's wheel that stops off the
+mark, and the correction after it, count as one move. The manual override
+starts 5 seconds after the blind stops.
+
 A blind's slats turn fully whenever it goes up or down. So the slats
 count only when the blind moved less than 3 % in position: raising a
 blind by 5 % counts as a 5 % move, not as a slat change.

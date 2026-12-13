@@ -47,6 +47,9 @@ const MAX_LINES = 60;
 // A hand move's own changes (override on, where it stopped) come this
 // close to its start and end
 const MOVE_SLACK = 3000;
+// A hand move is judged this long after the cover stopped (the override
+// starts then)
+const MOVE_QUIET = 5000;
 const MOVING = new Set(["opening", "closing"]);
 
 const STYLE = `
@@ -265,7 +268,7 @@ class ShadeControlLogCard extends HTMLElement {
       }
       previous = entry;
     }
-    const during = (at, m) => at >= m.startAt - MOVE_SLACK && at <= m.endAt + MOVE_SLACK;
+    const during = (at, m) => at >= m.startAt - MOVE_SLACK && at <= m.endAt + MOVE_QUIET + MOVE_SLACK;
     for (const { at, a } of starts) {
       const until = a.until === "target_change" ? t.card.log.nextTarget : time(a.until);
       const move = moves.find((m) => m.move.outcome === "override_started" && during(at, m));

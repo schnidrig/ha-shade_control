@@ -78,6 +78,11 @@ internals. Where docs and code disagree, ask which one is meant.
   if unchanged. Also ended by the keep time (latest end), *keep only
   while*, `set_mode` and a fully open cover (no latch starts then either).
   It survives restarts, re-sends and the master switch.
+- A hand move is every manual change until 5 s without one while the
+  cover stands still (a wheel's correction is part of it), judged once at
+  its end from where it began to where it stopped. Slats count only if
+  the position moved less than 3 % in it (they turn fully with a lift).
+  Sending back within the position limits stays immediate.
 - A hand move while the target is `hold` starts no override when the
   override ends at a target change (it would change nothing); with an
   end after minutes or at a time it does. "Pause" isn't used for the

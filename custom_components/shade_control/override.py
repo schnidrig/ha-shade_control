@@ -12,10 +12,11 @@ automation (a parent context), or a remote press that the cover reports.
 A manual change starts an override only once the cover is at least
 min_move % in position, or min_tilt % in tilt, away from where it was last
 left: where our own command took it, or where the last counted move did.
-Smaller nudges add up until they reach it. A blind's slats turn fully
-whenever it lifts, so the tilt counts only once the cover has stopped, and
-only if the position moved less than SLAT_MOVE_LIFT % in that hand move:
-a lift counts by its position alone.
+Smaller nudges add up until they reach it. This is judged once per hand
+move, when it ends: MOVE_QUIET without a manual change, from where it
+began to where the cover stopped. A blind's slats turn fully whenever it
+lifts, so the tilt counts only if the position moved less than
+SLAT_MOVE_LIFT % in that hand move: a lift counts by its position alone.
 
 Pure logic: blind.py hands it the states and contexts.
 """
@@ -33,6 +34,9 @@ MOVING = ("opening", "closing")
 CAUSE_USER = "user"
 CAUSE_AUTOMATION = "automation"
 CAUSE_REMOTE = "remote"
+# A hand move ends after this long without a manual change: a remote's
+# wheel often stops off the mark, and the correction is the same move.
+MOVE_QUIET = timedelta(seconds=5)
 # A hand move that changes the position by less than this is a slat move:
 # turning the slats can shift the reported position a little.
 SLAT_MOVE_LIFT = 3
@@ -394,13 +398,19 @@ def changed(old: CoverSnapshot, new: CoverSnapshot) -> bool:
 @dataclass
 class HandMove:
     """One move by hand, from where the cover was at rest to where it
-    stopped (a remote press comes as many state changes)."""
+    stopped: all manual changes until none came for MOVE_QUIET (a remote
+    press comes as many state changes, a correction follows the wheel).
+    by_command: through a paced cover. final, stopped: where and when the
+    cover last stood still."""
 
     start: datetime
     cause: str
     origin: CoverSnapshot
     outcome: str | None = None
     sent_back: bool = False
+    by_command: bool = False
+    final: CoverSnapshot | None = None
+    stopped: datetime | None = None
 
     def note(self, outcome: str | None) -> None:
         """What one change of the move led to; the strongest stays."""
@@ -425,31 +435,42 @@ class MoveRecorder:
         self.rest, self.current = rest, None
 
     def begin(self, now: datetime, cause: str, before: CoverSnapshot) -> HandMove:
-        """A manual change: the move it belongs to (a new one if the cover
-        was at rest)."""
+        """A manual change: the move it belongs to (a new one if none is
+        going on)."""
         if self.current is None:
             self.current = HandMove(now, cause, self.rest or before)
         return self.current
 
-    def settle(self, now: datetime, snapshot: CoverSnapshot) -> bool:
-        """A cover change (anyone's). At rest, a move going on ends there.
-        Whether a move was finished (and changed the cover)."""
+    def change(self, now: datetime, snapshot: CoverSnapshot) -> bool:
+        """A cover change (anyone's, after begin for a manual one). Whether
+        the cover stands still now."""
         if snapshot.state in MOVING:
             return False
-        self.rest = snapshot
+        if self.current is None:
+            self.rest = snapshot
+        else:
+            self.current.final, self.current.stopped = snapshot, now
+        return True
+
+    def finish(self) -> HandMove | None:
+        """The move going on ends (quiet for MOVE_QUIET): recorded as the
+        last one if it changed the cover. The finished move, if any."""
         move, self.current = self.current, None
-        if move is None or not changed(move.origin, snapshot):
-            return False
+        if move is None or move.final is None:
+            return None
+        self.rest = move.final
+        if not changed(move.origin, move.final):
+            return None
         self.last = {
             "start": move.start.isoformat(),
-            "end": now.isoformat(),
+            "end": (move.stopped or move.start).isoformat(),
             "cause": move.cause,
             "from": _snapshot_dict(move.origin),
-            "to": _snapshot_dict(snapshot),
+            "to": _snapshot_dict(move.final),
             "outcome": move.outcome or MOVE_BELOW_MINIMUM,
             "sent_back": move.sent_back,
         }
-        return True
+        return move
 
 
 def _snapshot_dict(snapshot: CoverSnapshot) -> dict[str, Any]:

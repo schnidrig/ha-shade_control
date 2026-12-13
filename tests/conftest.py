@@ -6,13 +6,17 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.shade_control import controller as controller_module
+from custom_components.shade_control import (
+    blind as blind_module,
+    controller as controller_module,
+)
 from custom_components.shade_control.const import DOMAIN, SUBENTRY_BLIND
 from homeassistant.components.cover import DATA_COMPONENT as COVER_COMPONENT
 from homeassistant.config_entries import ConfigSubentryData
@@ -43,6 +47,17 @@ def fast_tilt_sequence():
         patch.object(controller_module, "STILL_GRACE", 0),
         patch.object(controller_module, "STILL_POLL", 0.01),
     ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def no_move_quiet(request):
+    """A hand move ends as soon as the cover stops (tests marked
+    real_move_quiet keep the quiet time)."""
+    if request.node.get_closest_marker("real_move_quiet"):
+        yield
+        return
+    with patch.object(blind_module, "MOVE_QUIET", timedelta(0)):
         yield
 
 

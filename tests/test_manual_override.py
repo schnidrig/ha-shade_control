@@ -82,6 +82,7 @@ async def test_remote_close_and_stop_a_tad(hass: HomeAssistant, covers, setup) -
 async def test_remote_and_automation_causes(hass: HomeAssistant, covers, setup) -> None:
     entry = await started(hass, covers, setup)
     move(hass, "closing", 50)  # no user, no parent: a remote press
+    move(hass, "open", 50)
     await wait_idle(hass, entry)
     assert hass.states.get("binary_sensor.b_override").attributes["cause"] == "remote"
     await hass.services.async_call(

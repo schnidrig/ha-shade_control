@@ -110,8 +110,8 @@ The row ends when:
 
 Moving the blind down or tilting only the slats doesn't end it.
 
-When someone raises the blind, the rules decide at once and the new
-target is sent. No manual override starts. So you can raise every blind
+When someone raises the blind, the rules decide as soon as it has stood
+still for 5 seconds, and the new target is sent. No manual override starts. So you can raise every blind
 in the morning, and each one shades if the sun shines in.
 
 This needs shade_control to notice hand moves: it doesn't work with

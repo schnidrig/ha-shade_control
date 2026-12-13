@@ -42,7 +42,10 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import condition, config_validation as cv
-from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_point_in_utc_time,
+)
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -136,6 +139,7 @@ from .override import (
     MOVE_OVERRIDE_ON,
     MOVE_OVERRIDE_STARTED,
     MOVE_PROTECTED,
+    MOVE_QUIET,
     MOVE_TEST,
     CoverSnapshot,
     MoveRecorder,
@@ -306,6 +310,9 @@ class Blind:
         self.rule_inputs: dict[str, list[str]] = {}
         self._timer: CALLBACK_TYPE | None = None
         self._waiter: asyncio.Task[None] | None = None
+        # Ends the hand move going on, once no manual change came for a while
+        self._move_timer: CALLBACK_TYPE | None = None
+        self.move_quiet = MOVE_QUIET
         self._listeners: list[Callable[[], None]] = []
         # Test mode: the inputs of an executed test (never stored)
         self.test: TestInputs | None = None
@@ -434,6 +441,7 @@ class Blind:
     @callback
     def stop(self) -> None:
         """Cancel timers and tasks."""
+        self._cancel_move_timer()
         if self._timer:
             self._timer()
             self._timer = None
@@ -1260,12 +1268,14 @@ class Blind:
     def _on_cover(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
         if new is None or new.state == STATE_UNAVAILABLE:
+            self._cancel_move_timer()
             self.moves.reset(None)
             self._notify()
             return
         if old is None or old.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             # Back (or first state): doesn't count as a manual move.
             self.override.anchor = _snapshot(new)
+            self._cancel_move_timer()
             self.moves.reset(_snapshot(new))
             if self.catch_up:
                 self.refresh(force=True)
@@ -1291,10 +1301,18 @@ class Blind:
         if sent is not None:
             self.override.follow(sent, after)
         if sent is not None and sent.cause is None:
-            self.override.anchor = after
-            self._settle(now, after)
+            # Ours. During a hand move, the anchor stays where the move
+            # began (it's judged when it ends), but it ends where we take it
+            if self.moves.current is None:
+                self.override.anchor = after
+                self.moves.change(now, after)
+            elif self.moves.change(now, after):
+                # Stopped where we took it (sent back): the quiet time runs
+                self._quiet()
             return
-        # A manual move: by hand, or by a command through the paced cover
+        # A manual move: by hand, or by a command through the paced cover.
+        # Judged when it ends, MOVE_QUIET after the last manual change.
+        new_move = self.moves.current is None
         move = self.moves.begin(
             now,
             sent.cause
@@ -1302,35 +1320,75 @@ class Blind:
             else cause_of(context.user_id, context.parent_id),
             before,
         )
-        anchor = self.override.anchor or before
-        if self.override.moved_enough(before, after, move.origin):
-            if raised(anchor, after, self.override.min_move) and self._end_latches(
-                by_command=sent is not None
-            ):
-                move.note(MOVE_HOLD_ENDED)
-            elif sent is None:
-                move.note(self._manual_move(now, context))
-            else:
-                move.note(self._manual_move(now, context, sent.cause, by_command=True))
-        else:
-            move.note(MOVE_BELOW_MINIMUM)
+        if sent is not None:
+            move.by_command = True
+        elif new_move:
+            # Our command still waiting would go out in the middle of it
+            self.controller.queue.cancel(self.id)
+            self.seq += 1
+            self.pending_key = None
+        self._cancel_move_timer()
         # Moved outside the limits by someone else (a remote can't stop
-        # there): back, in every mode, also during a test.
+        # there): back at once, in every mode, also during a test.
         if self._keep_within_limits():
             move.sent_back = True
-        self._settle(now, after)
+        if self.moves.change(now, after):
+            self._quiet()
+        self._notify()
 
-    def _settle(self, now: datetime, after: CoverSnapshot) -> None:
-        """The cover changed: a hand move that came to rest is recorded."""
-        if self.moves.settle(now, after):
+    def _quiet(self) -> None:
+        """The cover stopped during a hand move: it ends after the quiet
+        time, unless another manual change comes."""
+        self._cancel_move_timer()
+        if self.move_quiet:
+            self._move_timer = async_call_later(
+                self.hass, self.move_quiet, self._on_move_quiet
+            )
+        else:
+            self._end_move()
+
+    def _cancel_move_timer(self) -> None:
+        if self._move_timer:
+            self._move_timer()
+            self._move_timer = None
+
+    @callback
+    def _on_move_quiet(self, _now: datetime) -> None:
+        self._move_timer = None
+        self._end_move()
+
+    def _end_move(self) -> None:
+        """No manual change came for MOVE_QUIET: the hand move ends, judged
+        from where it began to where the cover stopped."""
+        move = self.moves.current
+        if move is None or move.final is None:
+            self.moves.finish()
+            return
+        now = dt_util.utcnow()
+        final = move.final
+        anchor = self.override.anchor or move.origin
+        if self.override.moved_enough(move.origin, final, move.origin):
+            if raised(anchor, final, self.override.min_move) and self._end_latches(
+                by_command=move.by_command
+            ):
+                move.note(MOVE_HOLD_ENDED)
+            else:
+                move.note(
+                    self._manual_move(now, move.cause, by_command=move.by_command)
+                )
+        else:
+            move.note(MOVE_BELOW_MINIMUM)
+            # A command we dropped when the move began goes out now
+            self.refresh()
+        if self.moves.finish() is not None:
             _LOGGER.debug("%s moved by hand: %s", self.cover, self.moves.last)
             if (
                 self.override.active
                 and self.moves.last["outcome"] == MOVE_OVERRIDE_STARTED
             ):
                 self.override.move = self.moves.last
-            self._notify()
-            self.controller.save()
+        self._notify()
+        self.controller.save()
 
     def _end_latches(self, *, by_command: bool = False) -> bool:
         """A hand move up ends the latched rows. Then the rules decide at
@@ -1363,8 +1421,7 @@ class Blind:
     def _manual_move(
         self,
         now: datetime,
-        context: Context,
-        cause: str | None = None,
+        cause: str,
         *,
         by_command: bool = False,
     ) -> str:
@@ -1392,7 +1449,6 @@ class Blind:
             and self.settings[CONF_OVERRIDE_END] == END_TARGET_CHANGE
         ):
             return MOVE_DURING_HOLD
-        cause = cause or cause_of(context.user_id, context.parent_id)
         _LOGGER.debug("%s moved by %s: manual override", self.cover, cause)
         self.override.start(
             now,

@@ -211,6 +211,7 @@ async def test_close_and_stop_a_tad_starts_no_override(
     await close(hass, {"entity_id": "cover.b_wrapper"}, user)
     await wait_idle(hass, entry)
     report("closing", 85, Context(id=covers.calls[-1].context_id))
+    report("open", 85)
     await wait_idle(hass, entry)
     assert b.override.active and b.override.cause == "user"
 
