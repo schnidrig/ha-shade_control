@@ -561,7 +561,10 @@ flow takes the stored values as the first three steps would unchanged
   sun_exposure's strategy, and for the cards: the entity registry
   (`config/entity_registry/list`, which every user may read; fetched
   again when `hass.entities` changes), shared by all cards on a page,
-  and the translation of shade_control's fixed English texts.
+  and the translation of shade_control's fixed English texts. Times
+  (`formatTime`) follow the user's profile as HA's own do: language,
+  time zone (local or server) and time format (24 h, 12 h, the
+  browser's, or the language's).
 - `shade-control-blind-card.js`: the blind card
   (`custom:shade-control-blind-card`; `blind`: the paced cover, `name`,
   `navigation_path`). In the card picker (`window.customCards`), with a

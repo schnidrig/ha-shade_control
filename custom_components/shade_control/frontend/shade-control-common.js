@@ -664,12 +664,27 @@ export function timeZone(hass) {
   return hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
 }
 
-/** A time as HH:MM in the user's time zone (or the server's). */
+/**
+ * The clock the user chose in their profile, as Intl's hourCycle: 24 h, 12 h,
+ * the browser's ("system"), or the language's (undefined, as HA does).
+ */
+export function hourCycle(hass) {
+  const format = hass.locale?.time_format;
+  if (format === "24") return "h23";
+  if (format === "12") return "h12";
+  if (format === "system") {
+    return new Date(2023, 0, 1, 22).toLocaleTimeString().includes("10") ? "h12" : "h23";
+  }
+  return undefined;
+}
+
+/** A time as HH:MM in the user's time zone (or the server's) and clock. */
 export function formatTime(hass, date) {
   const zone = timeZone(hass);
   return new Intl.DateTimeFormat(hass.locale?.language || hass.language || "en", {
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: hourCycle(hass),
     timeZone: zone,
   }).format(date);
 }
