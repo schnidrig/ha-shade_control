@@ -174,6 +174,31 @@ async def test_block_the_sun(
     assert covers.simple() == []
 
 
+async def test_block_the_sun_after_restart(hass: HomeAssistant, covers, setup) -> None:
+    """After a restart the re-tilt starts from the slats as they are: the
+    same tilt isn't sent again (which would start the interval anew), and
+    the next step goes at once."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("sensor.profile", "10")
+    entry = await setup(
+        {"shade_action": "tilt", "tilt_mode": "block_sun", "shade_position": 0},
+        [blind("cover.b", profile_sensor="sensor.profile")],
+    )
+    b = blind_of(entry, "cover.b")
+    b.set_mode("shade")
+    await wait_idle(hass, entry)
+    assert hass.states.get("cover.b").attributes["current_tilt_position"] == 25
+    # What a restart forgets
+    b.tilt_sent = b.tilt_at = None
+    covers.clear()
+    hass.states.async_set("sensor.profile", "12")
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    hass.states.async_set("sensor.profile", "30")
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("set_cover_tilt_position", "cover.b")]
+
+
 async def test_follow_open_limit(
     hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
 ) -> None:

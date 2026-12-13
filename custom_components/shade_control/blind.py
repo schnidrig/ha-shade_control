@@ -1134,7 +1134,7 @@ class Blind:
             and self._supports(CoverEntityFeature.SET_TILT_POSITION)
             and (result := self._block_sun()) is not None
             and should_retilt(
-                self.tilt_sent,
+                self._tilt_now(),
                 result.tilt,
                 self.tilt_at,
                 now,
@@ -1144,6 +1144,16 @@ class Blind:
         ):
             self.seq += 1
             self._submit(self._tilt_cmd(result.tilt, now))
+
+    def _tilt_now(self) -> int | None:
+        """The tilt a re-tilt starts from: the last one sent, or after a
+        restart the slats as they are. So a restart doesn't send the same
+        tilt again, which would also start the re-tilt interval anew."""
+        if self.tilt_sent is not None:
+            return self.tilt_sent
+        state = self.cover_state()
+        tilt = state.attributes.get("current_tilt_position") if state else None
+        return None if tilt is None else int(tilt)
 
     def _keep_within_limits(self) -> None:
         """Send the blind back to its lowest or highest position if it's

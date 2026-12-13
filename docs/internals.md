@@ -212,7 +212,9 @@ the cut-off angle
   That matters when the sun sinks while the blind shades (west windows in
   the afternoon): a 5 % step near closed is about 7° with the default
   calibration, more than the margin. More closed goes from any change,
-  more open only from a whole step.
+  more open only from a whole step. After a restart the first re-tilt
+  starts from the cover's tilt as it is, not from nothing: the same
+  tilt isn't sent again, and the interval doesn't start anew.
 - The lift goes down once (the tilt sequence); then only the tilt follows
   the sun. Profile angle unknown: keep the tilt.
 - Target sensor attributes: `profile_angle`, `cutoff_angle`,
