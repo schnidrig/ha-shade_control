@@ -7,7 +7,10 @@
  *   end: 22                    # optional: the last hour shown (default 24)
  *
  * Target: the target sensor's states today (coloured as in the blind
- * card). Sunshine: while the blind's sun sensor was on. Clear-sky sun:
+ * card). Position: the cover's position (closed 0, open 100 without one)
+ * as a line, with a mark for each move by hand (the override sensor's
+ * last_move); a click on a mark shows who moved it, from where to where
+ * and what it led to. Sunshine: while the blind's sun sensor was on. Clear-sky sun:
  * while its sun_exposure window's clear-sky sun was on, and ahead of now
  * today's periods (the forecast: the clear-sky sensor's periods_today,
  * else the window's clear-sky calendar, which sun_exposure leaves
@@ -18,7 +21,7 @@
  * the same blind follows (dayShown in the shared part).
  *
  * History comes from Home Assistant's recorder; the card loads it again
- * when one of the three changes (at most every 20 s) and every 5 minutes.
+ * when one of its entities changes (at most every 20 s) and every 5 minutes.
  */
 
 const VERSION = new URL(import.meta.url).search;
@@ -26,6 +29,7 @@ const {
   DAY_NAV_STYLE,
   dayNav,
   dayShown,
+  describeMove,
   escape,
   findBlind,
   formatTime,
@@ -78,6 +82,15 @@ ${DAY_NAV_STYLE}
   .ticks span:first-child { transform: none; }
   .ticks span:last-child { transform: translateX(-100%); }
   .note { margin: 2px 0 0; font-size: 12px; color: var(--secondary-text-color); }
+  .bar.position { height: 40px; overflow: visible; }
+  .bar.position svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mark { position: absolute; top: -3px; bottom: -3px; width: 12px; margin-left: -6px; padding: 0;
+    border: none; background: none; cursor: pointer; }
+  .mark::after { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px;
+    background: var(--warning-color, #f59e0b); }
+  .mark.picked::after { width: 4px; left: 4px; }
+  .picked-move { font-size: 13px; color: var(--primary-text-color); }
+  .picked-move .more { display: block; font-size: 12px; color: var(--secondary-text-color); }
   .warning { font-size: 13px; color: var(--secondary-text-color); }
 `;
 
@@ -148,7 +161,13 @@ class ShadeControlTimelineCard extends HTMLElement {
 
   _entities() {
     const b = this._blind;
-    return b ? [b.target, b.sun, b.clearSky].filter(Boolean) : [];
+    return b ? [b.target, b.sun, b.clearSky, b.cover, b.override].filter(Boolean) : [];
+  }
+
+  /** The entities whose attributes the card needs (position, hand moves). */
+  _withAttributes() {
+    const b = this._blind;
+    return b ? [b.cover, b.override].filter(Boolean) : [];
   }
 
   /** Today's clear-sky periods from the clear-sky sensor, if it has them. */
@@ -174,16 +193,23 @@ class ShadeControlTimelineCard extends HTMLElement {
     const day = new Date(dayMs);
     const end = new Date(nextDay(hass, dayMs));
     try {
-      const [history, events] = await Promise.all([
+      const attributed = this._withAttributes();
+      const period = {
+        type: "history/history_during_period",
+        start_time: day.toISOString(),
+        end_time: new Date(today ? now : end.getTime()).toISOString(),
+        significant_changes_only: false,
+      };
+      const [history, withAttributes, events] = await Promise.all([
         hass.callWS({
-          type: "history/history_during_period",
-          start_time: day.toISOString(),
-          end_time: new Date(today ? now : end.getTime()).toISOString(),
-          entity_ids: this._entities(),
+          ...period,
+          entity_ids: this._entities().filter((e) => !attributed.includes(e)),
           minimal_response: true,
           no_attributes: true,
-          significant_changes_only: false,
         }),
+        attributed.length
+          ? hass.callWS({ ...period, entity_ids: attributed, minimal_response: false, no_attributes: false })
+          : Promise.resolve({}),
         b.clearSkyCalendar && !(today && this._periodsToday())
           ? hass
               .callApi(
@@ -193,7 +219,7 @@ class ShadeControlTimelineCard extends HTMLElement {
               .catch(() => [])
           : Promise.resolve([]),
       ]);
-      this._data = { day: dayMs, end: end.getTime(), today, now, history, events };
+      this._data = { day: dayMs, end: end.getTime(), today, now, history: { ...history, ...withAttributes }, events };
     } catch (err) {
       console.error(`${CARD}: loading the history failed`, err);
       this._data = { day: dayMs, end: end.getTime(), today, now, history: {}, events: [] };
@@ -206,6 +232,12 @@ class ShadeControlTimelineCard extends HTMLElement {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       handleDayNav(this.shadowRoot, () => this._hass, () => this._config.blind);
+      this.shadowRoot.addEventListener("click", (ev) => {
+        const mark = ev.target.closest?.(".mark");
+        if (!mark) return;
+        this._picked = this._picked === mark.dataset.start ? null : mark.dataset.start;
+        this._render();
+      });
     }
     const t = texts(this._hass);
     let body = "";
@@ -279,6 +311,64 @@ class ShadeControlTimelineCard extends HTMLElement {
       lanes.push([t.clearSky, segs.join("")]);
     }
 
+    // Position: a step line of the cover's position, marks for hand moves
+    let picked = "";
+    let marks = 0;
+    if (b.cover) {
+      const points = [];
+      for (const entry of history[b.cover] ?? []) {
+        if (["unknown", "unavailable"].includes(entry.s)) continue;
+        let position = entry.a?.current_position;
+        if (position === undefined || position === null) {
+          if (entry.s === "open") position = 100;
+          else if (entry.s === "closed") position = 0;
+          else continue;
+        }
+        points.push({ at: Math.max((entry.lu ?? entry.lc ?? 0) * 1000, from), position: Number(position) });
+      }
+      // Open (100 %) near the top, closed (0 %) near the bottom
+      const y = (position) => (6 + (100 - position) * 0.88).toFixed(1);
+      let path = "";
+      let left = null;
+      let right = null;
+      points.forEach((p, i) => {
+        if (p.at > until) return;
+        const x = (pos(p.at) * 10).toFixed(1);
+        const next = i + 1 < points.length ? Math.min(points[i + 1].at, until) : until;
+        right = (pos(next) * 10).toFixed(1);
+        left ??= x;
+        path += `${path ? "L" : "M"}${x},${y(p.position)} L${right},${y(p.position)} `;
+      });
+      const svg = path
+        ? `<svg viewBox="0 0 1000 100" preserveAspectRatio="none">
+            <path d="${path} L${right},100 L${left},100 Z" fill="var(--primary-color)" fill-opacity="0.15" stroke="none"/>
+            <path d="${path}" fill="none" stroke="var(--primary-color)" stroke-width="2"
+              vector-effect="non-scaling-stroke"/></svg>`
+        : "";
+      // Each hand move once (the sensor keeps the last one in every entry)
+      const moves = [];
+      for (const entry of history[b.override] ?? []) {
+        const move = entry.a?.last_move;
+        if (move?.start && !moves.some((m) => m.start === move.start)) moves.push(move);
+      }
+      const markHtml = [];
+      for (const move of moves) {
+        const at = Date.parse(move.start);
+        if (Number.isNaN(at) || at < from || at > to) continue;
+        const { text, outcome } = describeMove(move, t, { awning: b.awning, cover: b.cover, hass });
+        const title = `${formatTime(hass, new Date(at))} ${text}${outcome ? ` · ${outcome}` : ""}`;
+        const isPicked = this._picked === move.start;
+        markHtml.push(`<button class="mark ${isPicked ? "picked" : ""}" data-start="${escape(move.start)}"
+          title="${escape(title)}" aria-label="${escape(title)}" style="left: ${pos(at)}%"></button>`);
+        if (isPicked) {
+          picked = `<div class="picked-move">${escape(formatTime(hass, new Date(at)))} ${escape(text)}
+            ${outcome ? `<span class="more">${escape(outcome)}</span>` : ""}</div>`;
+        }
+        marks += 1;
+      }
+      lanes.push([t.position, svg + markHtml.join(""), "position"]);
+    }
+
     const nowLine = now >= from && now <= to ? `<div class="now" style="left: ${pos(now)}%"></div>` : "";
     const ticks = [];
     // Room for a label about every 70 px (the card's width isn't known
@@ -291,10 +381,11 @@ class ShadeControlTimelineCard extends HTMLElement {
     }
     return `<div class="head">${dayNav(hass, t, day)}</div>
       ${lanes
-        .map(([label, segs]) => `<div class="lane"><span class="label">${escape(label)}</span>
-          <div class="bar">${segs}${nowLine}</div></div>`)
+        .map(([label, segs, kind]) => `<div class="lane"><span class="label">${escape(label)}</span>
+          <div class="bar ${kind ?? ""}">${segs}${nowLine}</div></div>`)
         .join("")}
       <div class="ticks">${ticks.join("")}</div>
+      ${picked || (marks ? `<p class="note">${escape(t.handMoveHint)}</p>` : "")}
       ${forecast ? `<p class="note">${escape(t.card.forecast)}</p>` : ""}`;
   }
 }

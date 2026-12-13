@@ -49,6 +49,8 @@ export const TEXT = {
     tilt: "Slats",
     sunshine: "Sunshine",
     clearSky: "Clear sky",
+    position: "Position",
+    handMoveHint: "Marks: moves by hand. Click one for details.",
     logbook: "Logbook",
     resend: "Re-send",
     behind: "Sensors for seasons and protection",
@@ -103,6 +105,7 @@ export const TEXT = {
       sunOff: "No sun now",
       tomorrow: "tomorrow",
       overrideBy: (cause, until) => `Moved by hand (${cause}): manual override${until}`,
+      overrideMove: (move, until) => `${move}. Manual override${until}`,
       untilTime: (time) => ` until ${time}`,
       untilTarget: " until the target changes",
       end: "End",
@@ -154,6 +157,22 @@ export const TEXT = {
         nextTarget: "the next target change",
         overrideEnd: "Manual override ended",
         causes: { user: "dashboard or app", automation: "automation", remote: "switch or remote" },
+        move: (cause, what) => `Moved by hand${cause ? ` (${cause})` : ""}: ${what}`,
+        movePosition: (from, to, awning) => `${from} → ${to} % ${awning ? "out" : "open"}`,
+        moveAt: (pct, awning) => `at ${pct} % ${awning ? "out" : "open"}`,
+        moveSlats: (from, to) => `slats ${from} → ${to} %`,
+        outcomes: {
+          hold_ended: "Raised: the hold ended, the rules decide again",
+          override_started: (until) => `Manual override${until ? ` until ${until}` : ""}`,
+          during_hold: "Held anyway: no manual override needed",
+          override_on: "Manual override was already on",
+          mode_manual: "Mode manual: the rules send nothing anyway",
+          protected: "During wind or rain protection: not counted",
+          ignored: "Manual moves are set to be ignored",
+          test: "During a test: not counted",
+          below_minimum: "Less than the minimum change: no manual override",
+        },
+        sentBack: "sent back within the position limits",
         mode: (mode) => `Mode: ${mode}`,
         cover: (state, awning) => `${awning ? "Awning" : "Blind"}: ${state}`,
         empty: (hours) => `Nothing in the last ${hours} hours.`,
@@ -162,7 +181,7 @@ export const TEXT = {
       },
       timelinePickerName: "Shade Control timeline",
       timelinePickerDescription:
-        "Today for one blind: its target, the sunshine and the clear-sky sun, with the rest of the day as forecast.",
+        "Today for one blind: its target, the sunshine, the clear-sky sun with the rest of the day as forecast, and its position with each move by hand.",
       when: "When",
       to: "Target",
       state: "State",
@@ -236,6 +255,8 @@ export const TEXT = {
     tilt: "Lamellen",
     sunshine: "Sonnenschein",
     clearSky: "Klarer Himmel",
+    position: "Position",
+    handMoveHint: "Markierungen: Bewegungen von Hand. Für Details anklicken.",
     logbook: "Logbuch",
     resend: "Erneut senden",
     behind: "Sensoren für Saison und Schutz",
@@ -342,6 +363,7 @@ export const TEXT = {
       sunOff: "Keine Sonne jetzt",
       tomorrow: "morgen",
       overrideBy: (cause, until) => `Von Hand bewegt (${cause}): manuelle Übersteuerung${until}`,
+      overrideMove: (move, until) => `${move}. Manuelle Übersteuerung${until}`,
       untilTime: (time) => ` bis ${time}`,
       untilTarget: ", bis das Ziel wechselt",
       end: "Beenden",
@@ -393,6 +415,22 @@ export const TEXT = {
         nextTarget: "zur nächsten Zieländerung",
         overrideEnd: "Manuelle Übersteuerung beendet",
         causes: { user: "Dashboard oder App", automation: "Automation", remote: "Schalter oder Fernbedienung" },
+        move: (cause, what) => `Von Hand bewegt${cause ? ` (${cause})` : ""}: ${what}`,
+        movePosition: (from, to, awning) => `${from} → ${to} % ${awning ? "ausgefahren" : "offen"}`,
+        moveAt: (pct, awning) => `bei ${pct} % ${awning ? "ausgefahren" : "offen"}`,
+        moveSlats: (from, to) => `Lamellen ${from} → ${to} %`,
+        outcomes: {
+          hold_ended: "Hochgefahren: Halten beendet, die Regeln entscheiden wieder",
+          override_started: (until) => `Manuelle Übersteuerung${until ? ` bis ${until}` : ""}`,
+          during_hold: "Ohnehin gehalten: keine manuelle Übersteuerung nötig",
+          override_on: "Manuelle Übersteuerung war schon aktiv",
+          mode_manual: "Modus manuell: die Regeln senden ohnehin nichts",
+          protected: "Während Wind- oder Regenschutz: zählt nicht",
+          ignored: "Manuelle Bewegungen werden ignoriert (Einstellung)",
+          test: "Während eines Tests: zählt nicht",
+          below_minimum: "Weniger als die Mindeständerung: keine manuelle Übersteuerung",
+        },
+        sentBack: "zurück in die Positionsgrenzen gesendet",
         mode: (mode) => `Modus: ${mode}`,
         cover: (state, awning) => `${awning ? "Markise" : "Store"}: ${state}`,
         empty: (hours) => `Nichts in den letzten ${hours} Stunden.`,
@@ -401,7 +439,7 @@ export const TEXT = {
       },
       timelinePickerName: "Shade Control Tagesverlauf",
       timelinePickerDescription:
-        "Heute für einen Store: sein Ziel, der Sonnenschein und die Sonne bei klarem Himmel, der Rest des Tages als Vorhersage.",
+        "Heute für einen Store: sein Ziel, der Sonnenschein, die Sonne bei klarem Himmel mit dem Rest des Tages als Vorhersage, und seine Position mit jeder Bewegung von Hand.",
       when: "Wann",
       to: "Ziel",
       state: "Zustand",
@@ -697,6 +735,35 @@ export function translateCommand(command, t) {
  * { number, name, state, active }, the state being what follows the row's
  * name (active, inactive, entering…, leaving…), with anything after it.
  */
+/**
+ * A move by hand (the override sensor's last_move attribute) in words:
+ * { text, outcome }. text: who and from where to where; outcome: what it
+ * led to (until: the override's end, for an override it started).
+ */
+export function describeMove(move, t, { awning = false, cover = null, hass = null, until = "" } = {}) {
+  const log = t.card.log;
+  const from = move.from ?? {};
+  const to = move.to ?? {};
+  const parts = [];
+  const known = (v) => v !== null && v !== undefined;
+  if (known(from.position) && known(to.position) && from.position !== to.position) {
+    parts.push(log.movePosition(from.position, to.position, awning));
+  }
+  if (known(from.tilt) && known(to.tilt) && from.tilt !== to.tilt) {
+    parts.push(log.moveSlats(from.tilt, to.tilt));
+    if (known(to.position) && from.position === to.position) parts.push(log.moveAt(to.position, awning));
+  }
+  if (!parts.length) {
+    const state = (s) => (cover && hass?.states[cover] ? hass.formatEntityState(hass.states[cover], s) : s);
+    parts.push(`${state(from.state)} → ${state(to.state)}`);
+  }
+  const cause = log.causes[move.cause] ?? move.cause ?? "";
+  const named = log.outcomes[move.outcome];
+  let outcome = typeof named === "function" ? named(until) : named ?? "";
+  if (move.sent_back) outcome = outcome ? `${outcome} · ${log.sentBack}` : log.sentBack;
+  return { text: log.move(cause, parts.join(", ")), outcome };
+}
+
 export function parseTrace(line) {
   const text = String(line ?? "");
   const match = /^(\d+)\. (.*?): ((?:active|inactive|entering|leaving)\b.*)$/.exec(text);

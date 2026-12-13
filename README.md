@@ -149,7 +149,7 @@ dashboard). Its **Blinds** page has, for everyone in the house:
 - a card per blind: its target and why, the sun (with sun_exposure also
   until when, or when next), a drawing of the blind with open, stop and
   close, the slats, the mode as buttons, the manual override after a move by hand
-  (with *End*) and any errors.
+  (who moved it and from where to where, with *End*) and any errors.
 
 The **Awnings** page (if you have awnings) has the same house card (its
 banner says when wind or rain protection keeps them in), retract, stop
@@ -161,9 +161,11 @@ last command, the entities it looks at, a button to send the target
 again and, for admins, buttons to edit the controller's or the blind's
 rules (they open the rule list in the integration's settings dialog;
 closing it comes back); a day as lanes (target, sunshine, clear-sky sun with the rest of
-the day as forecast) and its log: what changed, with the row and reason,
-the commands sent, hand moves, mode changes and moves (tap a line for
-the entity's own dialog); ‹ and › go back to earlier days (tap the
+the day as forecast, and the position, with a mark for each move by
+hand: tap it for the details) and its log: what changed, with the row
+and reason, the commands sent, each move by hand (who, from where to
+where, and what it led to), mode changes and moves (tap a line for the
+entity's own dialog); ‹ and › go back to earlier days (tap the
 date to pick one), both together. At the top: the sensors behind the
 seasons and protection, and the entities your rules look at with the rows
 using them. Tap a blind's name on the other pages to see only that blind.

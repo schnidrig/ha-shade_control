@@ -295,7 +295,23 @@ the cut-off angle
   minutes or at a time of day it starts as usual.
 - `binary_sensor.<blind>_override` has `since`, `until` (a time, or
   `target_change`) and `cause` (`user`, `automation` or `remote`); the
-  values that aren't times are translated in the frontend.
+  values that aren't times are translated in the frontend. While on,
+  `move`: the hand move that started it, once the cover stopped.
+- **Hand moves** (`MoveRecorder`, `HandMove` in `override.py`): every
+  change that isn't our own belongs to a move, from where the cover last
+  stood still (not opening or closing) to where it stops again, so a
+  remote press with many state updates is one move. Our own changes
+  during it don't end it; unavailable drops it. A finished move that
+  changed the state, position or tilt is the override sensor's
+  `last_move` (also stored, so it survives a restart): `start` and `end`
+  (ISO times), `cause`, `from` and `to` (`state`, `position`, `tilt`),
+  `outcome` and `sent_back` (sent back within the position limits). The
+  outcome is the strongest of its changes, in this order: `hold_ended`
+  (raised: a keep-until-raised row ended), `override_started`,
+  `during_hold`, `override_on` (already on), `mode_manual`, `protected`,
+  `ignored` (manual moves set to be ignored), `test`, `below_minimum`.
+  The recorder keeps every change of it, so the cards read the moves of
+  a day from the sensor's history.
 - **When the target changes:** shade_control keeps computing the target as
   if the override row weren't there; when it differs from the one at the
   time of the move, the override ends and the new target is sent.
@@ -536,9 +552,9 @@ flow takes the stored values as the first three steps would unchanged
   tilts (open, close, and a slider with *set tilt position*; a hint while
   `tilt_target` is set); the mode's options as buttons (an awning's
   `manual`, `closed`, `shade`, `auto`, `open` shown as `closed`); while
-  the override is on, who moved it and until when (a time, or until the
-  target changes) with *End* (*End override*); each of `errors` as an
-  alert. Commands go to the paced cover.
+  the override is on, who moved it, from where to where (its `move`) and
+  until when (a time, or until the target changes) with *End* (*End
+  override*); each of `errors` as an alert. Commands go to the paced cover.
 - `shade-control-groups-card.js`: the groups card
   (`custom:shade-control-groups-card`; `title`, `groups`: group covers by
   entity ID, or `{name, covers}` with paced covers, or `{name, cover}`;
@@ -589,9 +605,15 @@ flow takes the stored values as the first three steps would unchanged
   lighter and striped: the forecast; from the sensor's `periods_today`,
   else the events of the window's clear-sky calendar (translation key
   `clear_sky_sun`; sun_exposure leaves it disabled); without the sensor
-  the calendar for the whole day); a line at now, the times
-  below (as many as fit). Loads again when one of them changes (at most
-  every 20 s) and every 5 minutes. ‹ day › in the head (`dayNav`): an
+  the calendar for the whole day), Position (the cover's
+  `current_position`, else open 100 and closed 0, as a step line; a mark
+  at the start of each hand move from the override sensor's `last_move`,
+  its text as the title; a click on a mark shows it below the lanes, as
+  the log card's line, a second click hides it; else a hint while there
+  are marks); a line at now, the times below (as many as fit). The cover
+  and the override sensor are loaded with attributes, the others
+  without. Loads again when one of its entities changes (at most every
+  20 s) and every 5 minutes. ‹ day › in the head (`dayNav`): an
   earlier day, the whole day from the history (no forecast note, no now
   line), and no reloads on changes.
 - `shade-control-inputs-card.js`: the inputs card
@@ -621,10 +643,16 @@ flow takes the stored values as the first three steps would unchanged
   Assistant starts, is left out and a change counts against the last
   target shown, so a restart leaves no line), a command (a new
   `last_command_at`; on the line of the last target change up to a
-  minute before it, else a line of its own), a hand move (override on:
-  `cause` and `until`, or "the next target change") and its end, a mode
-  change, the cover where it stopped (not opening or closing, with the
-  position between 0 and 100). A click (or Enter) opens the entity's
+  minute before it, else a line of its own), a hand move (each
+  `last_move` once, at its `start`: who, from where to where (position,
+  slats; the states for a cover without either; `describeMove` in the
+  shared part) and, below, what it led to; an override that came on
+  within 3 s of the move and that it started is on its line, with
+  `until`), an override on without such a move (as before this
+  attribute: `cause` and `until`, or "the next target change"), the
+  override's end, a mode change, the cover where it stopped (not opening
+  or closing, with the position between 0 and 100; not where a hand move
+  stopped). A click (or Enter) opens the entity's
   dialog (`hass-more-info`). Loads again 3 s after one of the entities
   changed; at most 60 lines, in a box about 10 lines high that scrolls.
   ‹ day › next to the title: an earlier day shows that whole day (its

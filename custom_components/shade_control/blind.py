@@ -128,7 +128,17 @@ from .engine import (
 from .override import (
     CAUSE_AUTOMATION,
     CAUSE_USER,
+    MOVE_BELOW_MINIMUM,
+    MOVE_DURING_HOLD,
+    MOVE_HOLD_ENDED,
+    MOVE_IGNORED,
+    MOVE_MODE_MANUAL,
+    MOVE_OVERRIDE_ON,
+    MOVE_OVERRIDE_STARTED,
+    MOVE_PROTECTED,
+    MOVE_TEST,
     CoverSnapshot,
+    MoveRecorder,
     OverrideTracker,
     OwnCommand,
     cause_of,
@@ -250,6 +260,8 @@ class Blind:
             min_tilt=int(self.settings[CONF_OVERRIDE_MIN_TILT]),
         )
         self.override.restore(stored.get("override"))
+        # Hand moves: the one going on and the last one (for the dashboard)
+        self.moves = MoveRecorder(last=stored.get("last_move"))
         latches = stored.get("latches") or {}
         for rule, machine in zip(self.rules, self.machines, strict=True):
             if rule.get(RULE_KEEP_UNTIL_RAISED) and rule[RULE_ID] in latches:
@@ -442,6 +454,7 @@ class Blind:
             if self.last_command_at
             else None,
             "override": self.override.as_dict(),
+            "last_move": self.moves.last,
             "latches": {
                 rule[RULE_ID]: machine.until.isoformat() if machine.until else None
                 for rule, machine in zip(self.rules, self.machines, strict=True)
@@ -1155,7 +1168,7 @@ class Blind:
         tilt = state.attributes.get("current_tilt_position") if state else None
         return None if tilt is None else int(tilt)
 
-    def _keep_within_limits(self) -> None:
+    def _keep_within_limits(self) -> bool:
         """Send the blind back to its lowest or highest position if it's
         outside them.
 
@@ -1169,10 +1182,10 @@ class Blind:
             or self.id in self.controller.queue.pending
             or (position := state.attributes.get("current_position")) is None
         ):
-            return
+            return False
         wanted = self._within(int(position), self.target)
         if wanted == int(position):
-            return
+            return False
         _LOGGER.info(
             "%s is at %s %%, outside its position limits: back to %s %%",
             self.cover,
@@ -1181,6 +1194,7 @@ class Blind:
         )
         self.seq += 1
         self._submit(self._position(wanted, None))
+        return True
 
     # --- queue callbacks -------------------------------------------------
 
@@ -1246,11 +1260,13 @@ class Blind:
     def _on_cover(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
         if new is None or new.state == STATE_UNAVAILABLE:
+            self.moves.reset(None)
             self._notify()
             return
         if old is None or old.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             # Back (or first state): doesn't count as a manual move.
             self.override.anchor = _snapshot(new)
+            self.moves.reset(_snapshot(new))
             if self.catch_up:
                 self.refresh(force=True)
             return
@@ -1264,21 +1280,45 @@ class Blind:
         )
         if sent is not None and sent.cause is None:
             self.override.anchor = after
+            self._settle(now, after)
             return
         # A manual move: by hand, or by a command through the paced cover
+        move = self.moves.begin(
+            now,
+            sent.cause
+            if sent is not None and sent.cause
+            else cause_of(context.user_id, context.parent_id),
+            before,
+        )
         anchor = self.override.anchor or before
         if self.override.moved_enough(before, after):
             if raised(anchor, after, self.override.min_move) and self._end_latches(
                 by_command=sent is not None
             ):
-                pass
+                move.note(MOVE_HOLD_ENDED)
             elif sent is None:
-                self._manual_move(now, context)
+                move.note(self._manual_move(now, context))
             else:
-                self._manual_move(now, context, sent.cause, by_command=True)
+                move.note(self._manual_move(now, context, sent.cause, by_command=True))
+        else:
+            move.note(MOVE_BELOW_MINIMUM)
         # Moved outside the limits by someone else (a remote can't stop
         # there): back, in every mode, also during a test.
-        self._keep_within_limits()
+        if self._keep_within_limits():
+            move.sent_back = True
+        self._settle(now, after)
+
+    def _settle(self, now: datetime, after: CoverSnapshot) -> None:
+        """The cover changed: a hand move that came to rest is recorded."""
+        if self.moves.settle(now, after):
+            _LOGGER.debug("%s moved by hand: %s", self.cover, self.moves.last)
+            if (
+                self.override.active
+                and self.moves.last["outcome"] == MOVE_OVERRIDE_STARTED
+            ):
+                self.override.move = self.moves.last
+            self._notify()
+            self.controller.save()
 
     def _end_latches(self, *, by_command: bool = False) -> bool:
         """A hand move up ends the latched rows. Then the rules decide at
@@ -1315,19 +1355,22 @@ class Blind:
         cause: str | None = None,
         *,
         by_command: bool = False,
-    ) -> None:
+    ) -> str:
         """A cover change that wasn't ours: start an override, if one can.
         by_command: caused by a paced cover's command (which already dropped
-        the rules' pending command; later ones of its own stay)."""
+        the rules' pending command; later ones of its own stay). What the
+        move led to (MOVE_*)."""
         # During an executed test, moves by hand don't start an override.
-        if (
-            self.test is not None
-            or not self.settings[CONF_OVERRIDE_ENABLED]
-            or self.override.active
-            or self.mode == MODE_MANUAL
-            or self.target == TARGET_PROTECTED
-        ):
-            return
+        if self.test is not None:
+            return MOVE_TEST
+        if not self.settings[CONF_OVERRIDE_ENABLED]:
+            return MOVE_IGNORED
+        if self.override.active:
+            return MOVE_OVERRIDE_ON
+        if self.mode == MODE_MANUAL:
+            return MOVE_MODE_MANUAL
+        if self.target == TARGET_PROTECTED:
+            return MOVE_PROTECTED
         target = self._resolve(self.without_override.target)
         # During a hold, an override that ends when the target changes
         # would change nothing: the rows already leave the blind alone,
@@ -1336,7 +1379,7 @@ class Blind:
             target == TARGET_HOLD
             and self.settings[CONF_OVERRIDE_END] == END_TARGET_CHANGE
         ):
-            return
+            return MOVE_DURING_HOLD
         cause = cause or cause_of(context.user_id, context.parent_id)
         _LOGGER.debug("%s moved by %s: manual override", self.cover, cause)
         self.override.start(
@@ -1353,6 +1396,7 @@ class Blind:
             self.seq += 1
         self.pending_key = None
         self.refresh()
+        return MOVE_OVERRIDE_STARTED
 
     # --- user actions ----------------------------------------------------
 

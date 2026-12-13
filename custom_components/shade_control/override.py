@@ -31,6 +31,29 @@ CAUSE_USER = "user"
 CAUSE_AUTOMATION = "automation"
 CAUSE_REMOTE = "remote"
 
+# What a hand move led to, strongest first: a move that passes through
+# several (a nudge that grows into an override) keeps the strongest.
+MOVE_HOLD_ENDED = "hold_ended"  # raised: a keep-until-raised row ended
+MOVE_OVERRIDE_STARTED = "override_started"
+MOVE_DURING_HOLD = "during_hold"  # target hold: no override needed
+MOVE_OVERRIDE_ON = "override_on"  # an override was already on
+MOVE_MODE_MANUAL = "mode_manual"
+MOVE_PROTECTED = "protected"
+MOVE_IGNORED = "ignored"  # manual moves set to be ignored
+MOVE_TEST = "test"  # during an executed test
+MOVE_BELOW_MINIMUM = "below_minimum"
+MOVE_OUTCOMES = (
+    MOVE_HOLD_ENDED,
+    MOVE_OVERRIDE_STARTED,
+    MOVE_DURING_HOLD,
+    MOVE_OVERRIDE_ON,
+    MOVE_MODE_MANUAL,
+    MOVE_PROTECTED,
+    MOVE_IGNORED,
+    MOVE_TEST,
+    MOVE_BELOW_MINIMUM,
+)
+
 
 @dataclass(frozen=True)
 class CoverSnapshot:
@@ -82,6 +105,8 @@ class OverrideTracker:
     end_mode: str = END_TARGET_CHANGE
     start_target: str | None = None
     cause: str | None = None
+    # The hand move that started it, once it came to rest (MoveRecorder)
+    move: dict[str, Any] | None = None
 
     def record(self, command: OwnCommand) -> None:
         """Remember a command we sent."""
@@ -181,7 +206,7 @@ class OverrideTracker:
     def end(self) -> None:
         """End the override."""
         self.active, self.since, self.until = False, None, None
-        self.start_target, self.cause = None, None
+        self.start_target, self.cause, self.move = None, None, None
 
     def as_dict(self) -> dict[str, Any] | None:
         """For the store (restored after a restart)."""
@@ -193,6 +218,7 @@ class OverrideTracker:
             "end_mode": self.end_mode,
             "start_target": self.start_target,
             "cause": self.cause,
+            "move": self.move,
         }
 
     def restore(self, data: dict[str, Any] | None) -> None:
@@ -205,6 +231,7 @@ class OverrideTracker:
         self.end_mode = data.get("end_mode", END_TARGET_CHANGE)
         self.start_target = data.get("start_target")
         self.cause = data.get("cause")
+        self.move = data.get("move")
 
 
 def _rising(old: CoverSnapshot, new: CoverSnapshot) -> bool:
@@ -279,3 +306,72 @@ def raised(old: CoverSnapshot, new: CoverSnapshot, min_move: int) -> bool:
 def changed(old: CoverSnapshot, new: CoverSnapshot) -> bool:
     """Whether the state or position changed (other attributes don't count)."""
     return (old.state, old.position, old.tilt) != (new.state, new.position, new.tilt)
+
+
+@dataclass
+class HandMove:
+    """One move by hand, from where the cover was at rest to where it
+    stopped (a remote press comes as many state changes)."""
+
+    start: datetime
+    cause: str
+    origin: CoverSnapshot
+    outcome: str | None = None
+    sent_back: bool = False
+
+    def note(self, outcome: str | None) -> None:
+        """What one change of the move led to; the strongest stays."""
+        if outcome is None:
+            return
+        if self.outcome is None or MOVE_OUTCOMES.index(outcome) < MOVE_OUTCOMES.index(
+            self.outcome
+        ):
+            self.outcome = outcome
+
+
+@dataclass
+class MoveRecorder:
+    """The hand moves of one cover: the one going on and the last one."""
+
+    rest: CoverSnapshot | None = None  # where the cover last stood still
+    current: HandMove | None = None
+    last: dict[str, Any] | None = None  # the last finished move, for the sensor
+
+    def reset(self, rest: CoverSnapshot | None) -> None:
+        """The cover is back (or gone): no move going on."""
+        self.rest, self.current = rest, None
+
+    def begin(self, now: datetime, cause: str, before: CoverSnapshot) -> HandMove:
+        """A manual change: the move it belongs to (a new one if the cover
+        was at rest)."""
+        if self.current is None:
+            self.current = HandMove(now, cause, self.rest or before)
+        return self.current
+
+    def settle(self, now: datetime, snapshot: CoverSnapshot) -> bool:
+        """A cover change (anyone's). At rest, a move going on ends there.
+        Whether a move was finished (and changed the cover)."""
+        if snapshot.state in MOVING:
+            return False
+        self.rest = snapshot
+        move, self.current = self.current, None
+        if move is None or not changed(move.origin, snapshot):
+            return False
+        self.last = {
+            "start": move.start.isoformat(),
+            "end": now.isoformat(),
+            "cause": move.cause,
+            "from": _snapshot_dict(move.origin),
+            "to": _snapshot_dict(snapshot),
+            "outcome": move.outcome or MOVE_BELOW_MINIMUM,
+            "sent_back": move.sent_back,
+        }
+        return True
+
+
+def _snapshot_dict(snapshot: CoverSnapshot) -> dict[str, Any]:
+    return {
+        "state": snapshot.state,
+        "position": snapshot.position,
+        "tilt": snapshot.tilt,
+    }

@@ -51,17 +51,23 @@ class OverrideSensor(BlindEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Since when, until when, and who moved the cover."""
+        """Since when, until when, and who moved the cover; the last move
+        by hand (whether or not it started the override)."""
         override = self.blind.override
-        if not override.active:
-            return {}
-        return {
-            "since": override.since,
-            "until": override.until
-            if override.end_mode != END_TARGET_CHANGE
-            else "target_change",
-            "cause": override.cause,
-        }
+        attributes: dict[str, Any] = {}
+        if override.active:
+            attributes = {
+                "since": override.since,
+                "until": override.until
+                if override.end_mode != END_TARGET_CHANGE
+                else "target_change",
+                "cause": override.cause,
+            }
+            if override.move:
+                attributes["move"] = override.move
+        if self.blind.moves.last:
+            attributes["last_move"] = self.blind.moves.last
+        return attributes
 
 
 def _season_attributes(season: ShadingSeason, sensor: str | None) -> dict[str, Any]:

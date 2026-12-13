@@ -26,6 +26,7 @@ const {
   SET_TILT_POSITION,
   TILT,
   dayOf,
+  describeMove,
   escape,
   findBlind,
   fire,
@@ -298,7 +299,12 @@ class ShadeControlBlindCard extends HTMLElement {
       let untilText = "";
       if (until) untilText = t.card.untilTime(when(hass, until, t));
       else if (override.attributes.until === "target_change") untilText = t.card.untilTarget;
-      parts.push(`<div class="override"><span>${escape(t.card.overrideBy(cause, untilText))}</span>
+      // The move that started it (from where to where), once it stopped
+      const move = override.attributes.move;
+      const text = move
+        ? t.card.overrideMove(describeMove(move, t, { awning: b.awning, cover: b.cover, hass }).text, untilText)
+        : t.card.overrideBy(cause, untilText);
+      parts.push(`<div class="override"><span>${escape(text)}</span>
         ${b.overrideReset ? `<button data-action="end">${escape(t.card.end)}</button>` : ""}</div>`);
     }
 

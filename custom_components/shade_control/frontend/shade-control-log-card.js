@@ -6,8 +6,10 @@
  *   hours: 24                  # optional, how far back today
  *
  * From the history of the target sensor (target changes with their row
- * and reason, commands sent), the override (hand moves and their end),
- * the mode and the cover. Newest first, about 10 lines high, then it
+ * and reason, commands sent), the override sensor (each hand move from
+ * its last_move attribute: who, from where to where and what it led to;
+ * the override's end), the mode and the cover (where it stopped, unless
+ * a hand move's line says it). Newest first, about 10 lines high, then it
  * scrolls; a click on a line opens Home Assistant's dialog of its entity.
  *
  * ‹ day › in the head shows an earlier day instead (the whole day); the
@@ -20,6 +22,7 @@ const {
   dayNav,
   dayOf,
   dayShown,
+  describeMove,
   escape,
   findBlind,
   fire,
@@ -41,6 +44,9 @@ const DEBOUNCE = 3000;
 const SAME_EVENT = 60 * 1000;
 // Most lines shown
 const MAX_LINES = 60;
+// A hand move's own changes (override on, where it stopped) come this
+// close to its start and end
+const MOVE_SLACK = 3000;
 const MOVING = new Set(["opening", "closing"]);
 
 const STYLE = `
@@ -239,20 +245,44 @@ class ShadeControlLogCard extends HTMLElement {
       previous = entry;
     }
 
-    // Hand moves: the override on (cause, until) and off
+    // Hand moves (the override sensor's last_move: from where to where,
+    // and what it led to) and the override on (cause, until) and off. An
+    // override that a move started is on the move's line.
+    const moves = [];
+    const starts = [];
     previous = null;
     for (const entry of history[b.override] ?? []) {
+      const a = entry.a ?? {};
+      const move = a.last_move;
+      if (move?.start && !moves.some((m) => m.move.start === move.start)) {
+        const startAt = new Date(move.start).getTime();
+        const endAt = new Date(move.end ?? move.start).getTime();
+        if (!Number.isNaN(startAt)) moves.push({ move, startAt, endAt: Number.isNaN(endAt) ? startAt : endAt });
+      }
       if (previous && entry.s !== previous.s) {
-        if (entry.s === "on") {
-          const a = entry.a ?? {};
-          const cause = t.card.log.causes[a.cause] ?? a.cause ?? "";
-          const until = a.until === "target_change" ? t.card.log.nextTarget : time(a.until);
-          add(changed(entry), b.override, ICONS.override, t.card.log.override(cause, until));
-        } else if (entry.s === "off") {
-          add(changed(entry), b.override, ICONS.overrideEnd, t.card.log.overrideEnd);
-        }
+        if (entry.s === "on") starts.push({ at: changed(entry), a });
+        else if (entry.s === "off") add(changed(entry), b.override, ICONS.overrideEnd, t.card.log.overrideEnd);
       }
       previous = entry;
+    }
+    const during = (at, m) => at >= m.startAt - MOVE_SLACK && at <= m.endAt + MOVE_SLACK;
+    for (const { at, a } of starts) {
+      const until = a.until === "target_change" ? t.card.log.nextTarget : time(a.until);
+      const move = moves.find((m) => m.move.outcome === "override_started" && during(at, m));
+      if (move) move.until = until;
+      else {
+        const cause = t.card.log.causes[a.cause] ?? a.cause ?? "";
+        add(at, b.override, ICONS.override, t.card.log.override(cause, until));
+      }
+    }
+    for (const m of moves) {
+      const { text, outcome } = describeMove(m.move, t, {
+        awning: b.awning,
+        cover: b.cover,
+        hass,
+        until: m.until ?? "",
+      });
+      add(m.startAt, b.override, ICONS.override, text, outcome);
     }
 
     // The mode
@@ -264,7 +294,8 @@ class ShadeControlLogCard extends HTMLElement {
       previous = entry;
     }
 
-    // The cover where it stopped (not while moving), with its position
+    // The cover where it stopped (not while moving), with its position;
+    // not where a hand move stopped (that move's line says it)
     let shown = null;
     for (const entry of history[b.cover] ?? []) {
       if (MOVING.has(entry.s) || ["unavailable", "unknown"].includes(entry.s)) continue;
@@ -276,6 +307,7 @@ class ShadeControlLogCard extends HTMLElement {
       }
       if (key === shown) continue;
       shown = key;
+      if (moves.some((m) => during(changed(entry), m))) continue;
       const state = format(b.cover, entry.s);
       const text = position != null && position !== 0 && position !== 100 ? `${state}, ${position} %` : state;
       add(changed(entry), b.cover, b.awning ? ICONS.awning : ICONS.cover, t.card.log.cover(text, b.awning));

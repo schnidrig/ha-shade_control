@@ -95,6 +95,8 @@ async def test_lowered_at_night_stays_until_raised(
     # Lowered further and the slats tilted: the latch stays
     move(hass, 20)
     await wait_idle(hass, entry)
+    last_move = hass.states.get("binary_sensor.b_override").attributes["last_move"]
+    assert last_move["outcome"] == "during_hold"
     move(hass, 20, tilt=80)
     await wait_idle(hass, entry)
     assert trace(hass, "7. Keep down") == "leaving until raised by hand"
@@ -105,6 +107,8 @@ async def test_lowered_at_night_stays_until_raised(
     move(hass, 60)
     await wait_idle(hass, entry)
     assert hass.states.get("binary_sensor.b_override").state == "off"
+    last_move = hass.states.get("binary_sensor.b_override").attributes["last_move"]
+    assert (last_move["outcome"], last_move["to"]["position"]) == ("hold_ended", 60)
     assert target(hass).state == "shade"
     assert covers.simple() == [("stop_cover", "cover.b")]
 

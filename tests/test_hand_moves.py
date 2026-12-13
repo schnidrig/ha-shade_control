@@ -1,0 +1,113 @@
+"""The last move by hand, on the override sensor: from where to where,
+by whom, and what it led to."""
+
+from homeassistant.core import Context, HomeAssistant
+
+from .conftest import FEATURES, add_cover, blind, blind_of, wait_idle
+
+USER = Context(user_id="abc")
+
+
+def move(hass, state, pos, tilt=None, context=None):
+    attributes = {"supported_features": FEATURES, "current_position": pos}
+    if tilt is not None:
+        attributes["current_tilt_position"] = tilt
+    hass.states.async_set("cover.b", state, attributes, context=context)
+
+
+def last_move(hass):
+    return hass.states.get("binary_sensor.b_override").attributes.get("last_move")
+
+
+async def started(hass, covers, setup, **settings):
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.shade", "off")
+    entry = await setup(
+        {"open_delay": 0},
+        [blind("cover.b", sun_sensor="binary_sensor.shade", **settings)],
+    )
+    move(hass, "open", 100, context=USER)  # where it stands (a user's: not ours)
+    await wait_idle(hass, entry)
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.b_override_reset"}, blocking=True
+    )
+    await wait_idle(hass, entry)
+    covers.clear()
+    return entry
+
+
+async def test_a_remote_press_is_one_move(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    for state, pos in (("closing", 90), ("closing", 60), ("open", 40)):
+        move(hass, state, pos)
+        await wait_idle(hass, entry)
+    found = last_move(hass)
+    assert found["cause"] == "remote"
+    assert found["from"]["position"] == 100
+    assert found["to"] == {"state": "open", "position": 40, "tilt": None}
+    assert found["outcome"] == "override_started"
+    assert found["sent_back"] is False
+    assert found["start"] <= found["end"]
+    # The override keeps the move that started it
+    assert hass.states.get("binary_sensor.b_override").attributes["move"] == found
+
+
+async def test_a_small_nudge_is_recorded(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "open", 95)
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert last_move(hass)["outcome"] == "below_minimum"
+    assert last_move(hass)["to"]["position"] == 95
+
+
+async def test_a_move_during_an_override(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "closed", 0, context=USER)
+    await wait_idle(hass, entry)
+    assert last_move(hass)["cause"] == "user"
+    # (Without a context, it would be ours: the reset's open command is
+    # still within its travel time)
+    move(hass, "open", 50, context=Context(parent_id="automation"))
+    await wait_idle(hass, entry)
+    found = last_move(hass)
+    assert (found["cause"], found["outcome"]) == ("automation", "override_on")
+    assert (found["from"]["position"], found["to"]["position"]) == (0, 50)
+    started_by = hass.states.get("binary_sensor.b_override").attributes["move"]
+    assert (started_by["cause"], started_by["to"]["position"]) == ("user", 0)
+
+
+async def test_own_moves_arent_recorded(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    before = last_move(hass)
+    covers.update_state = False
+    blind_of(entry, "cover.b").set_mode("closed")
+    await wait_idle(hass, entry)
+    for state, pos in (("closing", 70), ("closing", 30), ("closed", 0)):
+        move(hass, state, pos)
+    await wait_idle(hass, entry)
+    assert last_move(hass) == before
+
+
+async def test_mode_manual_and_sent_back(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup, lowest_position=30)
+    blind_of(entry, "cover.b").set_mode("manual")
+    await wait_idle(hass, entry)
+    covers.clear()
+    covers.update_state = False
+    move(hass, "closing", 50)
+    move(hass, "closed", 0)
+    await wait_idle(hass, entry)
+    found = last_move(hass)
+    assert found["outcome"] == "mode_manual"
+    assert found["sent_back"] is True
+
+
+async def test_last_move_survives_a_restart(hass: HomeAssistant, covers, setup) -> None:
+    entry = await started(hass, covers, setup)
+    move(hass, "open", 95)
+    await wait_idle(hass, entry)
+    found = last_move(hass)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_idle(hass, entry)
+    assert last_move(hass) == found
