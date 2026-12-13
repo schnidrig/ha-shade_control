@@ -578,7 +578,11 @@ flow takes the stored values as the first three steps would unchanged
   `_simulation` state), the row from `rule` (translated); the sun line
   (icon by the sun sensor; with sun_exposure *Sun now, until* while
   the clear-sky sun (or Sunshine) is on, else *Next sun*, with
-  "tomorrow" or the weekday, else on/off); a drawing of the position
+  "tomorrow" or the weekday, else on/off); the view out of a sun_exposure
+  window (its `view` image, else `wide`; tap: the image's dialog; on a
+  phone, `(max-width: 600px)` on the page, not the card's width, folded
+  behind a row that unfolds it, so all cards on a page do the same); a
+  drawing of the position
   (tap: the cover's dialog) with open, stop, close (an awning reaches
   out from the wall: retract, stop, extend); the slats where the cover
   tilts (open, close, and a slider with *set tilt position*; a hint while

@@ -9,7 +9,10 @@
  *
  * It shows the name and the target (a coloured chip, dashed while the
  * master switch only simulates), the row that set it, the sun at the
- * window, a drawing of the blind with open, stop and close, the slats
+ * window and, for a sun_exposure window, the view out of it (tap: larger;
+ * on a phone, a screen narrower than 600 px, folded away behind a row
+ * that unfolds it: by the screen, not the card's width, so all cards on a
+ * page do the same), a drawing of the blind with open, stop and close, the slats
  * (where the cover tilts), the mode as buttons, the manual override after a move by
  * hand (with End) and any errors. An awning reaches out instead, with
  * extend, stop and retract, and offers the modes manual, in, out and auto.
@@ -37,6 +40,8 @@ const {
 } = await import(`./shade-control-common.js${VERSION}`);
 
 const CARD = "shade-control-blind-card";
+// On a screen this narrow (a phone), the view folds away
+const PHONE = "(max-width: 600px)";
 
 function navigate(path) {
   history.pushState(null, "", path);
@@ -84,6 +89,18 @@ const STYLE = `
     color: var(--secondary-text-color); }
   .sun ha-icon { --mdc-icon-size: 18px; }
   .sun.on ha-icon { color: #d97706; }
+  .picture { position: relative; display: block; width: 100%; padding: 0; border: none;
+    border-radius: 10px; overflow: hidden; cursor: pointer;
+    background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
+  .picture img { display: block; width: 100%; height: auto; }
+  .picture .enlarge { position: absolute; right: 6px; bottom: 6px; display: flex; padding: 3px;
+    border-radius: 6px; background: rgba(255, 255, 255, 0.9); color: #1f2328; }
+  .picture .enlarge ha-icon { --mdc-icon-size: 16px; }
+  .unfold { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px;
+    border: 1px solid var(--divider-color); border-radius: 8px; background: none; font: inherit;
+    font-size: 13px; color: var(--primary-text-color); cursor: pointer; text-align: left; }
+  .unfold ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+  .unfold .more { margin-left: auto; color: var(--secondary-text-color); }
   .row { display: flex; align-items: center; gap: 8px; }
   .drawing { flex: 1 1 0; height: 34px; border-radius: 6px; position: relative;
     overflow: hidden; cursor: pointer; border: none; padding: 0;
@@ -168,6 +185,21 @@ class ShadeControlBlindCard extends HTMLElement {
     return 6;
   }
 
+  connectedCallback() {
+    this._phone = window.matchMedia(PHONE);
+    this._onPhone = () => {
+      this._narrow = this._phone.matches;
+      this._seen = null;
+      this._render();
+    };
+    this._phone.addEventListener("change", this._onPhone);
+    this._onPhone();
+  }
+
+  disconnectedCallback() {
+    this._phone?.removeEventListener("change", this._onPhone);
+  }
+
   async _find() {
     this._finding = true;
     try {
@@ -187,7 +219,7 @@ class ShadeControlBlindCard extends HTMLElement {
     if (!b) return [];
     return [
       b.cover, b.target, b.mode, b.override, b.sun, b.clearSky, b.sunshine,
-      b.sunUntil, b.sunNext,
+      b.sunUntil, b.sunNext, b.view,
     ].map((entity) => (entity ? this._hass.states[entity] : null));
   }
 
@@ -217,11 +249,19 @@ class ShadeControlBlindCard extends HTMLElement {
       this._seen &&
       this._seen.language === language &&
       this._seen.blind === this._blind &&
+      this._seen.narrow === this._narrow &&
+      this._seen.unfolded === this._unfolded &&
       this._seen.states.every((s, i) => s === states[i])
     ) {
       return;
     }
-    this._seen = { language, blind: this._blind, states };
+    this._seen = {
+      language,
+      blind: this._blind,
+      narrow: this._narrow,
+      unfolded: this._unfolded,
+      states,
+    };
     const t = texts(this._hass);
     let body;
     if (this._blind === undefined) body = "";
@@ -265,6 +305,10 @@ class ShadeControlBlindCard extends HTMLElement {
     // The sun at the window
     const sun = this._sunLine(t);
     if (sun) parts.push(sun);
+
+    // The view out of the window
+    const view = this._view(t);
+    if (view) parts.push(view);
 
     // Position
     parts.push(b.awning ? this._awning(cover, t) : this._blindRow(cover, t));
@@ -335,6 +379,24 @@ class ShadeControlBlindCard extends HTMLElement {
     return `<div class="sun ${on ? "on" : ""}">
       <ha-icon icon="${on ? "mdi:white-balance-sunny" : "mdi:weather-cloudy"}"></ha-icon>
       <span>${escape(text)}</span></div>`;
+  }
+
+  /** The window's view: the picture, or on a phone a row that unfolds it. */
+  _view(t) {
+    const image = this._blind.view ? this._hass.states[this._blind.view] : null;
+    const url = image?.attributes?.entity_picture;
+    if (!url) return "";
+    if (this._narrow && !this._unfolded) {
+      return `<button class="unfold" data-action="unfold" aria-expanded="false">
+        <ha-icon icon="mdi:image-outline"></ha-icon><span>${escape(t.card.showView)}</span>
+        <span class="more">›</span></button>`;
+    }
+    // Its state (when it last changed) makes the browser fetch it again
+    const src = `${url}${url.includes("?") ? "&" : "?"}state=${encodeURIComponent(image.state)}`;
+    return `<button class="picture" data-action="view" aria-label="${escape(t.card.enlargeView)}"
+      title="${escape(t.card.enlargeView)}">
+      <img src="${escape(src)}" alt="${escape(image.attributes.friendly_name ?? "")}">
+      <span class="enlarge"><ha-icon icon="mdi:arrow-expand"></ha-icon></span></button>`;
   }
 
   _position(cover) {
@@ -419,6 +481,14 @@ class ShadeControlBlindCard extends HTMLElement {
         break;
       case "more-info":
         fire(this, "hass-more-info", { entityId: b.cover });
+        break;
+      case "view":
+        fire(this, "hass-more-info", { entityId: b.view });
+        break;
+      case "unfold":
+        this._unfolded = true;
+        this._seen = null;
+        this._render();
         break;
       case "cover":
         hass.callService("cover", button.dataset.service, { entity_id: b.cover });

@@ -103,6 +103,8 @@ export const TEXT = {
       sunNext: (time) => `Next sun ${time}`,
       sunOn: "Sun now",
       sunOff: "No sun now",
+      showView: "View out of the window",
+      enlargeView: "Enlarge the view",
       tomorrow: "tomorrow",
       overrideBy: (cause, until) => `Moved by hand (${cause}): manual override${until}`,
       overrideMove: (move, until) => `${move}. Manual override${until}`,
@@ -361,6 +363,8 @@ export const TEXT = {
       sunNext: (time) => `Nächste Sonne ${time}`,
       sunOn: "Sonne jetzt",
       sunOff: "Keine Sonne jetzt",
+      showView: "Aussicht aus dem Fenster",
+      enlargeView: "Aussicht vergrössern",
       tomorrow: "morgen",
       overrideBy: (cause, until) => `Von Hand bewegt (${cause}): manuelle Übersteuerung${until}`,
       overrideMove: (move, until) => `${move}. Manuelle Übersteuerung${until}`,
@@ -528,8 +532,8 @@ export async function sunExposure(hass) {
  * The controller's entities, and the blinds and awnings: each with its
  * name, kind, area and floor (its device's), its entities by role, its sun
  * sensor (from the target sensor's inputs) and, if one of the inputs is a
- * sun_exposure window's, the window's orientation and clear-sky sensors.
- * Only enabled entities.
+ * sun_exposure window's, the window's orientation, clear-sky sensors and
+ * view. Only enabled entities.
  */
 export function collect(entities, hass, windowEntities) {
   const controller = {};
@@ -586,6 +590,8 @@ export function collect(entities, hass, windowEntities) {
     blind.sunshine = window?.sunshine ?? null;
     blind.sunUntil = window?.until ?? null;
     blind.sunNext = window?.next ?? null;
+    // The view out of the window (its picture, an image entity)
+    blind.view = window?.view || window?.wide || null;
     // The window's calendar of clear-sky sun (today's periods, ahead too)
     blind.clearSkyCalendar =
       (window?.entryId &&
