@@ -145,8 +145,16 @@ present in the list is used.
   command still waiting for the blind and sends nothing; the new target
   counts as sent (`last_command`), so only a later change is sent.
   Moves that follow the sun carry on as usual.
+- **Moved during a hold**: a hand move (any cause, also one below the
+  minimum, not during a test) that ends while the target without the
+  override is `hold` sets `moved_in_hold`. Until the next command goes
+  out, the comparison treats the last command as unknown, so the next
+  target is sent even if it equals it. Cleared by a command sent and by
+  `set_mode` with `send: false`; stored, so it survives a restart. A hold
+  nobody moved the blind in ends without a command when the target is
+  the last one sent.
 - After a restart, a command is sent only if the target differs from the
-  last command before it.
+  last command before it (or the blind was moved during a hold).
 - Scenes can't force a re-send: HA skips a select that already has the
   value.
 - Saving the controller's settings reloads the blinds; a blind in `shade`

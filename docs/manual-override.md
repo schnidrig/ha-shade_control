@@ -41,6 +41,9 @@ already leaves the blind alone, and a new target would end the override
 anyway. The target sensor then still names the row that holds. With an
 end after some minutes or at a time of day, the move starts an override
 as usual, so the blind stays where it was left after the hold ends.
+Without one, the target that follows the hold is always sent, even if it
+is the same as the last command (say "open" before the night, lowered by
+remote during it, "open" again in the morning).
 
 ## What happens
 

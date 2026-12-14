@@ -1,6 +1,8 @@
 """Keep until raised by hand (the latch) and the cover's own state as a
 blind condition, in Home Assistant."""
 
+import pytest
+
 from homeassistant.core import Context, HomeAssistant
 
 from .conftest import FEATURES, add_cover, blind, blind_of, wait_idle
@@ -274,3 +276,77 @@ async def test_latch_ends_when_fully_open(hass: HomeAssistant, covers, setup) ->
     move(hass, 100)
     await wait_idle(hass, entry)
     assert trace(hass, "7. Keep down") == "inactive"
+
+
+async def test_lowered_during_a_hold_opens_when_the_hold_ends(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """The last command was "open", the blind was lowered during the hold:
+    when the hold ends otherwise than by a hand move, "open" is sent again."""
+    entry = await night(
+        hass,
+        covers,
+        setup,
+        keep_while=[
+            {
+                "condition": "state",
+                "entity_id": "binary_sensor.someone_home",
+                "state": "on",
+            }
+        ],
+    )
+    move(hass, 0, "closed")
+    await wait_idle(hass, entry)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert target(hass).state == "hold"
+    # Raised a little (too little to count): still held, nothing sent
+    move(hass, 3)
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+    # Kept only while someone is home: everyone leaves, the hold ends
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_idle(hass, entry)
+    covers.clear()
+    hass.states.async_set("binary_sensor.someone_home", "off")
+    await wait_idle(hass, entry)
+    assert target(hass).state == "open"
+    assert covers.simple() == [("open_cover", "cover.b")]
+    # Sent: the next "open" isn't sent again
+    covers.clear()
+    blind_of(entry, "cover.b").refresh()
+    await wait_idle(hass, entry)
+    assert covers.simple() == []
+
+
+@pytest.mark.parametrize(
+    ("moved", "sent"), [(False, []), (True, [("open_cover", "cover.b")])]
+)
+async def test_a_hold_ends_with_a_command_only_after_a_move(
+    hass: HomeAssistant, covers, setup, moved, sent
+) -> None:
+    """A plain hold (no latch): when it ends, the last command ("open") is
+    sent again only if someone else moved the blind meanwhile."""
+    entry = await night(
+        hass,
+        covers,
+        setup,
+        blind_conditions=["occupied"],
+        keep_until_raised=False,
+    )
+    # "open" sent, then held
+    hass.states.async_set("binary_sensor.someone_home", "off")
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("open_cover", "cover.b")]
+    covers.clear()
+    hass.states.async_set("binary_sensor.someone_home", "on")
+    await wait_idle(hass, entry)
+    assert target(hass).state == "hold"
+    if moved:
+        move(hass, 0, "closed")
+        await wait_idle(hass, entry)
+        assert covers.simple() == []
+    hass.states.async_set("binary_sensor.someone_home", "off")
+    await wait_idle(hass, entry)
+    assert target(hass).state == "open"
+    assert covers.simple() == sent

@@ -258,6 +258,10 @@ class Blind:
             if stored.get("last_command_at")
             else None
         )
+        # Moved by someone else during a hold since the last command: it's
+        # no longer where that command left it, so the next target is sent
+        # even if it's the same
+        self.moved_in_hold: bool = bool(stored.get("moved_in_hold"))
         self.override = OverrideTracker(
             travel_time=timedelta(seconds=float(self.settings[CONF_TRAVEL_TIME])),
             min_move=int(self.settings[CONF_OVERRIDE_MIN_MOVE]),
@@ -461,6 +465,7 @@ class Blind:
             "last_command_at": self.last_command_at.isoformat()
             if self.last_command_at
             else None,
+            "moved_in_hold": self.moved_in_hold,
             "override": self.override.as_dict(),
             "last_move": self.moves.last,
             "latches": {
@@ -909,6 +914,8 @@ class Blind:
         if not self.cover_available():
             return "unavailable", "cover unavailable: sent when it's back", action, key
         known = self.pending_key if self.pending_key is not None else self.last_command
+        if self.pending_key is None and self.moved_in_hold:
+            known = None
         if not force and key == known:
             return "unchanged", "unchanged" + limit, action, key
         return "send", ("sent" if force is False else "re-sent") + limit, action, key
@@ -927,6 +934,7 @@ class Blind:
         if not send and step in ("send", "unavailable", "simulated"):
             # Taken as it is: later commands compare with this target
             self.last_command = key
+            self.moved_in_hold = False
             if step == "simulated":
                 self.sim_last_command = key
             self.catch_up = False
@@ -1226,6 +1234,7 @@ class Blind:
         """A command went out."""
         if command.key is not None:
             self.last_command, self.last_command_at = command.key, now
+            self.moved_in_hold = False
             if self.pending_key == command.key:
                 self.pending_key = None
         if command.then is not None and command.seq == self.seq:
@@ -1367,6 +1376,13 @@ class Blind:
         now = dt_util.utcnow()
         final = move.final
         anchor = self.override.anchor or move.origin
+        if (
+            self.test is None
+            and self._resolve(self.without_override.target) == TARGET_HOLD
+        ):
+            # The rows leave the blind alone now, but the next target must
+            # reach it even if it's the last command
+            self.moved_in_hold = True
         if self.override.moved_enough(move.origin, final, move.origin):
             if raised(anchor, final, self.override.min_move) and self._end_latches(
                 by_command=move.by_command
