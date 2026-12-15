@@ -103,6 +103,7 @@ export const TEXT = {
       sunNext: (time) => `Next sun ${time}`,
       sunOn: "Sun now",
       sunOff: "No sun now",
+      sunDay: (periods) => `Clear-sky sun today: ${periods || "none"}`,
       showView: "View out of the window",
       enlargeView: "Enlarge the view",
       tomorrow: "tomorrow",
@@ -363,6 +364,7 @@ export const TEXT = {
       sunNext: (time) => `Nächste Sonne ${time}`,
       sunOn: "Sonne jetzt",
       sunOff: "Keine Sonne jetzt",
+      sunDay: (periods) => `Sonne möglich heute: ${periods || "keine"}`,
       showView: "Aussicht aus dem Fenster",
       enlargeView: "Aussicht vergrössern",
       tomorrow: "morgen",
@@ -812,6 +814,39 @@ export function startOfDay(hass, now = new Date()) {
   let offset = hours * 60 + minutes;
   if (offset > 12 * 60) offset -= 24 * 60;
   return new Date(guess - offset * 60000);
+}
+
+/** [{ state, from, to }] from a history list (compressed states). */
+export function periods(list, from, to) {
+  const out = [];
+  const entries = (list ?? [])
+    .map((e) => ({ state: e.s, at: (e.lu ?? e.lc ?? 0) * 1000 }))
+    .sort((a, b) => a.at - b.at);
+  entries.forEach((e, i) => {
+    const start = Math.max(e.at, from);
+    const end = Math.min(i + 1 < entries.length ? entries[i + 1].at : to, to);
+    if (end > start) out.push({ state: e.state, from: start, to: end });
+  });
+  return out;
+}
+
+/**
+ * The hours of daylight today, for a bar: the whole hours around sunrise
+ * and sunset, [from, to] in ms. From sun.sun, whose next rising or setting
+ * is tomorrow's once today's is past: a day earlier is today's, to a few
+ * minutes. 6 to 20 h without it, or where the sun doesn't rise or set today.
+ */
+export function daylightToday(hass) {
+  const hour = 3600000;
+  const day = startOfDay(hass).getTime();
+  const end = nextDay(hass, day);
+  const attributes = hass.states["sun.sun"]?.attributes ?? {};
+  const [rise, set] = [attributes.next_rising, attributes.next_setting].map((next) => {
+    const at = Date.parse(next);
+    return at >= end ? at - 24 * hour : at;
+  });
+  if (!(rise >= day && set <= end && rise < set)) return [day + 6 * hour, day + 20 * hour];
+  return [day + Math.floor((rise - day) / hour) * hour, day + Math.ceil((set - day) / hour) * hour];
 }
 
 /**

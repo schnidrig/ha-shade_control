@@ -12,7 +12,9 @@
  * window and, for a sun_exposure window, the view out of it (tap: larger;
  * on a phone, a screen narrower than 600 px, folded away behind a row
  * that unfolds it: by the screen, not the card's width, so all cards on a
- * page do the same), a drawing of the blind with open, stop and close, the slats
+ * page do the same) and below it a bar of today (where the sun shone in,
+ * where clouds kept it out, and the clear-sky sun still ahead, with a line
+ * for now: as on sun_exposure's window card), a drawing of the blind with open, stop and close, the slats
  * (where the cover tilts), the mode as buttons, the manual override after a move by
  * hand (with End) and any errors. An awning reaches out instead, with
  * extend, stop and retract, and offers the modes manual, in, out and auto.
@@ -20,6 +22,9 @@
  * It finds the blind's other entities itself, from its device, as the
  * dashboard strategy does (shade-control-common.js). Every command goes to
  * the paced cover, so it is queued and counts as a move by hand.
+ *
+ * The bar's clear-sky sun comes from the Clear-sky sun's periods_today, the
+ * sunshine so far from the recorder's history of the window's Sunshine.
  */
 
 const VERSION = new URL(import.meta.url).search;
@@ -29,11 +34,14 @@ const {
   SET_TILT_POSITION,
   TILT,
   dayOf,
+  daylightToday,
   describeMove,
   escape,
   findBlind,
   fire,
   formatTime,
+  periods,
+  startOfDay,
   targetColour,
   texts,
   translate,
@@ -42,6 +50,13 @@ const {
 const CARD = "shade-control-blind-card";
 // On a screen this narrow (a phone), the view folds away
 const PHONE = "(max-width: 600px)";
+const SUN = "#f59e0b";
+// How often the bar's now line moves on
+const TICK = 60 * 1000;
+// How often the sunshine so far is loaded again, at the latest; and at
+// most, when Sunshine changes
+const REFRESH = 5 * 60 * 1000;
+const THROTTLE = 20 * 1000;
 
 function navigate(path) {
   history.pushState(null, "", path);
@@ -89,6 +104,15 @@ const STYLE = `
     color: var(--secondary-text-color); }
   .sun ha-icon { --mdc-icon-size: 18px; }
   .sun.on ha-icon { color: #d97706; }
+  .sunbar { height: 18px; position: relative; border-radius: 5px; overflow: hidden;
+    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent); }
+  .seg { position: absolute; top: 0; bottom: 0; }
+  .seg.shone { background: ${SUN}; }
+  .seg.clouds { background: color-mix(in srgb, ${SUN} 35%, var(--card-background-color, #fff)); }
+  .seg.ahead { background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, ${SUN} 55%, var(--card-background-color, #fff)) 0 5px,
+    color-mix(in srgb, ${SUN} 22%, var(--card-background-color, #fff)) 5px 8px); }
+  .now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary-text-color); }
   .picture { position: relative; display: block; width: 100%; padding: 0; border: none;
     border-radius: 10px; overflow: hidden; cursor: pointer;
     background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
@@ -172,12 +196,16 @@ class ShadeControlBlindCard extends HTMLElement {
     this._config = config;
     this._blind = undefined;
     this._seen = null;
+    this._shone = null;
     this._render();
   }
 
   set hass(hass) {
+    const sunshine = this._blind?.sunshine;
+    const changed = this._hass && sunshine && hass.states[sunshine] !== this._hass.states[sunshine];
     this._hass = hass;
     if (this._blind === undefined && !this._finding) this._find();
+    if (changed) this._loadSunshine();
     this._render();
   }
 
@@ -186,6 +214,10 @@ class ShadeControlBlindCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._tick = setInterval(() => {
+      if (this._stale || Date.now() - (this._loaded ?? 0) >= REFRESH) this._loadSunshine(true);
+      this._updateSunBar();
+    }, TICK);
     this._phone = window.matchMedia(PHONE);
     this._onPhone = () => {
       this._narrow = this._phone.matches;
@@ -197,6 +229,7 @@ class ShadeControlBlindCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearInterval(this._tick);
     this._phone?.removeEventListener("change", this._onPhone);
   }
 
@@ -211,6 +244,50 @@ class ShadeControlBlindCard extends HTMLElement {
     this._finding = false;
     this._seen = null;
     this._render();
+    this._loadSunshine(true);
+  }
+
+  /** When the sun shone in today so far: the history of the window's Sunshine. */
+  async _loadSunshine(force = false) {
+    const hass = this._hass;
+    const { clearSky, sunshine } = this._blind ?? {};
+    if (!hass || !clearSky || !sunshine) return;
+    const now = Date.now();
+    if (!force && now - (this._loaded ?? 0) < THROTTLE) {
+      // Too soon: with the next tick
+      this._stale = true;
+      return;
+    }
+    this._loaded = now;
+    this._stale = false;
+    const day = startOfDay(hass);
+    let shone = null;
+    try {
+      const history = await hass.callWS({
+        type: "history/history_during_period",
+        start_time: day.toISOString(),
+        end_time: new Date(now).toISOString(),
+        entity_ids: [sunshine],
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+      // The last state goes on until the next load (the bar ends it at now)
+      const on = periods(history?.[sunshine], day.getTime(), Infinity).filter((p) => p.state === "on");
+      shone = { day: day.getTime(), on };
+    } catch (err) {
+      console.error(`${CARD}: loading the history of ${sunshine} failed`, err);
+    }
+    // Another blind was picked meanwhile
+    if (this._blind?.sunshine !== sunshine) return;
+    this._shone = shone;
+    this._updateSunBar();
+  }
+
+  /** The bar alone, so the rest of the card (buttons, slider, view) stays. */
+  _updateSunBar() {
+    const bar = this.shadowRoot?.querySelector(".sunbar");
+    if (bar) bar.outerHTML = this._sunBar(texts(this._hass));
   }
 
   /** The states this card shows: it renders again only when one changes. */
@@ -310,6 +387,10 @@ class ShadeControlBlindCard extends HTMLElement {
     const view = this._view(t);
     if (view) parts.push(view);
 
+    // The sun today
+    const bar = this._sunBar(t);
+    if (bar) parts.push(bar);
+
     // Position
     parts.push(b.awning ? this._awning(cover, t) : this._blindRow(cover, t));
 
@@ -379,6 +460,42 @@ class ShadeControlBlindCard extends HTMLElement {
     return `<div class="sun ${on ? "on" : ""}">
       <ha-icon icon="${on ? "mdi:white-balance-sunny" : "mdi:weather-cloudy"}"></ha-icon>
       <span>${escape(text)}</span></div>`;
+  }
+
+  /**
+   * Today from sunrise to sunset, for a sun_exposure window: in each
+   * clear-sky period, where the sun shone in so far (the window's Sunshine
+   * on), where clouds kept it out, and the rest still ahead; a line for now.
+   */
+  _sunBar(t) {
+    const hass = this._hass;
+    const b = this._blind;
+    const list = b.clearSky ? hass.states[b.clearSky]?.attributes?.periods_today : null;
+    if (!Array.isArray(list)) return "";
+    const today = list
+      .map((p) => ({ from: Date.parse(p.start), to: Date.parse(p.end) }))
+      .filter((p) => p.from < p.to);
+    const now = Date.now();
+    const [from, to] = daylightToday(hass);
+    const pct = (at) => ((Math.min(Math.max(at, from), to) - from) / (to - from)) * 100;
+    const seg = (start, end, kind) =>
+      end > start
+        ? `<div class="seg ${kind}" style="left: ${pct(start)}%; width: ${pct(end) - pct(start)}%"></div>`
+        : "";
+    // Without a Sunshine, all that's known is the clear-sky sun
+    let shone = today;
+    if (b.sunshine) shone = this._shone?.day === startOfDay(hass).getTime() ? this._shone.on : [];
+    const parts = [];
+    for (const p of today) {
+      const past = Math.min(p.to, now);
+      parts.push(seg(p.from, past, "clouds"));
+      for (const s of shone) parts.push(seg(Math.max(s.from, p.from), Math.min(s.to, past), "shone"));
+      parts.push(seg(Math.max(p.from, now), p.to, "ahead"));
+    }
+    if (now > from && now < to) parts.push(`<div class="now" style="left: ${pct(now)}%"></div>`);
+    const time = (ms) => formatTime(hass, new Date(ms));
+    const label = escape(t.card.sunDay(today.map((p) => `${time(p.from)}–${time(p.to)}`).join(", ")));
+    return `<div class="sunbar" role="img" aria-label="${label}" title="${label}">${parts.join("")}</div>`;
   }
 
   /** The window's view: the picture, or on a phone a row that unfolds it. */

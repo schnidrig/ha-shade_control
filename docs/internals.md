@@ -589,7 +589,16 @@ flow takes the stored values as the first three steps would unchanged
   "tomorrow" or the weekday, else on/off); the view out of a sun_exposure
   window (its `view` image, else `wide`; tap: the image's dialog; on a
   phone, `(max-width: 600px)` on the page, not the card's width, folded
-  behind a row that unfolds it, so all cards on a page do the same); a
+  behind a row that unfolds it, so all cards on a page do the same);
+  for a sun_exposure window a
+  bar of today, as on sun_exposure's window card, over the whole hours
+  around sunrise and sunset (from `sun.sun`): the *Clear-sky sun*'s
+  `periods_today`, amber where the window's *Sunshine* was on (from the
+  recorder; not the blind's own sun sensor, if it has another), pale
+  where clouds kept the sun out, hatched ahead of now, with a line for
+  now (moved every minute; the history is loaded again when *Sunshine*
+  changes, at most every 20 s, and every 5 minutes; without a *Sunshine*
+  the clear-sky sun counts as shone); a
   drawing of the position
   (tap: the cover's dialog) with open, stop, close (an awning reaches
   out from the wall: retract, stop, extend); the slats where the cover

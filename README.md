@@ -147,8 +147,9 @@ dashboard). Its **Blinds** page has, for everyone in the house:
   windows, or from labels); these moves count as moves by hand;
 - the entities your rules look at, such as presence or a holiday helper;
 - a card per blind: its target and why, the sun (with sun_exposure also
-  until when, or when next, and the view out of the window, folded away
-  on a phone), a drawing of the blind with open, stop and
+  until when, or when next, the view out of the window, folded away
+  on a phone, and a bar of today: when the sun shone in, when clouds kept
+  it out and when it can still come), a drawing of the blind with open, stop and
   close, the slats, the mode as buttons, the manual override after a move by hand
   (who moved it and from where to where, with *End*) and any errors.
 

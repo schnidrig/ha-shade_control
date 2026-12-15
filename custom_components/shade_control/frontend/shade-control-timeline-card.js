@@ -36,6 +36,7 @@ const {
   handleDayNav,
   nextDay,
   onDayChange,
+  periods,
   startOfDay,
   targetColour,
   texts,
@@ -47,20 +48,6 @@ const CARD = "shade-control-timeline-card";
 const SUN = "#f59e0b";
 const REFRESH = 5 * 60 * 1000;
 const THROTTLE = 20 * 1000;
-
-/** [{ state, from, to }] from a history list (compressed states). */
-function periods(list, from, to) {
-  const out = [];
-  const entries = (list ?? [])
-    .map((e) => ({ state: e.s, at: (e.lu ?? e.lc ?? 0) * 1000 }))
-    .sort((a, b) => a.at - b.at);
-  entries.forEach((e, i) => {
-    const start = Math.max(e.at, from);
-    const end = Math.min(i + 1 < entries.length ? entries[i + 1].at : to, to);
-    if (end > start) out.push({ state: e.state, from: start, to: end });
-  });
-  return out;
-}
 
 const STYLE = `
   ha-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
