@@ -219,6 +219,17 @@ where you give it its own value.
    integration > Shade Control**: pick your covers, and if you have them,
    a shading season sensor, a wind sensor, a rain sensor and sensors that
    are on while someone is home.
+
+   **Your covers get new IDs.** Each blind gets a
+   [paced cover](docs/paced-covers.md), which sends commands one after
+   another. It takes the cover's ID, `cover.living_room`, and the
+   original becomes `cover.living_room_raw`, hidden, with its history
+   (for covers that can be renamed in the UI; others keep their ID).
+   Dashboards, automations, voice and groups keep working unchanged, and
+   now go through the queue. To keep a cover as it is, untick *Hide the
+   original cover* in the blind's settings: the paced cover is then
+   `cover.living_room_wrapper`. Removing Shade Control gives every cover
+   its ID back.
 3. Check each blind under **Shade Control > the blind > ⋮ >
    Reconfigure**: its sun sensor and how it shades. With sun_exposure,
    the sensors are already picked from the window: just check them.
