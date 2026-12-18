@@ -71,6 +71,19 @@ On the controller (each blind can differ):
 - **Re-tilt** in steps of 5 %, at most every 10 min, to spare the motor.
   Between steps the slats stay a little more closed than needed.
 
+### Slats in steps
+
+Some blind controllers turn the slats by whole motor steps instead of by
+run time. Give the blind the number of **tilt steps** from open to closed
+slats (the same as in the controller), on its first form under *Slats in
+steps*. Then every tilt falls on a step: blocking the sun takes the next
+step that is more closed, a fixed tilt the nearest one, and a re-tilt
+waits until the step changes.
+
+Steps can add up to a small error. While the blind is fully down, the
+slats are therefore closed fully every few re-tilts (default 6), where the
+motor stops by itself, and then tilted again.
+
 ## Lift that follows the open limit
 
 The blind goes down only as far as needed, so that direct sun reaches at

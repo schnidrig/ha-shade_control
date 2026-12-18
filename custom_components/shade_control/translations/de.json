@@ -539,6 +539,17 @@
                 "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
                 "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
               }
+            },
+            "slats_section": {
+              "name": "Lamellen in Schritten",
+              "data": {
+                "tilt_steps": "Neigungsschritte, offen bis geschlossen",
+                "tilt_rehome": "Lamellen neu ausrichten nach … Nachführungen"
+              },
+              "data_description": {
+                "tilt_steps": "Für Storensteuerungen, die die Lamellen in ganzen Motorschritten drehen: die Anzahl Schritte von offenen bis geschlossenen Lamellen, wie in der Steuerung eingestellt. Die Neigung fällt dann auf einen Schritt: Sonne abhalten nimmt den nächsten Schritt, der mehr geschlossen ist, eine feste Neigung den nächstgelegenen, und nachgeführt wird erst, wenn sich der Schritt ändert. Leer: Die Lamellen drehen stufenlos.",
+                "tilt_rehome": "Schritte können sich zu einem kleinen Fehler aufsummieren. Nach so vielen Nachführungen werden die Lamellen bei ganz unten stehendem Behang zuerst ganz geschlossen (dort hält der Motor von selbst an) und dann geneigt. Eine Bewegung des Behangs setzt die Zählung zurück. Leer: 6. 0: nie."
+              }
             }
           }
         },
@@ -617,6 +628,17 @@
                 "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
                 "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
               }
+            },
+            "slats_section": {
+              "name": "Lamellen in Schritten",
+              "data": {
+                "tilt_steps": "Neigungsschritte, offen bis geschlossen",
+                "tilt_rehome": "Lamellen neu ausrichten nach … Nachführungen"
+              },
+              "data_description": {
+                "tilt_steps": "Für Storensteuerungen, die die Lamellen in ganzen Motorschritten drehen: die Anzahl Schritte von offenen bis geschlossenen Lamellen, wie in der Steuerung eingestellt. Die Neigung fällt dann auf einen Schritt: Sonne abhalten nimmt den nächsten Schritt, der mehr geschlossen ist, eine feste Neigung den nächstgelegenen, und nachgeführt wird erst, wenn sich der Schritt ändert. Leer: Die Lamellen drehen stufenlos.",
+                "tilt_rehome": "Schritte können sich zu einem kleinen Fehler aufsummieren. Nach so vielen Nachführungen werden die Lamellen bei ganz unten stehendem Behang zuerst ganz geschlossen (dort hält der Motor von selbst an) und dann geneigt. Eine Bewegung des Behangs setzt die Zählung zurück. Leer: 6. 0: nie."
+              }
             }
           }
         },
@@ -694,6 +716,17 @@
                 "highest_position": "Der Store fährt nie höher als diese Position (Position des Behangs, 100 = offen), z. B. als Sichtschutz oder weil ganz oben etwas im Weg ist. Öffnen und Beschatten halten hier an, und eine Fahrt darüber per Fernbedienung oder von Hand wird sofort wieder heruntergeschickt, in jedem Modus. Leer: keine Grenze. Nur für Stores, die eine Position anfahren können; nicht für Markisen.",
                 "highest_position_while": "Die höchste Position gilt nur, solange dies ein ist. Unbekannt gilt als ein. Leer: immer.",
                 "highest_position_protect": "Ein: auch der Schutz hält bei der höchsten Position an (wenn die Grenze den Store selbst schützt, z. B. weil er sonst irgendwo anstösst). Aus: der Schutz öffnet ganz, wie ohne Grenze."
+              }
+            },
+            "slats_section": {
+              "name": "Lamellen in Schritten",
+              "data": {
+                "tilt_steps": "Neigungsschritte, offen bis geschlossen",
+                "tilt_rehome": "Lamellen neu ausrichten nach … Nachführungen"
+              },
+              "data_description": {
+                "tilt_steps": "Für Storensteuerungen, die die Lamellen in ganzen Motorschritten drehen: die Anzahl Schritte von offenen bis geschlossenen Lamellen, wie in der Steuerung eingestellt. Die Neigung fällt dann auf einen Schritt: Sonne abhalten nimmt den nächsten Schritt, der mehr geschlossen ist, eine feste Neigung den nächstgelegenen, und nachgeführt wird erst, wenn sich der Schritt ändert. Leer: Die Lamellen drehen stufenlos.",
+                "tilt_rehome": "Schritte können sich zu einem kleinen Fehler aufsummieren. Nach so vielen Nachführungen werden die Lamellen bei ganz unten stehendem Behang zuerst ganz geschlossen (dort hält der Motor von selbst an) und dann geneigt. Eine Bewegung des Behangs setzt die Zählung zurück. Leer: 6. 0: nie."
               }
             }
           }
@@ -926,6 +959,7 @@
         "invalid_rule": "Die Regel ist ungültig: {error}",
         "no_position": "Die tiefste Position braucht einen Behang, der eine Position anfahren kann.",
         "limits_order": "Die tiefste Position muss unter der höchsten Position liegen.",
+        "no_tilt": "Neigungsschritte brauchen einen Behang mit Lamellenneigung.",
         "own_cover": "Das ist ein getakteter Store der Storensteuerung. Den originalen Store wählen.",
         "hide_not_registered": "Dieser Store hat keine eindeutige ID und lässt sich darum weder umbenennen noch verbergen. «Originalen Store verbergen» ausschalten.",
         "raw_id_taken": "Die ID, die das verborgene Original bekäme (…_raw), ist schon vergeben.",

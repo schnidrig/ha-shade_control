@@ -46,6 +46,7 @@ def fast_tilt_sequence():
     with (
         patch.object(controller_module, "STILL_GRACE", 0),
         patch.object(controller_module, "STILL_POLL", 0.01),
+        patch.object(controller_module, "SETTLE_PAUSE", 0),
     ):
         yield
 

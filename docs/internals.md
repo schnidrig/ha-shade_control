@@ -226,11 +226,43 @@ the cut-off angle
   calibration, more than the margin. More closed goes from any change,
   more open only from a whole step. After a restart the first re-tilt
   starts from the cover's tilt as it is, not from nothing: the same
-  tilt isn't sent again, and the interval doesn't start anew.
+  tilt isn't sent again, and the interval doesn't start anew. Slats that
+  turn in steps: see below.
 - The lift goes down once (the tilt sequence); then only the tilt follows
   the sun. Profile angle unknown: keep the tilt.
 - Target sensor attributes: `profile_angle`, `cutoff_angle`,
-  `tilt_target`.
+  `tilt_target`, and with tilt steps `tilt_steps_closed` and `tilt_steps`.
+
+### Slats in steps (`shading.py`, `blind.py`)
+
+Some blind controllers turn integrated slats by a number of motor steps in
+one command and count the steps from open: the controller sends
+`round(tilt × N / 100)` steps (its own tilt %, 0 = open). The per-blind
+setting *Tilt steps* (N, 1–127; empty: continuous) makes shade_control
+send only tilts that fall on a step:
+
+- Only N + 1 tilts exist: `round(100 − 100 · k / N)` for k steps closed
+  (in the cover's terms, 100 = open). The whole % is less than 1/100 of a
+  step off for N up to 50, so the controller lands on exactly k. A
+  controller that counts from the other end has the same grid.
+- Block the sun: the next step on the safe side (more closed), `k =
+  ceil(closed steps − N/200)`; the N/200 lets a tilt that is a step's whole
+  % count as that step. Replaces the rounding to the minimum change.
+- Fixed tilts (rules' *tilt* and the shade action's): the nearest step.
+- Re-tilt: only when the step changes; the minimum change and the interval
+  apply as before. Without this a change within one step sent a command
+  the controller ignored, and the interval started anew.
+- Re-homing: steps drift (quick changes back and forth most). The count
+  of tilts sent since the slats were last at an end starts again with any
+  lift command we send (the slats turn fully with a lift) and with tilt 0
+  while the blind is fully down. When it has reached *Re-home after*
+  (default 6, 0 = never) and the blind is fully down (`current_position`
+  0), a re-tilt first sends tilt 0: at the lower end the controller runs
+  the motor until it stops by itself, which ends any drift. The re-tilt
+  follows once the cover reports tilt 0 and 2 s more (the controller takes
+  a step command only from a motor at rest). Not when the re-tilt is to
+  0 or the slats are already at 0. A blind shading part-way down can't be
+  re-homed without moving it: there only lift moves reset the count.
 
 ## Lift that follows the open limit (`shading.py`, `blind.py`)
 

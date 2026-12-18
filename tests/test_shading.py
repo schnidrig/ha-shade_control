@@ -14,6 +14,9 @@ from custom_components.shade_control.shading import (
     parse_calibration,
     should_retilt,
     step_down,
+    step_tilt,
+    tilt_step_down,
+    tilt_to_step,
 )
 
 T0 = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
@@ -140,3 +143,53 @@ def test_block_sun_beyond_horizontal() -> None:
     assert high.angle == -2 and high.tilt == 100
     flat = block_sun_tilt(60, 68, 59, cal, margin=5, min_angle=0)
     assert flat.angle == 0 and flat.tilt == 97
+
+
+def test_tilt_steps_grid() -> None:
+    """Every step's whole % is read back as that step by a controller that
+    sends round(closed % x N / 100) steps, and stays on it."""
+    for n in range(1, 51):
+        for k in range(n + 1):
+            tilt = step_tilt(k, n)
+            assert round((100 - tilt) * n / 100) == k
+            assert tilt_step_down(tilt, n) == tilt
+            assert tilt_to_step(tilt, n) == tilt
+
+
+def test_tilt_step_down_safe_side() -> None:
+    # 13 steps: 100, 92, 85, 77, 69, 62, 54, 46, 38, 31, 23, 15, 8, 0
+    assert tilt_step_down(35, 13) == 31
+    assert tilt_step_down(40, 13) == 38
+    assert tilt_step_down(7, 13) == 0
+    assert tilt_step_down(100, 13) == 100
+    assert tilt_step_down(99, 13) == 92
+    for n in (3, 8, 13, 20):
+        for tilt in range(100):
+            stepped = tilt_step_down(tilt, n)
+            real = 100 - 100 * round((100 - stepped) * n / 100) / n
+            assert real <= tilt + 0.5, (n, tilt)
+
+
+def test_tilt_to_step_nearest() -> None:
+    assert tilt_to_step(50, 13) == 46
+    assert tilt_to_step(45, 13) == 46
+    assert tilt_to_step(41, 13) == 38
+    assert tilt_to_step(50, None) == 50
+    assert tilt_to_step(50.4, 0) == 50
+
+
+def test_block_sun_in_steps() -> None:
+    result = block_sun_tilt(10, 68, 59, DEFAULT_CALIBRATION, 5, None, 5, 13)
+    assert (result.tilt, result.steps_closed) == (23, 10)
+    assert (
+        block_sun_tilt(10, 68, 59, DEFAULT_CALIBRATION, 5, None, 5).steps_closed is None
+    )
+
+
+def test_should_retilt_in_steps() -> None:
+    # 23 and 25 are both step 10 of 13: no re-tilt, whatever the change
+    assert not should_retilt(23, 25, None, T0, 1, tilt_steps=13)
+    assert should_retilt(23, 31, None, T0, 5, tilt_steps=13)
+    assert should_retilt(31, 23, None, T0, 5, tilt_steps=13)
+    # Off-grid current tilt (after a restart): judged by its step
+    assert not should_retilt(30, 31, None, T0, 1, tilt_steps=13)

@@ -113,6 +113,8 @@ from .const import (
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
     CONF_TILT_MODE,
+    CONF_TILT_REHOME,
+    CONF_TILT_STEPS,
     CONF_TRAVEL_TIME,
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
@@ -243,13 +245,10 @@ TEXT = selector.TextSelector()
 def _number(
     lo: float, hi: float, step: float = 1, unit: str | None = None
 ) -> selector.NumberSelector:
+    unit_kw = {} if unit is None else {"unit_of_measurement": unit}
     return selector.NumberSelector(
         selector.NumberSelectorConfig(
-            min=lo,
-            max=hi,
-            step=step,
-            unit_of_measurement=unit,
-            mode=selector.NumberSelectorMode.BOX,
+            min=lo, max=hi, step=step, mode=selector.NumberSelectorMode.BOX, **unit_kw
         )
     )
 
@@ -2137,6 +2136,8 @@ BLIND_KEYS = (
     CONF_RAIN_PROTECT,
     CONF_WINDOW_SENSORS,
     CONF_OCCUPANCY_SENSORS,
+    CONF_TILT_STEPS,
+    CONF_TILT_REHOME,
     CONF_LOWEST_POSITION,
     CONF_LOWEST_WHILE,
     CONF_HIGHEST_POSITION,
@@ -2144,6 +2145,7 @@ BLIND_KEYS = (
     CONF_HIGHEST_PROTECT,
 )
 LIMIT_KEYS = BLIND_KEYS[-5:]
+SLAT_KEYS = (CONF_TILT_STEPS, CONF_TILT_REHOME)
 # The sensors of block the sun and the open limit: per blind only, empty
 # removes them
 BLIND_OPTIONAL_KEYS = (CONF_PROFILE_SENSOR, CONF_OPEN_LIMIT_SENSOR)
@@ -2344,9 +2346,12 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             if subentry is not None:
                 taken -= {subentry.data.get(CONF_COVER)}
             if user_input.get(CONF_KIND) == KIND_AWNING:
-                # Awnings: no position limits
-                for key in LIMIT_KEYS:
+                # Awnings: no position limits, no slats
+                for key in (*LIMIT_KEYS, *SLAT_KEYS):
                     user_input.pop(key, None)
+            for key in SLAT_KEYS:
+                if user_input.get(key) is not None:
+                    user_input[key] = int(user_input[key])
             lowest = user_input.get(CONF_LOWEST_POSITION)
             highest = user_input.get(CONF_HIGHEST_POSITION)
             if highest is None or not user_input.get(CONF_HIGHEST_PROTECT):
@@ -2370,6 +2375,10 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                 errors["base"] = "no_position"
             elif lowest is not None and highest is not None and lowest >= highest:
                 errors["base"] = "limits_order"
+            elif user_input.get(CONF_TILT_STEPS) and not _supports(
+                self.hass, user_input[CONF_COVER], CoverEntityFeature.SET_TILT_POSITION
+            ):
+                errors["base"] = "no_tilt"
             else:
                 self._take_basics(subentry, values, user_input)
                 return await self.async_step_shade()
@@ -2439,6 +2448,19 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                     {
                         "collapsed": not any(
                             values.get(k) not in (None, "", False) for k in LIMIT_KEYS
+                        )
+                    },
+                ),
+                vol.Required("slats_section"): section(
+                    vol.Schema(
+                        {
+                            _opt(CONF_TILT_STEPS, values): _number(1, 127),
+                            _opt(CONF_TILT_REHOME, values): _number(0, 100),
+                        }
+                    ),
+                    {
+                        "collapsed": not any(
+                            values.get(k) is not None for k in SLAT_KEYS
                         )
                     },
                 ),

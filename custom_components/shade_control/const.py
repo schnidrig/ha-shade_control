@@ -132,6 +132,11 @@ CONF_MIN_ANGLE: Final = "min_angle"
 CONF_RETILT_CHANGE: Final = "retilt_change"
 CONF_RETILT_INTERVAL: Final = "retilt_interval"
 
+# Slats that turn in whole motor steps (per blind; absent: continuous)
+CONF_TILT_STEPS: Final = "tilt_steps"
+CONF_TILT_REHOME: Final = "tilt_rehome"  # absent: DEFAULT_TILT_REHOME
+DEFAULT_TILT_REHOME: Final = 6  # re-tilts by steps until the slats are re-homed
+
 # Follow open limit (per blind)
 CONF_OPEN_LIMIT_SENSOR: Final = "open_limit_sensor"
 CONF_POSITION_GLASS_TOP: Final = "position_glass_top"

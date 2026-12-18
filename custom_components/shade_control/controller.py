@@ -76,6 +76,8 @@ MOVING = ("opening", "closing")
 # command, and how often to look whether it has stopped (patched in tests).
 STILL_GRACE = 2.0
 STILL_POLL = 1.0
+# After the slats reach a reported tilt: for the motor to come to rest
+SETTLE_PAUSE = 2.0
 STORE_VERSION = 1
 WIND = "wind"
 RAIN = "rain"
@@ -114,7 +116,9 @@ class Command:
     key: recorded as the blind's last command once sent (None for tilt and
     lift updates, which don't change it). expected: the end state, for
     telling our own cover changes from manual ones. then: the next step of
-    a tilt sequence. seq: the blind's sequence number when it was made; a
+    a tilt sequence, sent once the cover has stopped (with settle_tilt,
+    also once it reports that tilt, and SETTLE_PAUSE later for the motor
+    to come to rest). seq: the blind's sequence number when it was made; a
     newer command cancels the rest of an older sequence. manual: the cause
     (user, automation) of a paced cover's command; None for the rules'.
     """
@@ -127,6 +131,7 @@ class Command:
     then: Command | None = None
     seq: int = 0
     manual: str | None = None
+    settle_tilt: int | None = None  # then waits until the cover reports it
 
 
 class CommandQueue:
@@ -252,6 +257,18 @@ class CommandQueue:
             if state is None or state.state not in MOVING:
                 return
             await asyncio.sleep(STILL_POLL)
+
+    async def wait_until_tilt(self, entity_id: str, tilt: int) -> None:
+        """Wait until a cover reports this tilt (at most
+        TILT_SEQUENCE_TIMEOUT), then SETTLE_PAUSE."""
+        loop = asyncio.get_running_loop()
+        end = loop.time() + TILT_SEQUENCE_TIMEOUT
+        while loop.time() < end:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.attributes.get("current_tilt_position") == tilt:
+                break
+            await asyncio.sleep(STILL_POLL)
+        await asyncio.sleep(SETTLE_PAUSE)
 
 
 class ShadeController:

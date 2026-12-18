@@ -90,8 +90,11 @@ from .const import (
     CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
+    CONF_TILT_REHOME,
+    CONF_TILT_STEPS,
     CONF_TRAVEL_TIME,
     CONF_WINDOW_SENSORS,
+    DEFAULT_TILT_REHOME,
     END_TARGET_CHANGE,
     KIND_AWNING,
     LIFT_OPEN_LIMIT,
@@ -159,6 +162,7 @@ from .shading import (
     open_limit_to_position,
     parse_calibration,
     should_retilt,
+    tilt_to_step,
 )
 from .testing import (
     IN_HIGHEST_WHILE,
@@ -306,6 +310,8 @@ class Blind:
         self.tilt_at: datetime | None = None
         self.tilt_info: TiltResult | None = None
         self.profile_angle: float | None = None
+        # Slats in steps: tilts sent since they were last at an end
+        self.step_tilts = 0
         self.follower = LiftFollower(
             min_change=float(self.settings[CONF_LIFT_CHANGE]),
             min_interval=_minutes(self.settings[CONF_LIFT_INTERVAL]),
@@ -1119,8 +1125,29 @@ class Blind:
             float(self.settings[CONF_TILT_MARGIN]),
             None if min_angle in (None, "") else float(min_angle),
             int(self.settings[CONF_RETILT_CHANGE]),
+            self.tilt_steps,
         )
         return self.tilt_info
+
+    @property
+    def tilt_steps(self) -> int | None:
+        """The steps from open to closed slats, if they turn in steps."""
+        steps = self.settings.get(CONF_TILT_STEPS)
+        return int(steps) if steps else None
+
+    def _rehome_due(self, tilt_now: int | None, tilt: int) -> bool:
+        """Whether a re-tilt by steps closes the slats fully first: after
+        enough re-tilts since they were last at an end, while the blind is
+        fully down (there the motor stops by itself when they are closed,
+        which ends any drift). Not when they are or go closed anyway."""
+        rehome = self.settings.get(CONF_TILT_REHOME)
+        rehome = DEFAULT_TILT_REHOME if rehome is None else int(rehome)
+        if not self.tilt_steps or rehome < 1 or self.step_tilts < rehome:
+            return False
+        if tilt <= 0 or tilt_now in (None, 0):
+            return False
+        state = self.cover_state()
+        return state is not None and state.attributes.get("current_position") == 0
 
     def _tilt(self, action: ShadeAction, now: datetime) -> int:
         """The tilt for a new shade command (fixed, or blocking the sun)."""
@@ -1128,7 +1155,7 @@ class Blind:
             return result.tilt
         if action.tilt_mode == TILT_BLOCK_SUN and self.tilt_sent is not None:
             return self.tilt_sent  # profile angle unknown: keep the tilt
-        return action.tilt
+        return tilt_to_step(action.tilt, self.tilt_steps)
 
     def _follow_sun(self, action: ShadeAction, now: datetime) -> None:
         """While the blind stays in shade: lift and tilt updates."""
@@ -1170,10 +1197,24 @@ class Blind:
                 now,
                 float(self.settings[CONF_RETILT_CHANGE]),
                 timedelta(0) if skip else _minutes(self.settings[CONF_RETILT_INTERVAL]),
+                self.tilt_steps,
             )
         ):
             self.seq += 1
-            self._submit(self._tilt_cmd(result.tilt, now))
+            rehome = self._rehome_due(self._tilt_now(), result.tilt)
+            command = self._tilt_cmd(result.tilt, now)
+            if rehome:
+                # Slats closed first, at the end: the steps count from there
+                command = Command(
+                    self,
+                    "set_cover_tilt_position",
+                    {"tilt_position": 0},
+                    expected="tilt",
+                    then=command,
+                    seq=self.seq,
+                    settle_tilt=0,
+                )
+            self._submit(command)
 
     def _tilt_now(self) -> int | None:
         """The tilt a re-tilt starts from: the last one sent, or after a
@@ -1238,16 +1279,38 @@ class Blind:
             self.moved_in_hold = False
             if self.pending_key == command.key:
                 self.pending_key = None
+        self._count_step_tilt(command)
         if command.then is not None and command.seq == self.seq:
             then = command.then
             self._waiter = self.controller.entry.async_create_background_task(
-                self.hass, self._after_still(then), f"{self.cover} tilt sequence"
+                self.hass,
+                self._after_still(then, command.settle_tilt),
+                f"{self.cover} tilt sequence",
             )
         self.controller.save()
         self._notify()
 
-    async def _after_still(self, then: Command) -> None:
+    def _count_step_tilt(self, command: Command) -> None:
+        """Slats in steps: count the tilts since they were last at an end.
+        A lift move and closed slats with the blind fully down put them
+        there."""
+        if not self.tilt_steps:
+            return
+        if command.expected != "tilt":
+            if command.service != "stop_cover":
+                self.step_tilts = 0
+            return
+        state = self.cover_state()
+        down = state is not None and state.attributes.get("current_position") == 0
+        if command.data.get("tilt_position") == 0 and down:
+            self.step_tilts = 0
+        else:
+            self.step_tilts += 1
+
+    async def _after_still(self, then: Command, settle_tilt: int | None) -> None:
         await self.controller.queue.wait_until_still(self.cover)
+        if settle_tilt is not None:
+            await self.controller.queue.wait_until_tilt(self.cover, settle_tilt)
         if then.seq == self.seq:
             self.controller.queue.submit(then)
 

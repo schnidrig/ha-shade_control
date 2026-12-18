@@ -95,4 +95,7 @@ class TargetSensor(BlindEntity, SensorEntity):
                 else round(blind.tilt_info.cutoff, 1)
             )
             attributes["tilt_target"] = blind.tilt_info.tilt
+            if blind.tilt_info.steps_closed is not None:
+                attributes["tilt_steps_closed"] = blind.tilt_info.steps_closed
+                attributes["tilt_steps"] = blind.tilt_steps
         return attributes

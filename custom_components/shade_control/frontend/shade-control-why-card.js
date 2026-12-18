@@ -232,7 +232,10 @@ class ShadeControlWhyCard extends HTMLElement {
         : "";
       item(t.lastCommand, escape(translateCommand(a.last_command, t) + when));
     } else item(t.lastCommand, "–");
-    if (a.tilt_target != null) item(t.tilt, escape(`${a.profile_angle ?? "–"}° → ${a.tilt_target} %`));
+    if (a.tilt_target != null) {
+      const steps = a.tilt_steps ? ` (${a.tilt_steps_closed}/${a.tilt_steps})` : "";
+      item(t.tilt, escape(`${a.profile_angle ?? "–"}° → ${a.tilt_target} %${steps}`));
+    }
     for (const [key, value] of Object.entries(a.inputs ?? {})) {
       const list = Array.isArray(value) ? value : [value];
       const shown = list.map((e) => {

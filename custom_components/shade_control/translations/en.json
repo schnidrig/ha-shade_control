@@ -539,6 +539,17 @@
                 "highest_position_while": "The highest position applies only while this is on. Unknown counts as on. Empty: always.",
                 "highest_position_protect": "On: protection stops at the highest position too (use this when the limit protects the blind itself, e.g. it would hit something). Off: protection opens fully, as without a limit."
               }
+            },
+            "slats_section": {
+              "name": "Slats in steps",
+              "data": {
+                "tilt_steps": "Tilt steps, open to closed",
+                "tilt_rehome": "Re-home the slats after … re-tilts"
+              },
+              "data_description": {
+                "tilt_steps": "For blind controllers that turn the slats by whole motor steps: the number of steps from open to closed slats, as set in the controller. Tilts then fall on a step: blocking the sun takes the next step that is more closed, a fixed tilt the nearest step, and a re-tilt waits until the step changes. Empty: the slats turn evenly.",
+                "tilt_rehome": "Steps can add up to a small error. After this many re-tilts, with the blind fully down, the slats are first closed fully (the motor stops there by itself) and then tilted. A lift move resets the count. Empty: 6. 0: never."
+              }
             }
           }
         },
@@ -617,6 +628,17 @@
                 "highest_position_while": "The highest position applies only while this is on. Unknown counts as on. Empty: always.",
                 "highest_position_protect": "On: protection stops at the highest position too (use this when the limit protects the blind itself, e.g. it would hit something). Off: protection opens fully, as without a limit."
               }
+            },
+            "slats_section": {
+              "name": "Slats in steps",
+              "data": {
+                "tilt_steps": "Tilt steps, open to closed",
+                "tilt_rehome": "Re-home the slats after … re-tilts"
+              },
+              "data_description": {
+                "tilt_steps": "For blind controllers that turn the slats by whole motor steps: the number of steps from open to closed slats, as set in the controller. Tilts then fall on a step: blocking the sun takes the next step that is more closed, a fixed tilt the nearest step, and a re-tilt waits until the step changes. Empty: the slats turn evenly.",
+                "tilt_rehome": "Steps can add up to a small error. After this many re-tilts, with the blind fully down, the slats are first closed fully (the motor stops there by itself) and then tilted. A lift move resets the count. Empty: 6. 0: never."
+              }
             }
           }
         },
@@ -694,6 +716,17 @@
                 "highest_position": "The blind never goes higher than this (cover position, 100 = open), e.g. for privacy or something in the way when it's fully up. Opening and shading stop here, and a move above it by remote or by hand is sent back down straight away, in every mode. Empty: no limit. Blinds that take a position only; not for awnings.",
                 "highest_position_while": "The highest position applies only while this is on. Unknown counts as on. Empty: always.",
                 "highest_position_protect": "On: protection stops at the highest position too (use this when the limit protects the blind itself, e.g. it would hit something). Off: protection opens fully, as without a limit."
+              }
+            },
+            "slats_section": {
+              "name": "Slats in steps",
+              "data": {
+                "tilt_steps": "Tilt steps, open to closed",
+                "tilt_rehome": "Re-home the slats after … re-tilts"
+              },
+              "data_description": {
+                "tilt_steps": "For blind controllers that turn the slats by whole motor steps: the number of steps from open to closed slats, as set in the controller. Tilts then fall on a step: blocking the sun takes the next step that is more closed, a fixed tilt the nearest step, and a re-tilt waits until the step changes. Empty: the slats turn evenly.",
+                "tilt_rehome": "Steps can add up to a small error. After this many re-tilts, with the blind fully down, the slats are first closed fully (the motor stops there by itself) and then tilted. A lift move resets the count. Empty: 6. 0: never."
               }
             }
           }
@@ -926,6 +959,7 @@
         "invalid_rule": "The rule isn't valid: {error}",
         "no_position": "The lowest position needs a cover that can move to a position.",
         "limits_order": "The lowest position must be below the highest position.",
+        "no_tilt": "Tilt steps need a cover that can tilt.",
         "own_cover": "This is a paced cover of Shade control. Pick the original cover.",
         "hide_not_registered": "This cover has no unique ID, so it can't be renamed or hidden. Turn off \"Hide the original cover\".",
         "raw_id_taken": "The ID the hidden original would get (…_raw) is taken by another entity.",
