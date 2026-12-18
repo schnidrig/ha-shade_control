@@ -25,8 +25,9 @@ internals. Where docs and code disagree, ask which one is meant.
 
 ## Keep in sync
 
-- A user-visible change updates the docs and both `translations/en.json`
-  and `translations/de.json` in the same commit.
+- A user-visible change updates the docs, both `translations/en.json`
+  and `translations/de.json`, and `docs/changelog.md` (under the day,
+  newest first, as a user would notice it) in the same commit.
 - The dashboard and its cards link to `README.md#dashboard` (`documentationURL`): keep that heading. It
   calls sun_exposure's `windowEntities` and `generate` (an interface
   between the repos).

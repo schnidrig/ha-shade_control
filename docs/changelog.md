@@ -1,0 +1,102 @@
+# Changes
+
+Shade Control has no release yet: it is version 0.1.0, installed from
+`main`. The changes are listed by date, newest first, and only those you
+would notice. Changes to the docs alone are at the end of each day.
+
+## 2026-12-18
+
+- **New installations start with the [master switch](wind-and-season.md#master-switch)
+  off.** Nothing moves until you turn on *Automation*; until then the
+  dashboard shows what would happen. An existing installation keeps its
+  state.
+- **[Slats in steps](shade-actions.md#slats-in-steps):** for blind
+  controllers that turn the slats by whole motor steps, give the number of
+  tilt steps. Every tilt then falls on a step, and the slats are re-homed
+  every few re-tilts.
+- A row kept until raised by hand now ends without a manual override
+  when the blind is raised fully open.
+- Docs: a new README; new pages on the [dashboard](dashboard.md),
+  [which covers work](covers.md), [troubleshooting](troubleshooting.md)
+  and the [words used](glossary.md); the examples [on a
+  schedule](example-on-a-schedule.md) and [good night, good
+  morning](example-good-night.md); screenshots across the docs.
+
+## 2026-12-15
+
+- The blind card shows today's sun as a bar.
+
+## 2026-12-14
+
+- A blind moved by hand while its target was *hold* (lowered by remote
+  at night, say) gets the next target, even if it is the same as the
+  last command.
+
+## 2026-12-13
+
+- **Hand moves are judged when they end:** changes with less than 5 s
+  between them are one move, judged from where it began to where it
+  stopped. A remote's wheel and its correction count once.
+- Slats turned by a lift no longer count as a slat move.
+- Remote presses just after Shade Control's own command are told apart
+  from the command's own moves.
+- A move by hand while the target is *hold* starts no manual override if
+  the override would end at the next target change anyway.
+- Every hand move is recorded (who, from where to where) and shown on the
+  dashboard.
+- After a restart, the first re-tilt starts from the cover's tilt and no
+  longer comes late.
+- The blind card shows the window's view; the cards follow your
+  profile's time format; the inputs card shows full names.
+
+## 2026-12-12
+
+- **[Group covers](paced-covers.md#group-covers):** all blinds, all
+  awnings, each floor and each facade, paced.
+- **Dashboard cards** for your own dashboards: blind, groups, status,
+  why, timeline, log, rule inputs and sensors. The timeline and log go
+  back to earlier days.
+- The 24 h history graph names its lines; the forecast shows the
+  clear-sky periods of today.
+
+## 2026-12-11
+
+- **[Dashboard](dashboard.md):** a ready-made dashboard with the Blinds,
+  Awnings and Decisions pages, and sun_exposure's pages after them.
+- **The master switch is a simulation:** off, the rules still run and
+  show their targets (dashed), but nothing is sent.
+- An awning's mode and target say *In* and *Out*.
+- A blind's target sensor names the entities its rules look at.
+
+## 2026-12-10
+
+- **[Keep until raised by hand](rules.md#keep-until-raised-by-hand):** a
+  row option that keeps the row until someone raises the blind.
+- **Recipes:** night and dawn recipes in place of the evening ones.
+- `shade_control.set_mode` takes `send: false`, to set a mode without
+  sending.
+
+## 2026-12-09
+
+- A manual override starts only from a big enough move: 15 % position or
+  50 % tilt by default.
+
+## 2026-12-08
+
+- Block the sun and the open limit are set on the controller, and each
+  blind can have its own.
+- Tilt and lift that follow the sun are rounded to the closed side, so a
+  sinking sun no longer gets through the slats between two steps.
+- New default slats and calibration for block the sun.
+
+## 2026-12-05 to 2026-12-07: the first version
+
+- The rule list: rows of conditions and targets, checked from the top,
+  each editable, movable and removable, on the controller and per blind.
+- Blind conditions, Home Assistant conditions, modes, recipes and test
+  mode.
+- Wind, rain, window, occupancy, shading season and hot season inputs.
+- Each blind setting follows the controller or has the blind's own
+  value.
+- Lowest and highest positions per blind.
+- Paced covers, with a gap between commands.

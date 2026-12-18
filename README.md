@@ -333,6 +333,7 @@ Coming from your own automations or a blueprint?
 - **[Internals](docs/internals.md)**: every detail behind the above, not
   needed to use it
 - **[Development](docs/development.md)**: layout, tests
+- **[Changes](docs/changelog.md)**: what changed, by date
 
 ## License
 
