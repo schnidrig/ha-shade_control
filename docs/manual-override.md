@@ -57,7 +57,7 @@ protection.
 Every move by hand is recorded, also one that starts no override: who
 moved the blind, from where to where (position and slats), and what it
 led to (a manual override, the end of a hold, less than the minimum
-change, and so on). The [dashboard](../README.md#dashboard) shows it in
+change, and so on). The [dashboard](dashboard.md) shows it in
 the log, as marks on the timeline's position line, and on the blind's
 card while its manual override is on.
 
