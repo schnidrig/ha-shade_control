@@ -31,7 +31,16 @@ from homeassistant.helpers.entity_registry import (
 )
 from homeassistant.helpers.typing import ConfigType
 
-from .const import ATTR_MODE, ATTR_SEND, DOMAIN, MODES, SERVICE_RESEND, SERVICE_SET_MODE
+from .const import (
+    ACTION_FAVOURITE,
+    ATTR_MODE,
+    ATTR_SEND,
+    CONF_SHADE_ACTION,
+    DOMAIN,
+    MODES,
+    SERVICE_RESEND,
+    SERVICE_SET_MODE,
+)
 from .controller import ShadeController
 from .dashboard import async_register_strategy
 from .entity import create_devices
@@ -73,6 +82,24 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         func="async_resend_service",
     )
     await async_register_strategy(hass)
+    return True
+
+
+async def async_migrate_entry(
+    hass: HomeAssistant, entry: ShadeControlConfigEntry
+) -> bool:
+    """Bring an older config entry up to date.
+
+    1.2: the shade action's default became close. A controller that never
+    chose one keeps the old default, the favourite position, so nothing
+    changes for an existing installation."""
+    if entry.version > 1:
+        return False  # from a newer version: can't go back
+    if entry.minor_version < 2:
+        options = dict(entry.options)
+        if options.get(CONF_SHADE_ACTION) is None:
+            options[CONF_SHADE_ACTION] = ACTION_FAVOURITE
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
     return True
 
 

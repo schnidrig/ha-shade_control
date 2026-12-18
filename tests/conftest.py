@@ -208,8 +208,9 @@ type SetupFn = Callable[..., Coroutine[Any, Any, MockConfigEntry]]
 def setup(hass: HomeAssistant, hass_storage: dict[str, Any]) -> SetupFn:
     """Set up the controller with blinds: await setup(options, [blind...]).
 
-    As an existing installation (its master switch stored on), unless
-    new_installation: then nothing is stored and the switch starts off."""
+    As an existing installation (its master switch stored on, a config
+    entry of version 1.1, migrated), unless new_installation: then nothing
+    is stored, the switch starts off and the entry is current."""
 
     async def _setup(
         options: dict[str, Any] | None = None,
@@ -219,6 +220,7 @@ def setup(hass: HomeAssistant, hass_storage: dict[str, Any]) -> SetupFn:
         entry = MockConfigEntry(
             domain=DOMAIN,
             title="Shade control",
+            minor_version=2 if new_installation else 1,
             options={"command_gap": 0, **(options or {})},
             subentries_data=[
                 ConfigSubentryData(

@@ -57,8 +57,9 @@ is either:
   a sensor of its own, it uses the shading season's temperature; or
 - **any on/off entity**, e.g. your own heat-wave template.
 
-At 20 °C (24 h mean outdoor temperature), bedrooms pass 25 °C on most
-days. Raise it if you only want it in real heat waves.
+From a 24 h mean outdoor temperature of about 20 °C, rooms in many
+houses get warm. Raise it if you only want it in real heat waves; lower
+it for rooms that heat up early, such as under the roof.
 
 ![The card "Sensors for seasons and protection" on the Decisions page of the dashboard. Four tiles: Shading season, on, sensor: none. Hot season, on, outdoor temperature 24 h mean 27.5 °C, on from 20 °C, off below 19 °C. Wind protection, off, strong wind: safe. Rain protection, off, rain: dry.](seasons-sensors.png)
 

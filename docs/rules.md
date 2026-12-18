@@ -91,9 +91,12 @@ until raised by hand survives a re-send and a restart.
 With this option, a row keeps applying after its condition ends, until
 someone raises the blind by hand.
 
-Example: "someone home, blind not fully open, at night → hold, keep until
-raised by hand". Whatever is down at dawn stays down until someone raises
-it.
+Close the blinds in the evening as you like. In the morning, each one
+stays down until someone raises it; then the rules take over, and it
+shades if the sun shines in. A blind left open follows the rules all
+along. The recipe *Down at dawn: keep until raised* does this: "at
+night, someone home, blind not fully open → hold, keep until raised by
+hand".
 
 The row ends when:
 
@@ -118,8 +121,7 @@ someone raises it.*
 
 When someone raises the blind, the rules decide as soon as it has stood
 still for 5 seconds, and the new target is sent. No manual override
-starts. So you can raise every blind in the morning, and each one shades
-if the sun shines in.
+starts.
 
 This needs shade_control to notice hand moves: it doesn't work with
 *Manual moves: Ignore them*.
@@ -165,6 +167,8 @@ occupancy sensor with its own timeout, or give the row a *keep*.
 editor, prefilled. The entities in the recipes are examples: adapt them to
 your home.
 
+**Night and morning**
+
 | Recipe | When | → |
 |---|---|---|
 | Night, nobody home, hot season | from dusk until 07:30 (or dawn, if later), nobody home, in hot season | lowered, slats open |
@@ -174,17 +178,28 @@ your home.
 | Bedroom at dawn: close until raised | at dawn before 07:30, someone home | closed, kept until raised by hand |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |
-| Early morning, hot season | 05:30–09:00 and in hot season | closed |
-| Calendar event running | `calendar.blinds` has an event called "Shade" | shade |
-| Heat, someone home | sun sensor on, in hot season and someone home | shade (not fully closed) |
-| Door lockout | window open | hold |
-| Night cooling | in hot season, at night, window open | open |
-| Glare | TV on and sun sensor on | shade |
 
-The first four night recipes work together on the controller's list:
-add them in the order of the table. At night the night rows decide. A
-blind that is down at dawn stays down until someone raises it; then it
-shades if the sun shines in. Blinds left open follow the rules from 07:30.
+The three *Night* recipes and *Down at dawn* work together on the
+controller's list: add them in the order of the table. At night the
+night rows decide. A blind that is down at dawn stays down until someone
+raises it; then it shades if the sun shines in. Blinds left open follow
+the rules from 07:30.
+
+**Heat**
+
+| Recipe | When | → |
+|---|---|---|
+| Early morning, hot season | 05:30–09:00 and in hot season | closed |
+| Heat, someone home | sun sensor on, in hot season and someone home | shade (not fully closed) |
+| Night cooling | in hot season, at night, window open | open |
+
+**Windows, screens and calendars**
+
+| Recipe | When | → |
+|---|---|---|
+| Door lockout | window open | hold |
+| Glare | TV on and sun sensor on | shade |
+| Calendar event running | `calendar.blinds` has an event called "Shade" | shade |
 
 Recipes for only some blinds belong in those blinds' own rows: *Bedroom
 at dawn* on each bedroom blind, *Glare* on the blinds in front of the
@@ -233,12 +248,59 @@ per group of blinds if events overlap.
 
 ## Configuring the list
 
-**Configure > Rule list**: add a row (empty or from a recipe), edit, move,
-delete, edit the whole list as YAML, or reset it to the default list. The
-forms show which row applies to each blind right now. Changes are kept
-when you choose **Save and close** in the main menu.
+Everything is in forms; YAML is only an option. Under **Settings >
+Devices & services > Shade Control**, the ⚙ of *Shade control* opens the
+controller's menu, and **Rule list** this one:
 
-The YAML form takes a list of rows:
+<p align="center"><img src="ui-rule-list.png" width="420" alt="The Rule list menu: &quot;Read top to bottom: the first active row sets each blind's target.&quot; Below it: Add a row, Add a row from a recipe, Edit a row, Move a row, Delete a row, Edit the list as YAML, Reset to the defaults, Back."></p>
+
+<p align="center"><em>The Rule list menu, under the controller's ⚙.</em></p>
+
+Changes are kept when you choose **Save and close** in the controller's
+menu; close the dialog to drop them.
+
+### Which row applies now
+
+Every form of the rule list starts with the list as it is, and the
+target each blind would get from it with the sensors as they are now. So
+you see at once what a change does.
+
+<p align="center"><img src="ui-edit-a-row.png" width="420" alt="The Edit a row form. The 13 rows, numbered, each with its target, such as &quot;10. Down at dawn: keep until raised → Hold&quot;. Below: &quot;With the sensors and entities as they are now, your blinds get these targets&quot;, one line per blind, here every blind on rule 7 (Night, nobody home, hot season) → Shade. At the bottom the row to edit, and Submit."></p>
+
+<p align="center"><em>Every rule-list form starts like this: the rows, and what each blind gets from them right now.</em></p>
+
+### A row in the editor
+
+A row is one form, in the order you read it: its name, *when* it
+applies, *then* what the blind gets, and how long it waits and keeps.
+
+<p align="center"><img src="ui-row-form.png" width="380" alt="The form of the row &quot;Down at dawn: keep until raised&quot;. When the row applies (all of these): the blind conditions Occupied and Cover not fully open; Mode is one of: empty; the condition &quot;Elevation is below -6&quot; for the Sun. Then: target Hold (send nothing). Own shade action, folded. Wait and keep: Use the blind's delays off, Wait before empty, Keep after empty, Keep only while &quot;Someone home is detected&quot; and &quot;the time is before 12:00&quot;, Keep until raised by hand on."></p>
+
+<p align="center"><em>One row in the editor: "Down at dawn: keep until raised".</em></p>
+
+| In the form | What it does | In YAML |
+|---|---|---|
+| Name | what the dashboard and the trace call the row | `name` |
+| Blind conditions | facts checked on each blind's own sensors ([Conditions](#conditions)) | `blind_conditions` |
+| Mode is one of | the blind's mode; empty: any | `modes` |
+| Conditions | Home Assistant's own conditions, as in automations | `conditions` |
+| Target | what the blind gets ([Targets](#targets)) | `target` |
+| Own shade action | how this row shades, if not as the blind does | `shade_action` |
+| Use the blind's delays | wait and keep the blind's shade and open delays | `blind_delays` |
+| Wait before, Wait only while | [Timing](#timing) | `wait`, `wait_while` |
+| Keep after, Keep only while | [Timing](#timing) | `keep`, `keep_while` |
+| Keep until raised by hand | [Keep until raised by hand](#keep-until-raised-by-hand) | `keep_until_raised` |
+
+All parts of *When the row applies* must be true together. *Add a row*
+puts a new row above the heat row; *Move a row* puts it anywhere.
+
+### As YAML
+
+The examples in these docs show whole lists as YAML, because that's
+short to read. You can enter them either way: add each row in the form
+above, or paste the list into **Edit the list as YAML**.
+
+**Edit the list as YAML** takes the same rows as a list:
 
 ```yaml
 - id: wind
@@ -266,16 +328,23 @@ Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
 
 ## Per-blind differences
 
-A blind uses the controller's list, with its own differences. In the
-blind's settings you can:
+A blind uses the controller's list, with its own differences. They are
+on the last form of the blind's settings (its ⚙), **Rules of this
+blind**, which shows the list as this blind gets it:
 
-- **Edit a row**: the blind gets its own version of that row.
-- **Use the controller's row again**.
-- **Add a row for this blind only**.
-- **Leave out rows** the blind doesn't need.
+<p align="center"><img src="ui-blind-rules.png" width="420" alt="Rules of this blind, for the Bedroom: the controller's list with the blind's differences, 15 rows, among them &quot;7. Night cooling → Open (this blind only)&quot; and &quot;8. Bedroom at dawn: close until raised → Closed (this blind only)&quot;. Below: &quot;With the sensors and entities as they are now, this blind gets: rule 9 (Night, nobody home, hot season) → Shade&quot;. Then the menu: Save, Edit a row, Add a row for this blind only, Leave out rows / use them again, Delete a row of this blind, Edit the differences as YAML, Back to the shade action, Back to the basics."></p>
+
+<p align="center"><em>The last form of a blind's settings: the list as this blind gets it.</em></p>
+
+- **Edit a row**: the blind gets its own version of that row. Once it
+  has one, **Use the controller's row again** removes it.
+- **Add a row for this blind only**, marked *(this blind only)*.
+- **Leave out rows** the blind doesn't need, and use them again.
+- **Delete a row of this blind**, one it has added.
 - **Edit the differences as YAML**.
 
-Everything else follows the controller's list, also when it changes later.
+**Save** keeps the changes. Everything else follows the controller's
+list, also when it changes later.
 
 ## Why did my blind do that?
 

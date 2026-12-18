@@ -149,6 +149,8 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
+    # A new entry is current: no migration, so shade means close
+    assert entry.minor_version == 2 and "shade_action" not in entry.options
     subs = {s.title: s for s in entry.subentries.values()}
     # New blinds hide their originals: renamed, and the blind follows
     assert subs["Living Room"].data["hide_original"] is True

@@ -10,6 +10,9 @@ would notice. Changes to the docs alone are at the end of each day.
   off.** Nothing moves until you turn on *Automation*; until then the
   dashboard shows what would happen. An existing installation keeps its
   state.
+- **Shade closes the blind by default**, as that works on every cover.
+  An existing installation that never chose a [shade
+  action](shade-actions.md#shade-actions) keeps the favourite position.
 - **[Slats in steps](shade-actions.md#slats-in-steps):** for blind
   controllers that turn the slats by whole motor steps, give the number of
   tilt steps. Every tilt then falls on a step, and the slats are re-homed
@@ -20,7 +23,11 @@ would notice. Changes to the docs alone are at the end of each day.
   [which covers work](covers.md), [troubleshooting](troubleshooting.md)
   and the [words used](glossary.md); the examples [on a
   schedule](example-on-a-schedule.md) and [good night, good
-  morning](example-good-night.md); screenshots across the docs.
+  morning](example-good-night.md); screenshots across the docs; the
+  recipes grouped, and the manual override page split into shorter
+  parts; screenshots of the rule editor and a blind's settings, and
+  which form field is which YAML field; what you can leave out, in the
+  README.
 
 ## 2026-12-15
 

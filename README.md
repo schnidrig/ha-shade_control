@@ -6,10 +6,19 @@ sun shines in, close fully in hot weather, pull everything in when the
 wind gets up, and otherwise leave the room bright. When someone moves a
 blind by hand, it notices and leaves that blind alone for a while.
 
-It works out of the box. Add your covers, and the default rules shade
-where the sun shines in, protect from wind and rain, and keep the blinds
-open the rest of the time. Add rows when the house needs more: closed at
-night when nobody is home, dark bedrooms at dawn, the TV free of glare
+It doesn't tell you how your blinds should work: you stay in control and
+say how. Every rule can be changed, and you decide what matters most,
+how much is automated and what is left to people. Shade Control carries
+it out.
+
+You don't start from nothing, though: it works out of the box. Only
+your covers are required; every sensor and setting is optional, with a
+sensible default ([what you can leave out](#what-you-can-leave-out)).
+Add your covers, and the default rules shade where the sun shines in,
+protect from wind and rain, and keep the blinds open the rest of the
+time. Add
+rows when the house needs more: closed at night when nobody is home,
+dark bedrooms at dawn, the TV free of glare
 ([Getting started](#getting-started)).
 
 ![The Blinds page of the dashboard on a sunny morning, before the hot season. At the top: Automation on, wind and rain protection off, the shading season on, the hot season off, and Re-send all. Below, the ground floor's first three blind cards, each with the sun now, the view out of the window with today's sun path, a bar of today, the blind, its slats and its mode on Auto. Kitchen and Living Room: target Shade from row 12 "Sun: shade", the blinds down with the slats at 40 %, "set by the rules: just enough to block the sun". Office: target "Hold (send nothing)" from row 4 "Manual override", the blind 30 % open, and a note: moved by hand (switch or remote) from 0 to 30 % open, manual override until the target changes, with a button to end it.](docs/dashboard-blinds.png)
@@ -215,25 +224,22 @@ Settings come in two levels: the **controller** holds the defaults and
 the rule list for all blinds, and each **blind** follows them, except
 where you give it its own value.
 
+The forms have many fields. You can leave nearly all of them as they
+are: see [what you can leave out](#what-you-can-leave-out).
+
 1. [Install](#installation) the integration and restart Home Assistant.
 2. Add the controller under **Settings > Devices & services > Add
    integration > Shade Control**: pick your covers, and if you have them,
    a shading season sensor, a wind sensor, a rain sensor and sensors that
    are on while someone is home.
 
-   **Your covers get new IDs.** Each blind gets a
-   [paced cover](docs/paced-covers.md), which sends commands one after
-   another. It takes the cover's ID, `cover.living_room`, and the
-   original becomes `cover.living_room_raw`, hidden, with its history
-   (for covers that can be renamed in the UI; others keep their ID).
-   Dashboards, automations, voice and groups keep working unchanged, and
-   now go through the queue. To keep a cover as it is, untick *Hide the
-   original cover* in the blind's settings: the paced cover is then
-   `cover.living_room_wrapper`. Removing Shade Control gives every cover
-   its ID back.
-3. Check each blind under **Shade Control > the blind > ⋮ >
-   Reconfigure**: its sun sensor and how it shades. With sun_exposure,
+   **Your covers get new IDs:** each blind's paced cover takes over its
+   cover's ID ([more below](#your-covers-get-new-ids)).
+3. Check each blind with the ⚙ next to it under **Settings > Devices &
+   services > Shade Control**: its sun sensor and how it shades. With sun_exposure,
    the sensors are already picked from the window: just check them.
+
+   <img src="docs/ui-blind.png" width="400" alt="The top of a blind's settings, Edit blind: the cover Bedroom, the kind Blind, Hide the original cover, and under Sun the sun sensor Sunshine from the Bedroom window, filled in from the registries.">
 4. Leave the blinds on *auto* and the default rule list as it is: it
    works. Nothing moves yet: a new installation starts with the
    **master switch** off, so Shade Control only shows what it would do.
@@ -244,10 +250,53 @@ where you give it its own value.
    top of the dashboard).
 6. Add your own rows when you need them: **Configure > Rule list > Add a
    row from a recipe**, and check them with
-   [test mode](docs/testing.md).
+   [test mode](docs/testing.md). The [examples](#which-example-is-for-you)
+   show whole houses.
 
-Coming from your own automations or a blueprint?
-[Migrating](docs/migrating.md) shows how they map to rows.
+### What you can leave out
+
+Only the covers are required. Everything else can stay empty, and you
+can add it later, one piece at a time:
+
+| No … | Then |
+|---|---|
+| sun sensor on a blind | the blind doesn't shade by itself; it still protects, follows its mode and your own rows. This is the one input worth having. |
+| shading season sensor | it's always shading season |
+| hot season sensor | the shading season's temperature is used; with none, it's never hot season |
+| wind sensor, rain sensor | no wind or rain protection |
+| presence sensors | someone always counts as home |
+| window sensors | windows count as closed |
+| profile angle sensor | the slats go to a fixed tilt instead of following the sun |
+| numbers on the forms (delays, slat sizes, minimum moves, …) | an empty field on a blind follows the controller, and the controller's have defaults |
+
+### Which example is for you
+
+Each example is a whole house, with the reason for each part. Pick the
+one closest to how you live, and take what you need:
+
+| You … | Start with |
+|---|---|
+| want shade in the sun and protection from wind and rain, nothing more | the default rules: nothing to add |
+| move the blinds by hand as you like, and want the rules to follow you | [set and forget](docs/example-set-and-forget.md) |
+| live by a weekly routine and a calendar, and never want to touch a blind | [on a schedule](docs/example-on-a-schedule.md) |
+| like buttons, voice and automations: good night, a film, nobody home | [good night, good morning](docs/example-good-night.md) |
+| already have automations or a blueprint for your blinds | [migrating](docs/migrating.md): how they map to rows |
+
+They mix well: the rules of one, and a good-night button from another.
+
+### Your covers get new IDs
+
+Each blind gets a [paced cover](docs/paced-covers.md), which sends
+commands one after another. It takes the cover's ID, so
+`cover.living_room` is now the paced cover, and the original becomes
+`cover.living_room_raw`, hidden, with its history. Dashboards,
+automations, voice and groups keep working unchanged, and now go through
+the queue.
+
+- Covers that can't be renamed in the UI keep their ID.
+- To keep a cover as it is, untick *Hide the original cover* in the
+  blind's settings. The paced cover is then `cover.living_room_wrapper`.
+- Removing Shade Control gives every cover its ID back.
 
 ## Documentation
 
@@ -332,6 +381,8 @@ Coming from your own automations or a blueprint?
   in a few words, with where to read more
 - **[Internals](docs/internals.md)**: every detail behind the above, not
   needed to use it
+- **[Internals: dashboard](docs/internals-dashboard.md)**: the same for
+  the dashboard and its cards
 - **[Development](docs/development.md)**: layout, tests
 - **[Changes](docs/changelog.md)**: what changed, by date
 

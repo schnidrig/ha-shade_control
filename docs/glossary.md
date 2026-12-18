@@ -229,8 +229,8 @@ another, with the gap between them.
 
 ## Shade action
 
-What *shade* does with a blind: its favourite position, close, a
-position, or *Lift and tilt* ([Shade
+What *shade* does with a blind: close (the default), its favourite
+position, a position, or *Lift and tilt* ([Shade
 actions](shade-actions.md#shade-actions)).
 
 ## Shading season

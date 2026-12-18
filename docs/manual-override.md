@@ -21,29 +21,27 @@ the **minimum position change** (default 15 %) or the **minimum tilt
 change** (default 50 %). Small nudges add up. So *close* then *stop* on a
 remote, to lower a blind a little, doesn't start one.
 
-Moves that follow each other with less than 5 seconds in between are one
-move, judged once the blind has stood still for 5 seconds: from where it
-started to where it ended up. So a remote's wheel that stops off the
-mark, and the correction after it, count as one move. The manual override
-starts 5 seconds after the blind stops.
-
 A blind's slats turn fully whenever it goes up or down. So the slats
 count only when the blind moved less than 3 % in position: raising a
 blind by 5 % counts as a 5 % move, not as a slat change.
 
-Raising a blind that a row [keeps down until raised by
-hand](rules.md#keep-until-raised-by-hand) starts no override: the rules
-decide at once.
+## One move, judged at its end
 
-A move while the target is already **hold** starts no override if the
-override would end when the target changes (the default): the hold
-already leaves the blind alone, and a new target would end the override
-anyway. The target sensor then still names the row that holds. With an
-end after some minutes or at a time of day, the move starts an override
-as usual, so the blind stays where it was left after the hold ends.
-Without one, the target that follows the hold is always sent, even if it
-is the same as the last command (say "open" before the night, lowered by
-remote during it, "open" again in the morning).
+Moves less than 5 seconds apart are one move. It is judged once the
+blind has stood still for 5 seconds, from where it started to where it
+ended up. So a remote's wheel that stops off the mark, and the
+correction after it, count as one move, and the manual override starts
+5 seconds after the blind stops.
+
+## Moves that start no override
+
+- Raising a blind that a row [keeps down until raised by
+  hand](rules.md#keep-until-raised-by-hand): the rules decide at once.
+- A move while the rules already hold the blind (target **hold**): it
+  changes nothing until the target changes. Then the new target is
+  always sent, even if it's the same as before. This is with the
+  default end, *until the target changes*; with an end after some
+  minutes or at a time of day, the move starts an override as usual.
 
 ## What happens
 

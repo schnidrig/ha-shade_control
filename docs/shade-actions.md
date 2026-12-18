@@ -7,8 +7,8 @@ row can have its own (see [Controller defaults](#controller-defaults)).
 
 Blinds:
 
+- **Close**: the default, as it works on every blind.
 - **Favourite position**: the position stored in the motor.
-- **Close**.
 - **Position**: a lift %.
 - **Lift and tilt**: the lift, then the tilt once the blind has stopped.
   Only for covers with tilt.
@@ -49,6 +49,10 @@ one follows the controller or has the blind's own value:
   description shows the controller's value.
 
 A blind keeps following the controller for everything you don't set on it.
+
+<p align="center"><img src="ui-blind-shade-action.png" width="420" alt="The blind's second form, &quot;Shade action and manual override&quot;: &quot;Controller default follows the controller's setting, also when it changes later. Any other choice is set for this blind only.&quot; Shade action: Controller default, with the note &quot;Controller default: now Lift, then a tilt that blocks the sun&quot;. Manual moves: Controller default, &quot;now Override until the target changes&quot;."></p>
+
+<p align="center"><em>A blind's own settings: both on Controller default, and each says what the controller's setting is now.</em></p>
 
 ## Tilt that blocks the sun
 

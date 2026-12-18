@@ -19,7 +19,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 | `docs/example-set-and-forget.md`, `docs/example-on-a-schedule.md`, `docs/example-good-night.md`: whole configurations and their reasons | `rules.py` (recipes), the default list |
-| `docs/dashboard.md`: pages, strategy options, card YAML; `README.md` (Dashboard) the short version; `docs/internals.md` (Dashboard) | `dashboard.py`, `frontend/` (strategy, cards, shared part) |
+| `docs/dashboard.md`: pages, strategy options, card YAML; `README.md` (Dashboard) the short version; `docs/internals-dashboard.md` | `dashboard.py`, `frontend/` (strategy, cards, shared part) |
 | `docs/glossary.md`: every term, a few words each, with a link | the translations (UI names); check it when a term, name or default changes |
 | `docs/internals.md`: the details behind all of the above | everything |
 
@@ -79,6 +79,9 @@ internals. Where docs and code disagree, ask which one is meant.
   controller's store yet); an existing one keeps its stored state, a
   store without it counts as on. Tests set up an existing installation
   unless `setup(..., new_installation=True)`.
+- The shade action's default is *Close* (works on every cover). Config
+  entries before 1.2 that never chose one get *Favourite position*
+  stored by the migration, so existing installations don't change.
 - *Keep until raised by hand* (`keep_until_raised`) is a row option, a
   keep with no end time: only a counted hand move **up** ends it (not
   down, not the slats, not moves while the condition holds), and that move

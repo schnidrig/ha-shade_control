@@ -101,3 +101,60 @@ async def test_waits_for_home_assistant_to_start(
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await wait_idle(hass, entry)
     assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_new_installation_shades_by_closing(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """A new installation's default shade action is close: it works on any
+    cover, also one without a favourite position."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.sun", "on")
+    entry = await setup(
+        {"shade_delay": 0},
+        [blind("cover.b", sun_sensor="binary_sensor.sun")],
+        new_installation=True,
+    )
+    assert entry.minor_version == 2
+    assert "shade_action" not in entry.options
+    await switch_on(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]
+
+
+async def test_existing_installation_keeps_favourite(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """An entry from before 1.2 that never chose a shade action keeps the
+    old default, the favourite position."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set("binary_sensor.sun", "on")
+    entry = await setup(
+        {"shade_delay": 0}, [blind("cover.b", sun_sensor="binary_sensor.sun")]
+    )
+    assert entry.minor_version == 2
+    assert entry.options["shade_action"] == "favourite"
+    assert covers.simple() == [("stop_cover", "cover.b")]
+
+
+async def test_migration_keeps_a_chosen_shade_action(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """A shade action chosen before 1.2 stays as it was."""
+    add_cover(hass, "cover.b")
+    entry = await setup(
+        {"shade_action": "position", "shade_position": 30},
+        [blind("cover.b")],
+    )
+    assert entry.minor_version == 2
+    assert entry.options["shade_action"] == "position"
+
+
+async def switch_on(hass: HomeAssistant, entry) -> None:
+    """Turn the master switch on and wait for the commands."""
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": "switch.shade_control_automation"},
+        blocking=True,
+    )
+    await wait_idle(hass, entry)

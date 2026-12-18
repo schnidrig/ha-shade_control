@@ -45,7 +45,7 @@ not to have to touch them.
   [sun_exposure](https://github.com/schnidrig/ha-sun_exposure).
 - An outdoor temperature averaged over 24 hours.
 - A calendar just for the house, `calendar.house`, that the occupants
-  edit on their phones ([how](#setting-up-the-calendar)).
+  edit on their phones ([how](#the-calendar-step-by-step)).
 - Two *Schedule* helpers (**Settings > Devices & services > Helpers >
   Create helper > Schedule**) with the weekly routine:
 
@@ -73,72 +73,9 @@ That's why the house has a calendar of its own, apart from the family's
 appointments. There's no need to put *Sleep in* inside an *Away* trip:
 nobody is there to sleep in.
 
-### Setting up the calendar
-
-Home Assistant has calendars of its own. A *Local Calendar* is the
-simplest: it lives in Home Assistant, needs no account, and everyone in
-the house can edit it in the app.
-
-1. **Settings > Devices & services > Add integration > Local Calendar.**
-2. Name it *House*. That gives `calendar.house`.
-
-It appears in **Calendar** in Home Assistant's sidebar, on the web and in
-the companion app on the phone, next to any other calendars you have.
-
-A calendar of another service, such as Google Calendar or a CalDAV
-calendar, works too, if you prefer to edit it there: add its integration
-and use its calendar entity in the rows. Home Assistant checks such
-calendars from time to time, so a new event may take a few minutes to
-count.
-
-### Adding an event
-
-In **Calendar**, choose **Add event** (or tap the day), then:
-
-- **Calendar:** *House*.
-- **Title:** exactly *Away*, *Sleep in* or *Open*.
-- **Start** and **end**.
-- **All day** for *Away*: from the first day nobody is home to the last.
-  If you leave in the afternoon, give the event a start time instead: an
-  all-day event counts from midnight, and the blinds would close fully in
-  the sun while you're still packing.
-- **Repeat**, to make it a series: every day, week, month or year, also
-  every second week, or until a date. A window cleaner who comes every
-  month, say, or sleeping in every second Sunday, which a schedule
-  helper can't do: it repeats every week. Changing or deleting an event
-  of a series then asks whether it's for this event only, or for this
-  one and all after it. So you can drop one Sunday, or end the series.
-
-A *Sleep in* for Sunday morning: title *Sleep in*, not all day, start
-Sunday 00:00, end Sunday 10:00. Saturday evening the blinds close at dusk
-as always; on Sunday they open at 10:00, or shade where the sun shines in.
-With **Repeat** every two weeks, that's every second Sunday.
-
-### A button for sleeping in
-
-Opening the calendar late in the evening is a chore. A script can add the
-event instead: **Settings > Automations & scenes > Scripts > Add script >
-⋮ > Edit in YAML**:
-
-```yaml
-alias: Sleep in tomorrow
-icon: mdi:sleep
-sequence:
-  - variables:
-      # After midnight, "tomorrow" is today
-      day: "{{ today_at() if now().hour < 5 else today_at() + timedelta(days=1) }}"
-  - action: calendar.create_event
-    target:
-      entity_id: calendar.house
-    data:
-      summary: Sleep in
-      start_date_time: "{{ day }}"
-      end_date_time: "{{ day + timedelta(hours=10) }}"
-```
-
-It adds *Sleep in* from 00:00 to 10:00 on the next morning. Put it on the
-dashboard as a button, or expose it to Assist and say "Sleep in
-tomorrow". To get up earlier after all, delete the event in the calendar.
+New to calendars in Home Assistant? [The calendar, step by
+step](#the-calendar-step-by-step), at the end, shows how to set one up
+and add events, also as a series.
 
 ## Controller settings
 
@@ -162,6 +99,11 @@ tomorrow". To get up earlier after all, delete the event in the calendar.
 
 The default list, with four rows added below the mode rows. Rows are
 checked from the top; the first one that applies sets the target.
+
+It's written as YAML here because that's short to read. Add the four rows
+in the [row editor](rules.md#a-row-in-the-editor), one form each, or
+paste the whole list into **Configure > Rule list > Edit the list as
+YAML**.
 
 ```yaml
 # The default rows: protection, master switch, override, modes
@@ -277,8 +219,8 @@ alone isn't enough. *Calendar event running* in the
 
 ### The bedrooms
 
-Each bedroom blind has one extra row of its own (**the blind >
-Reconfigure > Rules of this blind**), placed just above *Night: closed*:
+Each bedroom blind has one extra row of its own (the blind's ⚙ >
+[Rules of this blind](rules.md#per-blind-differences)), placed just above *Night: closed*:
 
 ```yaml
 - id: wake_up
@@ -415,3 +357,75 @@ the calendar and the schedules themselves.
 - Check that `calendar.house` is `on` during an event, including a
   whole-day one, on the **Developer tools > States** page. While no event
   runs it's `off`, and its `message` already names the next event.
+
+## The calendar, step by step
+
+For readers new to calendars in Home Assistant: how to make the house's
+calendar, add events to it, and add a button for sleeping in.
+
+### Setting up the calendar
+
+Home Assistant has calendars of its own. A *Local Calendar* is the
+simplest: it lives in Home Assistant, needs no account, and everyone in
+the house can edit it in the app.
+
+1. **Settings > Devices & services > Add integration > Local Calendar.**
+2. Name it *House*. That gives `calendar.house`.
+
+It appears in **Calendar** in Home Assistant's sidebar, on the web and in
+the companion app on the phone, next to any other calendars you have.
+
+A calendar of another service, such as Google Calendar or a CalDAV
+calendar, works too, if you prefer to edit it there: add its integration
+and use its calendar entity in the rows. Home Assistant checks such
+calendars from time to time, so a new event may take a few minutes to
+count.
+
+### Adding an event
+
+In **Calendar**, choose **Add event** (or tap the day), then:
+
+- **Calendar:** *House*.
+- **Title:** exactly *Away*, *Sleep in* or *Open*.
+- **Start** and **end**.
+- **All day** for *Away*: from the first day nobody is home to the last.
+  If you leave in the afternoon, give the event a start time instead: an
+  all-day event counts from midnight, and the blinds would close fully in
+  the sun while you're still packing.
+- **Repeat**, to make it a series: every day, week, month or year, also
+  every second week, or until a date. A window cleaner who comes every
+  month, say, or sleeping in every second Sunday, which a schedule
+  helper can't do: it repeats every week. Changing or deleting an event
+  of a series then asks whether it's for this event only, or for this
+  one and all after it. So you can drop one Sunday, or end the series.
+
+A *Sleep in* for Sunday morning: title *Sleep in*, not all day, start
+Sunday 00:00, end Sunday 10:00. Saturday evening the blinds close at dusk
+as always; on Sunday they open at 10:00, or shade where the sun shines in.
+With **Repeat** every two weeks, that's every second Sunday.
+
+### A button for sleeping in
+
+Opening the calendar late in the evening is a chore. A script can add the
+event instead: **Settings > Automations & scenes > Scripts > Add script >
+⋮ > Edit in YAML**:
+
+```yaml
+alias: Sleep in tomorrow
+icon: mdi:sleep
+sequence:
+  - variables:
+      # After midnight, "tomorrow" is today
+      day: "{{ today_at() if now().hour < 5 else today_at() + timedelta(days=1) }}"
+  - action: calendar.create_event
+    target:
+      entity_id: calendar.house
+    data:
+      summary: Sleep in
+      start_date_time: "{{ day }}"
+      end_date_time: "{{ day + timedelta(hours=10) }}"
+```
+
+It adds *Sleep in* from 00:00 to 10:00 on the next morning. Put it on the
+dashboard as a button, or expose it to Assist and say "Sleep in
+tomorrow". To get up earlier after all, delete the event in the calendar.

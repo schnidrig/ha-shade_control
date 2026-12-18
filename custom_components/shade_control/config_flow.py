@@ -969,7 +969,7 @@ def _shade_action_fields(
 ) -> dict[vol.Marker, Any]:
     actions = BLIND_ACTIONS if tilt else [a for a in BLIND_ACTIONS if a != "tilt"]
     return {
-        _dflt(CONF_SHADE_ACTION, values, ACTION_FAVOURITE): _select(
+        _dflt(CONF_SHADE_ACTION, values, ACTION_CLOSE): _select(
             actions, "shade_action"
         ),
         _dflt(CONF_SHADE_POSITION, values, 0): PERCENT,
@@ -1016,7 +1016,7 @@ def _tilts(values: Mapping[str, Any]) -> bool:
 
 
 def _shade_choice(values: Mapping[str, Any], choices: list[str]) -> str:
-    action = values.get(CONF_SHADE_ACTION, ACTION_FAVOURITE)
+    action = values.get(CONF_SHADE_ACTION, ACTION_CLOSE)
     lift = values.get(CONF_LIFT_MODE, LIFT_FIXED) if _lifts(values) else None
     tilt = values.get(CONF_TILT_MODE, TILT_FIXED) if _tilts(values) else None
     for key in choices:
@@ -1316,6 +1316,8 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up the controller, optionally with a first set of blinds."""
 
     VERSION = 1
+    # 2: the shade action's default is close (was favourite)
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Start empty."""

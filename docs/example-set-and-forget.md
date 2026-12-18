@@ -67,6 +67,11 @@ bothers nobody, and leaves the rest to the people in the house.
 The default list, with four rows added below the mode rows. Rows are
 checked from the top; the first one that applies sets the target.
 
+It's written as YAML here because that's short to read. Add the four rows
+in the [row editor](rules.md#a-row-in-the-editor), one form each, or
+paste the whole list into **Configure > Rule list > Edit the list as
+YAML**.
+
 ```yaml
 # The default rows: protection, master switch, override, modes
 - id: wind
@@ -186,8 +191,8 @@ their presence to `zone.home`.
 
 ### The bedrooms
 
-Each bedroom blind has one extra row of its own (**the blind >
-Reconfigure > Rules of this blind**), placed below the mode rows:
+Each bedroom blind has one extra row of its own (the blind's ⚙ >
+[Rules of this blind](rules.md#per-blind-differences)), placed below the mode rows:
 
 ```yaml
 - id: bedroom_dawn
