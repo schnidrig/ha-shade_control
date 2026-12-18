@@ -117,8 +117,9 @@ row 10 is no longer true, but the row keeps holding the blind down until
 someone raises it.*
 
 When someone raises the blind, the rules decide as soon as it has stood
-still for 5 seconds, and the new target is sent. No manual override starts. So you can raise every blind
-in the morning, and each one shades if the sun shines in.
+still for 5 seconds, and the new target is sent. No manual override
+starts. So you can raise every blind in the morning, and each one shades
+if the sun shines in.
 
 This needs shade_control to notice hand moves: it doesn't work with
 *Manual moves: Ignore them*.
@@ -180,13 +181,14 @@ your home.
 | Night cooling | in hot season, at night, window open | open |
 | Glare | TV on and sun sensor on | shade |
 
-The five night recipes work together: add them in the order of the table.
-At night the night rows decide. A blind that is down at dawn stays down
-until someone raises it; then it shades if the sun shines in. Blinds left
-open follow the rules from 07:30.
+The first four night recipes work together on the controller's list:
+add them in the order of the table. At night the night rows decide. A
+blind that is down at dawn stays down until someone raises it; then it
+shades if the sun shines in. Blinds left open follow the rules from 07:30.
 
-Recipes for only some blinds (bedrooms, glare) belong in those blinds'
-own rows.
+Recipes for only some blinds belong in those blinds' own rows: *Bedroom
+at dawn* on each bedroom blind, *Glare* on the blinds in front of the
+screen.
 
 ### Day of the week
 
@@ -259,7 +261,7 @@ Fields: `id`, `name`, `blind_conditions` (`sun`, `not_sun`, `season`,
 `window_open`, `window_closed`, `occupied`, `not_occupied`, `override`,
 `master_on`, `master_off`, `cover_open`, `cover_not_open`), `modes`,
 `conditions`, `target` (`open`, `closed`, `shade`, `protected`, `hold`,
-`mode`), `wait`, `wait_while`, `keep`, `keep_while`, `keep_until_raised`,
+`mode`, `simulation`), `wait`, `wait_while`, `keep`, `keep_while`, `keep_until_raised`,
 `blind_delays` (use the blind's delays), `shade_action`.
 
 ## Per-blind differences

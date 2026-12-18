@@ -228,3 +228,46 @@ async def test_latch_released_by_hand_during_simulation(
     assert trace(hass, "7. Keep down") == "inactive"
     assert target(hass).state == "open_simulation"
     assert covers.simple() == []
+
+
+async def test_new_installation_starts_simulated(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Nothing stored yet: the master switch starts off and nothing moves."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set(SUN, "off")
+    entry = await setup(
+        {"open_delay": 0}, [blind("cover.b", sun_sensor=SUN)], new_installation=True
+    )
+    assert hass.states.get("switch.shade_control_automation").state == "off"
+    assert hass.states.get("sensor.b_target").state == "open_simulation"
+    assert covers.simple() == []
+    # Turned on: the target is sent
+    await switch(hass, entry, True)
+    assert covers.simple() == [("open_cover", "cover.b")]
+
+
+async def test_existing_installation_keeps_master_switch(
+    hass: HomeAssistant, covers, hass_storage, setup
+) -> None:
+    """Stored state without the master switch (older versions): on."""
+    add_cover(hass, "cover.b")
+    hass.states.async_set(SUN, "off")
+    entry = await setup(
+        {"open_delay": 0}, [blind("cover.b", sun_sensor=SUN)], new_installation=True
+    )
+    await switch(hass, entry, True)
+    # Restarted with a store that has no "master": on
+    key = f"shade_control.{entry.entry_id}"
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass_storage[key]["data"].pop("master")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_idle(hass, entry)
+    assert hass.states.get("switch.shade_control_automation").state == "on"
+    # Turned off and restarted: stays off
+    await switch(hass, entry, False)
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert hass_storage[key]["data"]["master"] is False
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_idle(hass, entry)
+    assert hass.states.get("switch.shade_control_automation").state == "off"

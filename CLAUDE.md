@@ -71,6 +71,10 @@ internals. Where docs and code disagree, ask which one is meant.
   below decide and are shown (`closed_simulation`), nothing is sent; rows
   above act. Hand moves count during a simulation; when it ends (or the
   switch is turned on) every override ends and every target is sent.
+- A new installation starts with the master switch off (nothing in the
+  controller's store yet); an existing one keeps its stored state, a
+  store without it counts as on. Tests set up an existing installation
+  unless `setup(..., new_installation=True)`.
 - *Keep until raised by hand* (`keep_until_raised`) is a row option, a
   keep with no end time: only a counted hand move **up** ends it (not
   down, not the slats, not moves while the condition holds), and that move

@@ -68,8 +68,9 @@ An automation that undoes what you just did is worse than none. When
 someone moves a blind by hand, with a remote, a wall switch, the dashboard
 or a voice command, Shade Control counts it as a **manual override**: it
 leaves that blind alone until the target changes, or for as long as you
-choose. Only wind and rain protection still move it. A small nudge, or
-a remote's wheel that stops off the mark, doesn't count.
+choose. Only wind and rain protection still move it. A small nudge
+doesn't count, and a remote's wheel that stops off the mark and the
+correction after it count as one move.
 
 Some rows go further: *keep until raised by hand*. A blind lowered at
 night stays down in the morning until someone raises it, so sleeping in
@@ -222,9 +223,14 @@ where you give it its own value.
    Reconfigure**: its sun sensor and how it shades. With sun_exposure,
    the sensors are already picked from the window: just check them.
 4. Leave the blinds on *auto* and the default rule list as it is: it
-   works. Turn on the master switch when you're happy with what the
-   dashboard says the blinds would do.
-5. Add your own rows when you need them: **Configure > Rule list > Add a
+   works. Nothing moves yet: a new installation starts with the
+   **master switch** off, so Shade Control only shows what it would do.
+   Wind and rain protection already act.
+5. Add the [dashboard](#dashboard) and watch it for a while: each
+   blind's card shows its target, dashed while it's only simulated. When
+   you're happy with it, turn on the master switch (*Automation* at the
+   top of the dashboard).
+6. Add your own rows when you need them: **Configure > Rule list > Add a
    row from a recipe**, and check them with
    [test mode](docs/testing.md).
 

@@ -21,11 +21,17 @@ How it behaves in detail: [internals](internals.md).
 | `rules.py` | The default list, recipes, merging the controller's list with a blind's differences (pure) |
 | `shading.py` | Cut-off tilt, calibration, open-limit conversion, lift follower (pure) |
 | `override.py` | Own-command log, override end conditions (pure) |
+| `const.py` | Constants: settings keys, targets, modes, blind conditions |
 | `schema.py` | Defaults, the rule schema, settings merging |
 | `blind.py` | One blind at runtime: evaluates rows, picks the target, builds commands |
 | `controller.py` | The controller: inputs, master switch, store; the send queue (pacing, tilt sequences) |
+| `testing.py` | Test mode: a blind's inputs set by hand, simulated or executed |
 | `config_flow.py` | Config flow (bulk add), options menu (rule editor, recipes, YAML), blind subentry flow, registry suggestions |
 | `wrapper.py` | Paced covers: their IDs, hiding and showing the original, following renames |
+| `groups.py` | Group covers: all blinds, all awnings, floors (or areas), facades |
+| `dashboard.py` | Serves the `frontend` folder and loads the strategy in the frontend |
+| `frontend/` | The dashboard strategy, its cards and their shared part (JavaScript, runs in the browser) |
+| `__init__.py`, `services.yaml` | Setup, the actions `set_mode` and `resend` |
 | `entity.py`, `select.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py`, `cover.py` | Entities (`cover.py`: the paced cover) |
 
 ## Tests
@@ -38,8 +44,20 @@ How it behaves in detail: [internals](internals.md).
   follow the open limit, master switch, forced re-sends.
 - `test_paced_covers.py`: paced covers (pacing, stop, override, limits,
   hiding and showing the original, renames, form checks).
-- `test_manual_override.py`, `test_recipes.py`, `test_setup.py`,
-  `test_config_flow.py`.
+- `test_manual_override.py`, `test_hand_moves.py`: overrides, and the
+  last move by hand (from where to where, by whom, what it led to).
+- `test_latch.py`: keep until raised by hand.
+- `test_simulation.py`: the target `simulation` and the master switch.
+- `test_heat.py`, `test_room_inputs.py`: the hot season, window,
+  occupancy and rain protection.
+- `test_position_limits.py`, `test_tilt_steps.py`: position limits, and
+  slats that turn in motor steps.
+- `test_groups.py`, `test_dashboard.py`: group covers, serving the
+  dashboard.
+- `test_testing.py`: test mode.
+- `test_translations.py`: the translations are complete and the same in
+  every language.
+- `test_recipes.py`, `test_setup.py`, `test_config_flow.py`.
 
 `tests/conftest.py` has covers that record their calls, and `wait_idle()`,
 which waits for the send queue (it's a background task, not covered by

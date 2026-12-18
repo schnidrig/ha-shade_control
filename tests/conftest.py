@@ -205,12 +205,16 @@ type SetupFn = Callable[..., Coroutine[Any, Any, MockConfigEntry]]
 
 
 @pytest.fixture
-def setup(hass: HomeAssistant) -> SetupFn:
-    """Set up the controller with blinds: await setup(options, [blind...])."""
+def setup(hass: HomeAssistant, hass_storage: dict[str, Any]) -> SetupFn:
+    """Set up the controller with blinds: await setup(options, [blind...]).
+
+    As an existing installation (its master switch stored on), unless
+    new_installation: then nothing is stored and the switch starts off."""
 
     async def _setup(
         options: dict[str, Any] | None = None,
         blinds: list[dict[str, Any]] | None = None,
+        new_installation: bool = False,
     ) -> MockConfigEntry:
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -228,6 +232,14 @@ def setup(hass: HomeAssistant) -> SetupFn:
             ],
         )
         entry.add_to_hass(hass)
+        if not new_installation:
+            key = f"{DOMAIN}.{entry.entry_id}"
+            hass_storage[key] = {
+                "version": controller_module.STORE_VERSION,
+                "minor_version": 1,
+                "key": key,
+                "data": {"master": True, "blinds": {}},
+            }
         assert await hass.config_entries.async_setup(entry.entry_id)
         await wait_idle(hass, entry)
         return entry

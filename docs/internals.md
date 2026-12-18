@@ -374,17 +374,17 @@ send only tilts that fall on a step:
   change that isn't our own belongs to a move, from where the cover last
   stood still (not opening or closing) to where it stops for 5 s, so a
   remote press with many state updates, and a correction right after, is
-  one move. Our own changes during it don't end it; unavailable drops it. A finished move that
-  changed the state, position or tilt is the override sensor's
-  `last_move` (also stored, so it survives a restart): `start` and `end`
-  (ISO times), `cause`, `from` and `to` (`state`, `position`, `tilt`),
-  `outcome` and `sent_back` (sent back within the position limits). The
-  outcome is the strongest of its changes, in this order: `hold_ended`
-  (raised: a keep-until-raised row ended), `override_started`,
-  `during_hold`, `override_on` (already on), `mode_manual`, `protected`,
-  `ignored` (manual moves set to be ignored), `test`, `below_minimum`.
-  The recorder keeps every change of it, so the cards read the moves of
-  a day from the sensor's history.
+  one move. Our own changes during it don't end it; unavailable drops it.
+  A finished move that changed the state, position or tilt is the override
+  sensor's `last_move` (also stored, so it survives a restart): `start`
+  and `end` (ISO times), `cause`, `from` and `to` (`state`, `position`,
+  `tilt`), `outcome` and `sent_back` (sent back within the position
+  limits). The outcome is the strongest of its changes, in this order:
+  `hold_ended` (raised: a keep-until-raised row ended),
+  `override_started`, `during_hold`, `override_on` (already on),
+  `mode_manual`, `protected`, `ignored` (manual moves set to be ignored),
+  `test`, `below_minimum`. The recorder keeps every change of it, so the
+  cards read the moves of a day from the sensor's history.
 - **When the target changes:** shade_control keeps computing the target as
   if the override row weren't there; when it differs from the one at the
   time of the move, the override ends and the new target is sent.
@@ -476,7 +476,9 @@ stateDiagram-v2
 
 ### Master switch and simulation
 
-Kept across restarts. The switch itself sends nothing and blocks nothing:
+Kept across restarts. A new installation (nothing stored for the
+controller yet) starts with it off; a store without it (older versions)
+counts as on. The switch itself sends nothing and blocks nothing:
 off, the default row *Master switch off* (target `simulation`) applies.
 
 - A `simulation` row never wins. The first one that applies, or whose
@@ -668,22 +670,21 @@ flow takes the stored values as the first three steps would unchanged
   (`custom:shade-control-why-card`; `blind`, `name`; the blind card's
   editor). "Name: why <target>?" (the target as a chip) with *Re-send*
   and, for admins, *Controller rules* and *Blind's rules* (see *Edit
-  rules* above);
-  the `trace` as a table: each row's number, name (translated) and
-  state (active green, inactive grey), and from `rows` its *When* (blind
-  conditions, modes and HA conditions in words, `and`/`or`/`not`
-  nested; "always" for none) with the timing below it (wait, keep,
-  "only while", keep until raised, the blind's delays) and its *Target*
-  (with the shade action: lift, tilt, open limit, block the sun, the
-  awnings'). The words come from the integration's selector
+  rules* above); the `trace` as a table: each row's number, name
+  (translated) and state (active green, inactive grey), and from `rows`
+  its *When* (blind conditions, modes and HA conditions in words,
+  `and`/`or`/`not` nested; "always" for none) with the timing below it
+  (wait, keep, "only while", keep until raised, the blind's delays) and
+  its *Target* (with the shade action: lift, tilt, open limit, block the
+  sun, the awnings'). The words come from the integration's selector
   translations (`loadBackendTranslation`). Below 440 px card width
-  (container query) *When* and *Target* move under the name. The row named by `rule` bold with
-  "➜" and "(simulated)" while `simulation` is set, the rows below it
-  grey, "not checked". Then `reason` (translated), `pending_until`,
-  `last_command` (first word translated) with `last_command_at`, the
-  slats (`profile_angle` → `tilt_target`), each of `inputs` with its
-  name and state, `errors` as alerts. Renders again when the target or
-  an input changes.
+  (container query) *When* and *Target* move under the name. The row named
+  by `rule` bold with "➜" and "(simulated)" while `simulation` is set, the
+  rows below it grey, "not checked". Then `reason` (translated),
+  `pending_until`, `last_command` (first word translated) with
+  `last_command_at`, the slats (`profile_angle` → `tilt_target`), each of
+  `inputs` with its name and state, `errors` as alerts. Renders again when
+  the target or an input changes.
 - `shade-control-timeline-card.js`: the timeline card
   (`custom:shade-control-timeline-card`; `blind`, `start` and `end`: the
   hours shown, default 0 and 24). Today (midnight in the time zone of
@@ -760,11 +761,11 @@ flow takes the stored values as the first three steps would unchanged
   reasons and commands, the trace's lines, times and today's midnight are
   in the shared part. A blind's window also gives its clear-sky calendar
   (the sun_exposure calendar entity of the same config entry).
-- `shade-control-strategy.js`: the pages. Options: `columns` (default 3), `group_by`
-(`floor`, `area`, `none`; default floor if any blind's area has one, else
-area if any has one), `sun` (sun_exposure's options for its pages),
-`facades` (`north`, `east`, `south`, `west` → a label ID or a list of
-them), `inputs` (`hide`, `add`: lists of entity IDs).
+- `shade-control-strategy.js`: the pages. Options: `columns` (default 3),
+  `group_by` (`floor`, `area`, `none`; default floor if any blind's area
+  has one, else area if any has one), `sun` (sun_exposure's options for
+  its pages), `facades` (`north`, `east`, `south`, `west` → a label ID or
+  a list of them), `inputs` (`hide`, `add`: lists of entity IDs).
 
 - Blinds and their entities are found by device (model `Blind`,
   `Awning`, `Controller`) and by domain and translation key, so renamed
@@ -772,14 +773,14 @@ them), `inputs` (`hide`, `add`: lists of entity IDs).
   device class `awning`) have their own page, not the Blinds page.
 - Pages have no icons, so the tabs show their names.
 - A blind's sun sensor comes from the target sensor's `inputs`. If
-  sun_exposure is loaded, its strategy's `windowEntities` gives the
-  window (from the sun sensor, else from the profile angle or the open
-  limit input, so a blind with a sun sensor of its own still has its
-  window): its clear-sky sensors and its orientation (waiting up to 3 s for its file): blinds are
-  ordered the way the sun goes round, and grouped into facades (within
-  45° of north, east, south, west; only facades with blinds). A blind
-  without an orientation gets its facade from `facades`: a label on its
-  paced cover or its device.
+  sun_exposure is loaded, its strategy's `windowEntities` gives the window
+  (from the sun sensor, else from the profile angle or the open limit
+  input, so a blind with a sun sensor of its own still has its window):
+  its clear-sky sensors and its orientation (waiting up to 3 s for its
+  file): blinds are ordered the way the sun goes round, and grouped into
+  facades (within 45° of north, east, south, west; only facades with
+  blinds). A blind without an orientation gets its facade from `facades`:
+  a label on its paced cover or its device.
 - The house: the status card, full width, on every page.
 - Several blinds at once: the groups card with all blinds, each floor
   (or area) and each facade; a group's row uses shade_control's group

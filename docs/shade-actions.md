@@ -81,8 +81,9 @@ step that is more closed, a fixed tilt the nearest one, and a re-tilt
 waits until the step changes.
 
 Steps can add up to a small error. While the blind is fully down, the
-slats are therefore closed fully every few re-tilts (default 6), where the
-motor stops by itself, and then tilted again.
+slats are therefore closed fully every few re-tilts, where the motor stops
+by itself, and then tilted again: *Re-home the slats after … re-tilts*,
+default 6, 0 for never.
 
 ## Lift that follows the open limit
 

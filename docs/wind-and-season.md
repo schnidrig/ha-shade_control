@@ -69,7 +69,8 @@ off below 19 °C.*
 
 ## Master switch
 
-`switch.shade_control_automation`:
+`switch.shade_control_automation`. A new installation starts with it
+off; after that it keeps its state, also across restarts.
 
 - **Off**: the rules run as a simulation. No blind moves, except for wind
   and rain protection. The target sensors show what each blind would do,

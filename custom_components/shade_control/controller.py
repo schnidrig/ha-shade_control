@@ -340,8 +340,12 @@ class ShadeController:
         """Create the blinds, read the inputs, start listening and sending."""
         from .blind import Blind  # noqa: PLC0415 (blind.py imports this module)
 
-        stored = await self._store.async_load() or {}
-        self.master_on = stored.get("master", True)
+        stored = await self._store.async_load()
+        # A new installation (nothing stored yet) starts with the master
+        # switch off: the rules only show what they would do until someone
+        # turns it on. An existing one keeps its state.
+        self.master_on = False if stored is None else stored.get("master", True)
+        stored = stored or {}
         saved_blinds = stored.get("blinds", {})
         for subentry in self.entry.subentries.values():
             if subentry.subentry_type != SUBENTRY_BLIND:
