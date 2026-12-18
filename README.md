@@ -325,6 +325,8 @@ Coming from your own automations or a blueprint?
 
 ### Background
 
+- **[Words used here](docs/glossary.md)**: every term these docs use,
+  in a few words, with where to read more
 - **[Internals](docs/internals.md)**: every detail behind the above, not
   needed to use it
 - **[Development](docs/development.md)**: layout, tests
