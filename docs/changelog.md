@@ -1,8 +1,11 @@
 # Changes
 
-Shade Control has no release yet: it is version 0.1.0, installed from
-`main`. The changes are listed by date, newest first, and only those you
-would notice. Changes to the docs alone are at the end of each day.
+The changes are listed by date, newest first, and only those you would
+notice. Changes to the docs alone are at the end of each day.
+
+## v0.1.0 (2026-12-18)
+
+The first release, with all the changes below.
 
 ## 2026-12-18
 
