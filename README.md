@@ -206,7 +206,8 @@ opens it in either:
 `custom_components` folder of your Home Assistant configuration, and
 restart.
 
-Requires Home Assistant 2026.10.4 or later.
+Requires Home Assistant 2026.10.4 or later. Works with any cover entity;
+[which covers work](docs/covers.md) says what each kind gives.
 
 ## Getting started
 
@@ -254,6 +255,8 @@ Coming from your own automations or a blueprint?
 
 - **[With sun_exposure](docs/sun-exposure.md)**: the sun sensors for each
   window
+- **[Which covers work](docs/covers.md)**: what each cover feature gives,
+  covers that don't report back
 - **[Migrating from automations or a blueprint](docs/migrating.md)**
 - **[Example: set and forget](docs/example-set-and-forget.md)**: a whole
   house,

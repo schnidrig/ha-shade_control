@@ -13,6 +13,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/modes.md` | `select.py`, `blind.py` (`set_mode`), `services.yaml` |
 | `docs/manual-override.md` | `override.py`, `blind.py` |
 | `docs/paced-covers.md` | `cover.py`, `wrapper.py`, `groups.py`, `blind.py` (`manual_command`) |
+| `docs/covers.md`: which covers work, what each feature gives | `blind.py` (`_command_for`, `_position`), `config_flow.py` (feature checks), `override.py` |
 | `docs/testing.md` | `testing.py`, `blind.py`, `config_flow.py` |
 | `docs/troubleshooting.md`: symptoms and where to look | everything it points to; check it when a default or a behaviour it names changes |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
