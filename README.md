@@ -180,6 +180,8 @@ There are two ways to use it, and you can mix them:
 - **Simple rules, the rest by control.** Keep the rule list to shading
   and protection, and let your automations set the modes: when you go to
   bed, when you're on holiday, when you sleep in.
+  [Example: good night, good morning](docs/example-good-night.md)
+  shows a whole house set up this way.
 - **Rules only.** Leave the modes on `auto` and let the rules work it all
   out, from presence, the time, dawn and dusk, and how the blinds were
   moved by hand. It takes more rows to set up, but then you can forget
@@ -246,6 +248,11 @@ Coming from your own automations or a blueprint?
   [the calendar](docs/example-on-a-schedule.md#the-calendar),
   [the rule list](docs/example-on-a-schedule.md#the-rule-list),
   [why each part is there](docs/example-on-a-schedule.md#why-each-part-is-there)
+- **[Example: good night, good morning](docs/example-good-night.md)**: the
+  default rules, and automations that set the modes,
+  [why automations](docs/example-good-night.md#why-automations-and-not-rows),
+  [the scripts](docs/example-good-night.md#the-scripts),
+  [the automations](docs/example-good-night.md#the-automations)
 
 ### How it works
 

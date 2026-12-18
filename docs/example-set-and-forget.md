@@ -6,7 +6,9 @@ blinds. This page shows the configuration and why each part is there.
 Entity names are generic: replace them with your own.
 
 For a house that follows a calendar instead, and wants the automation to
-do everything, see [Example: on a schedule](example-on-a-schedule.md).
+do everything, see [Example: on a schedule](example-on-a-schedule.md);
+for one run by automations that set the modes, [Example: good night,
+good morning](example-good-night.md).
 
 ## What the occupants want
 

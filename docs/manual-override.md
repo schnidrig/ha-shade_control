@@ -61,6 +61,12 @@ change, and so on). The [dashboard](dashboard.md) shows it in
 the log, as marks on the timeline's position line, and on the blind's
 card while its manual override is on.
 
+![The log of the Office on the Decisions page, newest first. 10:30: target Hold (send nothing), row 4 Manual override, no command. 10:30: moved by hand (switch or remote) from 0 to 30 % open, manual override until the next target change. 10:25: the blind closed. 10:15: target Shade, row 12 Sun: shade, re-sent: shade, tilt to block the sun. 10:15: manual override ended. 08:15: target Hold, row 4 Manual override. 08:15: target Open, row 13 Otherwise open, sent: open. 08:15: moved by hand (dashboard or app) from 0 to 100 % open, manual override until the next target change. 07:34: target Hold, row 10 Down at dawn: keep until raised.](manual-override-log.png)
+
+*A morning in the Office's log: two moves by hand, each with what it led
+to. The first override ended at 10:15, when the sun came and the target
+changed to Shade.*
+
 ## When it ends
 
 You choose, on the controller or [per blind](shade-actions.md#controller-defaults):

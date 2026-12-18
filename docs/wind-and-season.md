@@ -11,6 +11,11 @@ sensors of its own (e.g. a terrace awning).
   where they are.
 - `binary_sensor.shade_control_wind_protection` is on while it acts.
 
+![The Awnings page of the dashboard in a storm. A banner at the top: "Wind protection is on: the awnings are retracted." Below it the chips: Automation on, Wind protection on (highlighted in purple), Rain protection off, Shading season on, Hot season off, and Re-send all. Then All awnings, 1 awning, 1 in, with Retract, Stop and Extend. Then the card of the Terrace Awning: target "Protected: in" from row 1 "Wind protection", sun now, the view out of the terrace door, whose sun sensor the awning uses, the awning drawn in, and its mode on Auto.](wind-protection.png)
+
+*A storm: wind protection keeps the awning in, although the sun shines on
+the terrace and the awning is on auto.*
+
 ## Rain protection
 
 Awnings and fabric screens must retract in rain; slatted blinds can stay
@@ -23,6 +28,11 @@ down. So rain has its own sensors:
 
 Otherwise it works like wind protection.
 `binary_sensor.shade_control_rain_protection` is on while it acts.
+
+![The Awnings page during a shower in hot weather. The banner: "Rain protection is on: the awnings are retracted." The chips: Automation on, Wind protection off, Rain protection on (highlighted in purple), Shading season on, Hot season on. The Terrace Awning: target "Protected: in" from row 2 "Rain protection", no sun now, a bar of today with the sun earlier and more to come, the awning drawn in, mode Auto.](rain-protection.png)
+
+*A shower on a hot day: rain protection keeps the awning in. The blinds,
+which don't have Protect from rain, go on shading as before.*
 
 ## Shading season
 
@@ -49,6 +59,13 @@ is either:
 
 At 20 °C (24 h mean outdoor temperature), bedrooms pass 25 °C on most
 days. Raise it if you only want it in real heat waves.
+
+![The card "Sensors for seasons and protection" on the Decisions page of the dashboard. Four tiles: Shading season, on, sensor: none. Hot season, on, outdoor temperature 24 h mean 27.5 °C, on from 20 °C, off below 19 °C. Wind protection, off, strong wind: safe. Rain protection, off, rain: dry.](seasons-sensors.png)
+
+*The sensors behind the seasons and protection, on the dashboard's
+Decisions page. This house has no shading season sensor, so it's always
+shading season; the hot season is on at a 24 h mean of 27.5 °C, and goes
+off below 19 °C.*
 
 ## Master switch
 

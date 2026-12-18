@@ -11,6 +11,8 @@ or moved.
 
 For everyone in the house:
 
+![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season on, hot season off, Re-send all. Below it on the left, "Several blinds at once": all blinds (9 blinds, 3 open, 2 partly open, 4 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close. On the right, "What the rules look at": a tile per entity with its state and the rows using it, such as the bedroom window contact, rain, someone home (detected), strong wind, the terrace door contact, the outdoor temperature and the sun. The tiles for someone home and the sun are marked, with "Down at dawn: keep until raised" in bold: a row that is active for a blind now.](dashboard-blinds-top.png)
+
 - the master switch, wind and rain protection, the seasons and *Re-send
   all*; while the master switch is off (a simulation), a banner with a
   button to turn it on; while protection is on, until when;
@@ -20,13 +22,48 @@ For everyone in the house:
   [sun_exposure](https://github.com/schnidrig/ha-sun_exposure) windows,
   or [from labels](#options). These moves count as moves by hand;
 - the entities your rules look at, such as presence or a holiday helper;
-- a card per blind: its target and why, the sun (with sun_exposure also
-  until when, or when next, the view out of the window, folded away on a
-  phone, and a bar of today: when the sun shone in, when clouds kept it
-  out and when it can still come), a drawing of the blind with open, stop
-  and close, the slats, the mode as buttons, the
-  [manual override](manual-override.md) after a move by hand (who moved
-  it and from where to where, with *End*) and any errors.
+- a card per blind, [described below](#the-blind-card).
+
+#### The blind card
+
+![The card of the Office blind, with numbered markers on the right. 1: the name "Office" with an arrow, and the target "Hold (send nothing)" in a grey chip. 2: "Row 4. Manual override". 3: a sun icon and "Sun now". 4: the view out of the window, with today's sun path and the sun on it, and a button to enlarge it. 5: a bar of today, amber where the sun shone in, hatched where the clear-sky sun is still to come, with a line for now. 6: a drawing of the blind, 30 % open, with buttons for up, stop and down. 7: the slats at 35 %, a slider, buttons to open and close the slats, and "set by the rules: just enough to block the sun". 8: the mode as buttons, Manual, Open, Closed, Shade and Auto, with Auto selected. 9: "Moved by hand (switch or remote): 0 → 30 % open. Manual override until the target changes", with an End button.](dashboard-blind-card.png)
+
+1. **Name and target.** The chip says what the rules want for the blind
+   now: *Open*, *Closed*, *Shade*, *Protected* or *Hold (send nothing)*.
+   While the master switch is off, the chip and the card's border are
+   dashed: the target is only simulated. Tap the name for the blind's
+   own [Decisions](#decisions) page (on your own dashboards, for the
+   target's dialog).
+2. **The row** that set the target, with its number in the
+   [rule list](rules.md).
+3. **The sun** at the window, from the blind's sun sensor: *Sun now* or
+   *No sun now*. With sun_exposure it also says until when the sun stays
+   (*Sun now, until 13:25*) or when it comes next (*Next sun 14:00*).
+4. **The view out of the window**, with sun_exposure: today's sun path
+   and where the sun is now. Tap it to see it larger. On a phone it's
+   folded away behind *View out of the window*.
+5. **Today**, with sun_exposure: amber where the sun shone in, pale where
+   it could have but clouds kept it out, hatched where the clear-sky sun
+   is still to come. The line is now.
+6. **The blind**, drawn as far down as it is, with the position as text,
+   and up, stop and down. These buttons go through the blind's
+   [paced cover](paced-covers.md), so they count as a move by hand.
+7. **The slats**, for blinds that tilt: how far open they are, a slider,
+   and buttons to open and close them. *Set by the rules: just enough to
+   block the sun* means the rules turn the slats with the sun, here to
+   35 %. Moving them yourself is a move by hand too.
+8. **The mode.** Tap one to set it. Choosing a mode always sends its
+   target again, even the mode the blind already has.
+9. **The manual override**, while one is on: who moved the blind, from
+   where to where, and until when the override lasts. *End* ends it, and
+   the rules take over again.
+
+Errors show at the bottom of the card, for example a condition in a row
+that isn't valid.
+
+An awning's card looks the same, without slats: it reaches out instead
+of down, with retract, stop and extend, and its modes are *Manual*,
+*In*, *Out* and *Auto*.
 
 ### Awnings
 
@@ -37,6 +74,8 @@ and a card per awning.
 ### Decisions
 
 Why each blind has its target:
+
+![The Decisions page of the Office: "Office: why Hold (send nothing)?", with buttons for the controller's rules, the blind's rules and Re-send. A table of the 13 rule rows with their state: row 4, Manual override, active and marked; the rows below it not checked. Under the table the reason, the last command, the slats and the sensors the blind looks at. Below, today as lanes: the target, sunshine, the clear-sky sun with the forecast hatched, and the position with marks for the moves by hand.](dashboard-decisions.png)
 
 - every rule row and its state, the winning row marked, what is pending,
   the last command and the entities it looks at;
@@ -54,6 +93,8 @@ Why each blind has its target:
 the log together. At the top: the sensors behind the seasons and
 protection, and the entities your rules look at, with the rows using them.
 Tap a blind's name on the other pages to see only that blind.
+
+![The top of the Decisions page on a hot day. The house card, with the hot season on. "Sensors for seasons and protection": the shading season on, the hot season on at a 24 h mean of 27.5 °C, wind and rain protection off. "What the rules look at": a tile for every entity in the rules, among them each window's Sunshine sensor, the window contacts, someone home, strong wind, the outdoor temperature and the sun, marked where a row using them is active for a blind, such as "Heat: close fully" in bold.](dashboard-decisions-top.png)
 
 ### sun_exposure pages
 

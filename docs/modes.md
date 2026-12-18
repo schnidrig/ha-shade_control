@@ -87,3 +87,8 @@ blind that missed a command.
 - **Wind and rain protection** act in every mode.
 - **The master switch** off: no blind moves, whatever the mode.
 - **Position limits** apply in every mode.
+
+![The top of the Guest Room's Decisions page in a storm: "Guest Room: why Protected?". Row 1, Wind protection, is marked and active, with the target Protected. Rows 2 to 6 are greyed out as not checked, among them row 5 "Mode is manual" with the target Hold.](modes-wind-protection.png)
+
+*The Guest Room is on `manual`, but in a storm row 1, wind protection,
+comes first: the mode row below it isn't even checked.*

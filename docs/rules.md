@@ -6,7 +6,7 @@ target.
 
 A row reads like a sentence:
 
-> **When** ‹condition› **→** ‹target› (wait ‹x› before, keep ‹y› after)
+**When** ‹condition› **→** ‹target› (wait ‹x› before, keep ‹y› after)
 
 The list is set on the controller and applies to every blind. A blind can
 [differ](#per-blind-differences).
@@ -109,6 +109,12 @@ The row ends when:
 - a mode is set.
 
 Moving the blind down or tilting only the slats doesn't end it.
+
+![The Decisions page of the Office at 08:05, after dawn: "Office: why Hold (send nothing)?". In the table of 13 rule rows, rows 1 to 9 are inactive. Row 10, "Down at dawn: keep until raised", is marked, with the condition "Occupied and Cover not fully open and Sun (elevation) below -6, until raised by hand", the target Hold and the state "leaving until raised by hand". The rows below it are not checked. Under the table: the reason "hold (Down at dawn: keep until raised): no command", the last command "closed" at 17:14 the evening before, the sun sensor "No light" and someone home.](rules-keep-until-raised.png)
+
+*The Office in the morning: the sun is above −6°, so the condition of
+row 10 is no longer true, but the row keeps holding the blind down until
+someone raises it.*
 
 When someone raises the blind, the rules decide as soon as it has stood
 still for 5 seconds, and the new target is sent. No manual override starts. So you can raise every blind

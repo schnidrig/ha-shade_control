@@ -16,7 +16,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/testing.md` | `testing.py`, `blind.py`, `config_flow.py` |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
-| `docs/example-set-and-forget.md`, `docs/example-on-a-schedule.md`: whole configurations and their reasons | `rules.py` (recipes), the default list |
+| `docs/example-set-and-forget.md`, `docs/example-on-a-schedule.md`, `docs/example-good-night.md`: whole configurations and their reasons | `rules.py` (recipes), the default list |
 | `docs/dashboard.md`: pages, strategy options, card YAML; `README.md` (Dashboard) the short version; `docs/internals.md` (Dashboard) | `dashboard.py`, `frontend/` (strategy, cards, shared part) |
 | `docs/internals.md`: the details behind all of the above | everything |
 
