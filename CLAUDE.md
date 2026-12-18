@@ -14,6 +14,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/manual-override.md` | `override.py`, `blind.py` |
 | `docs/paced-covers.md` | `cover.py`, `wrapper.py`, `groups.py`, `blind.py` (`manual_command`) |
 | `docs/testing.md` | `testing.py`, `blind.py`, `config_flow.py` |
+| `docs/troubleshooting.md`: symptoms and where to look | everything it points to; check it when a default or a behaviour it names changes |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
 | `docs/example-set-and-forget.md`, `docs/example-on-a-schedule.md`, `docs/example-good-night.md`: whole configurations and their reasons | `rules.py` (recipes), the default list |

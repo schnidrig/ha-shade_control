@@ -313,6 +313,11 @@ Coming from your own automations or a blueprint?
 
 ### When something's off
 
+- **[Something's wrong](docs/troubleshooting.md)**: common symptoms,
+  [nothing moves](docs/troubleshooting.md#nothing-moves-at-all),
+  [opened at night](docs/troubleshooting.md#a-blind-opened-in-the-middle-of-the-night),
+  [a move by hand doesn't stay](docs/troubleshooting.md#a-blind-i-moved-by-hand-doesnt-stay-there),
+  [missed commands](docs/troubleshooting.md#some-blinds-miss-a-command-when-many-move-at-once)
 - **[Why did my blind do that?](docs/rules.md#why-did-my-blind-do-that)**:
   the target sensor shows which row decided, and why
 - **[Test mode](docs/testing.md)**: set a blind's inputs by hand and see
