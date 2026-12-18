@@ -183,8 +183,11 @@ There are two ways to use it, and you can mix them:
 - **Rules only.** Leave the modes on `auto` and let the rules work it all
   out, from presence, the time, dawn and dusk, and how the blinds were
   moved by hand. It takes more rows to set up, but then you can forget
-  about it. [Example: set and forget](docs/example-set-and-forget.md)
-  shows a whole house set up this way, and why each row is there.
+  about it. Two whole houses are set up this way, with the reason for
+  each row: [set and forget](docs/example-set-and-forget.md), where
+  people move the blinds as they like and the rules follow them, and
+  [on a schedule](docs/example-on-a-schedule.md), where a calendar and
+  the weekly routine run the house.
 
 ## Installation
 
@@ -238,6 +241,11 @@ Coming from your own automations or a blueprint?
   [what the occupants want](docs/example-set-and-forget.md#what-the-occupants-want),
   [the rule list](docs/example-set-and-forget.md#the-rule-list),
   [why each part is there](docs/example-set-and-forget.md#why-each-part-is-there)
+- **[Example: on a schedule](docs/example-on-a-schedule.md)**: a whole
+  house that follows a calendar and the weekly routine,
+  [the calendar](docs/example-on-a-schedule.md#the-calendar),
+  [the rule list](docs/example-on-a-schedule.md#the-rule-list),
+  [why each part is there](docs/example-on-a-schedule.md#why-each-part-is-there)
 
 ### How it works
 

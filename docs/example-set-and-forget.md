@@ -5,6 +5,9 @@ no automations around shade_control, and nobody has to think about the
 blinds. This page shows the configuration and why each part is there.
 Entity names are generic: replace them with your own.
 
+For a house that follows a calendar instead, and wants the automation to
+do everything, see [Example: on a schedule](example-on-a-schedule.md).
+
 ## What the occupants want
 
 The house is in central Europe: cold winters that need heating, warm
@@ -75,7 +78,7 @@ checked from the top; the first one that applies sets the target.
 - id: master_off
   name: Master switch off
   blind_conditions: [master_off]
-  target: hold
+  target: simulation
 - id: override
   name: Manual override
   blind_conditions: [override]

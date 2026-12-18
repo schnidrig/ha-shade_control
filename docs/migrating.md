@@ -13,9 +13,10 @@ automations. Here is where each part goes.
    call `shade_control.set_mode`.
 3. **Time-based automations** (close in the evening, stay closed in the
    morning, close early on hot days) become rows in the
-   [rule list](rules.md). Start from the recipes: **Configure > Rule list
-   > Add a row from a recipe**. Automations that check a door, window or
-   presence become one row for all blinds: give each blind its
+   [rule list](rules.md). Start from the recipes:
+   **Configure > Rule list > Add a row from a recipe**. Automations that
+   check a door, window or presence become one row for all blinds: give
+   each blind its
    [window or occupancy sensors](rules.md#window-and-occupancy).
 4. **Calendars**: either a row "calendar event '…' is running → target"
    (the *Calendar event running* recipe), or keep your calendar automation
