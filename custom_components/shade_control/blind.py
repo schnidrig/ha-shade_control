@@ -142,6 +142,7 @@ from .override import (
     MOVE_QUIET,
     MOVE_TEST,
     CoverSnapshot,
+    HandMove,
     MoveRecorder,
     OverrideTracker,
     OwnCommand,
@@ -1329,6 +1330,8 @@ class Blind:
             else cause_of(context.user_id, context.parent_id),
             before,
         )
+        if new_move:
+            move.latched = any(machine.latched for machine in self.machines)
         if sent is not None:
             move.by_command = True
         elif new_move:
@@ -1384,8 +1387,9 @@ class Blind:
             # reach it even if it's the last command
             self.moved_in_hold = True
         if self.override.moved_enough(move.origin, final, move.origin):
-            if raised(anchor, final, self.override.min_move) and self._end_latches(
-                by_command=move.by_command
+            if raised(anchor, final, self.override.min_move) and (
+                self._end_latches(by_command=move.by_command)
+                or self._latch_ended_in(move)
             ):
                 move.note(MOVE_HOLD_ENDED)
             else:
@@ -1433,6 +1437,20 @@ class Blind:
         self.last_command = None
         self.refresh(force=True)
         return True
+
+    def _latch_ended_in(self, move: HandMove) -> bool:
+        """A latch held the blind when the move began and is gone now: the
+        move ended it, though it was released before the move was judged
+        (fully open, a blind can't be raised: the rules decided then).
+        Counts as _end_latches would."""
+        return (
+            move.latched
+            and not any(machine.latched for machine in self.machines)
+            and self.test is None
+            and self.settings[CONF_OVERRIDE_ENABLED]
+            and self.mode != MODE_MANUAL
+            and self.target != TARGET_PROTECTED
+        )
 
     def _manual_move(
         self,

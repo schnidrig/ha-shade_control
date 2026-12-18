@@ -94,7 +94,11 @@ and keep aren't used.
   it, and it's sent at once. A paced-cover command that releases a latch
   isn't dropped from the queue.
 - No latch starts while the cover is fully open, and a latch ends when the
-  cover becomes fully open: there is nothing left to raise.
+  cover becomes fully open: there is nothing left to raise. A hand move
+  is judged only 5 s after the cover stops, so a raise to fully open finds
+  the latch already gone: a move that began while a latch held and finds
+  none left when it's judged still counts as the releasing move (no
+  override; the rules already decided when the cover became fully open).
 - Also ended by the keep time, *keep only while*, and `set_mode`.
 - Survives immediate evaluation (restart, re-send), the master switch and
   protection. Latched rows are stored with the blind by rule id and

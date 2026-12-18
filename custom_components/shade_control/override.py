@@ -401,7 +401,7 @@ class HandMove:
     stopped: all manual changes until none came for MOVE_QUIET (a remote
     press comes as many state changes, a correction follows the wheel).
     by_command: through a paced cover. final, stopped: where and when the
-    cover last stood still."""
+    cover last stood still. latched: a latch held the blind when it began."""
 
     start: datetime
     cause: str
@@ -409,6 +409,7 @@ class HandMove:
     outcome: str | None = None
     sent_back: bool = False
     by_command: bool = False
+    latched: bool = False
     final: CoverSnapshot | None = None
     stopped: datetime | None = None
 

@@ -6,6 +6,7 @@ import pytest
 from homeassistant.core import Context, HomeAssistant
 
 from .conftest import FEATURES, add_cover, blind, blind_of, wait_idle
+from .test_hand_moves import quiet
 from .test_recipes import with_rows
 
 USER = Context(user_id="abc")
@@ -276,6 +277,30 @@ async def test_latch_ends_when_fully_open(hass: HomeAssistant, covers, setup) ->
     move(hass, 100)
     await wait_idle(hass, entry)
     assert trace(hass, "7. Keep down") == "inactive"
+
+
+@pytest.mark.real_move_quiet
+async def test_raised_fully_open_ends_the_latch_without_an_override(
+    hass: HomeAssistant, covers, setup, freezer
+) -> None:
+    """Raised all the way: fully open ends the latch at once, before the
+    move is judged (5 s later). The move still ended the hold: no
+    override, the rules decide."""
+    entry = await night(hass, covers, setup)
+    move(hass, 0, "closed")
+    await quiet(hass, entry, freezer, 6)
+    sun(hass, -5)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "leaving until raised by hand"
+    for state, pos in (("opening", 40), ("opening", 80), ("open", 100)):
+        move(hass, pos, state)
+    await wait_idle(hass, entry)
+    assert trace(hass, "7. Keep down") == "inactive"  # fully open: no latch
+    await quiet(hass, entry, freezer, 6)
+    override = hass.states.get("binary_sensor.b_override")
+    assert override.state == "off"
+    assert override.attributes["last_move"]["outcome"] == "hold_ended"
+    assert target(hass).attributes["rule"] != "4. Manual override"
 
 
 async def test_lowered_during_a_hold_opens_when_the_hold_ends(
