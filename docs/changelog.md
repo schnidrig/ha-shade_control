@@ -3,6 +3,15 @@
 The changes are listed by date, newest first, and only those you would
 notice. Changes to the docs alone are at the end of each day.
 
+## 2026-12-21
+
+- **Facade groups no longer go missing after a restart.** When Home
+  Assistant started Shade Control before the windows' sun sensors were
+  ready, the covers for the facades (such as *North facade*) stayed
+  unavailable until a reload.
+- Docs: more dashboard screenshots: a whole day's log, a hot night and
+  the master switch.
+
 ## v0.1.0 (2026-12-18)
 
 The first release, with all the changes below.

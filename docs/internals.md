@@ -587,8 +587,11 @@ only in `all_awnings`.
 - Facade: an `orientation` attribute (number, degrees from north) on the
   blind's sun sensor or another entity of its device (sun_exposure's
   *Clear-sky sun* has one); within 45° of a direction, 45° exactly goes to
-  the next one clockwise. Read when the groups are made: a changed
-  orientation counts after the next registry change or reload.
+  the next one clockwise. Read when the groups are made, again once Home
+  Assistant has started, and whenever one of these entities gets or
+  changes the attribute, so it doesn't matter which integration starts
+  first. While it's missing (the window unavailable), the last one known
+  since the start counts.
 - Members: the paced covers (registry ID, else the one they get),
   attribute `entity_id` as Home Assistant's groups have, so its dialog
   lists them.

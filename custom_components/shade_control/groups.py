@@ -16,7 +16,7 @@ floor; a group that loses all its blinds is removed.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,7 +28,13 @@ from homeassistant.components.cover import (
     CoverEntityFeature,
 )
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES
-from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -36,6 +42,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN
 from .controller import ShadeController
@@ -87,10 +94,11 @@ def facade(orientation: float) -> str:
     return FACADES[int(((orientation % 360) + 45) % 360 // 90)]
 
 
-def orientation(hass: HomeAssistant, sun_sensor: str | None) -> float | None:
-    """The orientation on the sun sensor or an entity of its device."""
+def orientation_entities(hass: HomeAssistant, sun_sensor: str | None) -> list[str]:
+    """Where the orientation can be: the sun sensor, then the other
+    entities of its device."""
     if not sun_sensor:
-        return None
+        return []
     entities = er.async_get(hass)
     entry = entities.async_get(sun_sensor)
     candidates = [sun_sensor]
@@ -100,16 +108,30 @@ def orientation(hass: HomeAssistant, sun_sensor: str | None) -> float | None:
             for e in er.async_entries_for_device(entities, entry.device_id)
             if e.entity_id != sun_sensor
         ]
-    for entity_id in candidates:
-        state = hass.states.get(entity_id)
-        value = state.attributes.get("orientation") if state else None
-        if isinstance(value, int | float) and not isinstance(value, bool):
-            return float(value)
+    return candidates
+
+
+def state_orientation(state: State | None) -> float | None:
+    """The orientation an entity's state has."""
+    value = state.attributes.get("orientation") if state else None
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return float(value)
     return None
 
 
-def cover_groups(hass: HomeAssistant, controller: ShadeController) -> dict[str, Group]:
-    """The groups now, by key; only groups with blinds."""
+def orientation(hass: HomeAssistant, sun_sensor: str | None) -> float | None:
+    """The orientation on the sun sensor or an entity of its device."""
+    for entity_id in orientation_entities(hass, sun_sensor):
+        if (value := state_orientation(hass.states.get(entity_id))) is not None:
+            return value
+    return None
+
+
+def cover_groups(
+    hass: HomeAssistant, controller: ShadeController, orientations: Mapping[str, float]
+) -> dict[str, Group]:
+    """The groups now, by key; only groups with blinds. orientations: by
+    blind ID."""
     devices = dr.async_get(hass)
     areas = ar.async_get(hass)
     floors = fr.async_get(hass)
@@ -141,7 +163,7 @@ def cover_groups(hass: HomeAssistant, controller: ShadeController) -> dict[str, 
                     floor.floor_id, Group(f"floor_{floor.floor_id}", floor.name, None)
                 )
                 group.blinds.append(blind.id)
-        angle = orientation(hass, blind.inputs().get("sun_sensor"))
+        angle = orientations.get(blind.id)
         if angle is not None:
             by_facade[facade(angle)].blinds.append(blind.id)
     # Floors if any blind's area has one, else areas (as the dashboard does)
@@ -338,7 +360,8 @@ class GroupCover(ControllerEntity, CoverEntity):
 
 
 class GroupManager:
-    """Keeps the group covers in step with the blinds' areas and floors."""
+    """Keeps the group covers in step with the blinds' areas and floors and
+    their windows' orientations."""
 
     def __init__(self, hass: HomeAssistant, controller: ShadeController, add) -> None:
         """add: the platform's async_add_entities."""
@@ -346,10 +369,16 @@ class GroupManager:
         self.controller = controller
         self.add = add
         self.entities: dict[str, GroupCover] = {}
+        # Each blind's last known orientation: its window's entities may come
+        # after ours at start-up, or be unavailable for a while
+        self._orientations: dict[str, float] = {}
+        self._watched: set[str] = set()
+        self._unwatch: Callable[[], None] | None = None
 
     @callback
     def start(self) -> list[Callable[[], None]]:
-        """Add the groups; follow the registries. Returns the unsubscribers."""
+        """Add the groups; follow the registries and the orientations.
+        Returns the unsubscribers."""
         self.refresh()
         return [
             self.hass.bus.async_listen(event, self._on_registry)
@@ -358,16 +387,52 @@ class GroupManager:
                 ar.EVENT_AREA_REGISTRY_UPDATED,
                 fr.EVENT_FLOOR_REGISTRY_UPDATED,
             )
-        ]
+        ] + [async_at_started(self.hass, self._on_started), self._stop_watching]
 
     @callback
     def _on_registry(self, event: Event) -> None:
         self.refresh()
 
     @callback
+    def _on_started(self, hass: HomeAssistant) -> None:
+        """Every integration is set up now."""
+        self.refresh()
+
+    @callback
+    def _on_window(self, event: Event[EventStateChangedData]) -> None:
+        """An entity of a window: refresh if its orientation came or changed."""
+        new = state_orientation(event.data["new_state"])
+        if new is not None and new != state_orientation(event.data["old_state"]):
+            self.refresh()
+
+    @callback
+    def _stop_watching(self) -> None:
+        if self._unwatch:
+            self._unwatch()
+            self._unwatch = None
+
+    @callback
+    def _read_orientations(self) -> None:
+        """Read the orientations and follow the entities that can have one."""
+        watched: set[str] = set()
+        for blind in self.controller.blinds.values():
+            sun_sensor = blind.inputs().get("sun_sensor")
+            watched.update(orientation_entities(self.hass, sun_sensor))
+            if (angle := orientation(self.hass, sun_sensor)) is not None:
+                self._orientations[blind.id] = angle
+        if watched != self._watched:
+            self._stop_watching()
+            self._watched = watched
+            if watched:
+                self._unwatch = async_track_state_change_event(
+                    self.hass, watched, self._on_window
+                )
+
+    @callback
     def refresh(self) -> None:
         """Add new groups, update the others, remove empty ones."""
-        groups = cover_groups(self.hass, self.controller)
+        self._read_orientations()
+        groups = cover_groups(self.hass, self.controller, self._orientations)
         new = [
             GroupCover(self.controller, group)
             for key, group in groups.items()

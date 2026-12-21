@@ -5,7 +5,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shade_control.const import DOMAIN
 from custom_components.shade_control.groups import facade
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Context, CoreState, HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -16,9 +17,12 @@ from homeassistant.helpers import (
 from .conftest import add_cover, blind, blind_of, wait_idle
 
 
-def window(hass: HomeAssistant, name: str, orientation: float) -> str:
+def window(
+    hass: HomeAssistant, name: str, orientation: float, ready: bool = True
+) -> str:
     """A window as sun_exposure has it: a device with a sun sensor and an
-    entity with the orientation. Returns the sun sensor."""
+    entity with the orientation. Returns the sun sensor. Not ready: only in
+    the registry, without states."""
     entry = MockConfigEntry(domain="sun_exposure", title=name)
     entry.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
@@ -39,8 +43,9 @@ def window(hass: HomeAssistant, name: str, orientation: float) -> str:
         device_id=device.id,
         suggested_object_id=f"{name}_clear_sky_sun",
     ).entity_id
-    hass.states.async_set(sun, "off")
-    hass.states.async_set(clear, "off", {"orientation": orientation})
+    if ready:
+        hass.states.async_set(sun, "off")
+        hass.states.async_set(clear, "off", {"orientation": orientation})
     return sun
 
 
@@ -140,6 +145,53 @@ async def test_groups(hass: HomeAssistant, covers, setup) -> None:
     await hass.async_block_till_done()
     assert hass.states.get(floor) is None
     assert er.async_get(hass).async_get(floor) is None
+
+
+async def test_facade_of_a_window_that_starts_later(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """The window's entities get their states after shade_control's setup: the
+    facade follows. It stays while they are unavailable, and changes with
+    the orientation."""
+    add_cover(hass, "cover.a")
+    sun = window(hass, "kitchen", 92.5, ready=False)
+    entry = await setup({}, [blind("cover.a", sun_sensor=sun)])
+    east = "cover.shade_control_facade_east"
+    clear = "binary_sensor.kitchen_clear_sky_sun"
+    assert hass.states.get(east) is None
+
+    hass.states.async_set(clear, "off", {"orientation": 92.5})
+    await hass.async_block_till_done()
+    assert hass.states.get(east).attributes["entity_id"] == ["cover.a_wrapper"]
+
+    # Unavailable (its integration reloads), and a registry change meanwhile
+    hass.states.async_set(clear, "unavailable")
+    area = ar.async_get(hass).async_create("Kitchen")
+    dr.async_get(hass).async_update_device(
+        device_of(hass, entry, "cover.a").id, area_id=area.id
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(east).state == "open"
+
+    hass.states.async_set(clear, "off", {"orientation": 200})
+    await hass.async_block_till_done()
+    assert hass.states.get(east) is None
+    assert hass.states.get("cover.shade_control_facade_south").state == "open"
+
+
+async def test_facade_of_a_window_registered_during_start(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """The window isn't even registered at shade_control's setup: its facade
+    comes once Home Assistant has started."""
+    hass.set_state(CoreState.starting)
+    add_cover(hass, "cover.a")
+    await setup({}, [blind("cover.a", sun_sensor="binary_sensor.kitchen_sunshine")])
+    window(hass, "kitchen", 92.5)
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert hass.states.get("cover.shade_control_facade_east").state == "open"
 
 
 async def test_areas_without_floors(hass: HomeAssistant, covers, setup) -> None:
