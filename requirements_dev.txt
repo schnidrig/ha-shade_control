@@ -1,2 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
 ruff
+# The test tools above patch a function that habluetooth 10 dropped
+habluetooth<10
