@@ -79,6 +79,16 @@ off; after that it keeps its state, also across restarts.
   history before turning it on.
 - **On**: every override ends and every blind gets its target again.
 
+![The top of the Blinds page with the master switch off, and the first three blind cards. A banner: "Simulation: the automation is off, so nothing is sent. The targets show what would be sent. Wind and rain protection still act.", with the button "Turn automation on". Below it the chips: Automation off, Wind protection off, Rain protection off, Shading season on, Hot season off, and Re-send all. The cards have dashed borders and dashed targets. Kitchen: "Hold (simulation)" from row 4 "Manual override", moved by hand from 100 to 0 % open. Office: "Open (simulation)" from row 13 "Otherwise open". Living Room: "Hold (simulation)", moved by hand from 0 to 50 % open.](master-switch-off.png)
+
+*Master switch off: the dashed targets show what the rules would do. Moves
+by hand still count, as in the Kitchen and the Living Room.*
+
+![The log of the Kitchen, newest first. 17:00: the blind is open. 17:00: target Open from row 13 "Otherwise open", re-sent. 17:00: manual override ended. 16:20: target "Hold (simulation)" from row 4 "Manual override", no command. 16:20: moved by hand (switch or remote) from 100 to 0 % open, manual override until the next target change. 16:00: target "Open (simulation)" from row 13, would be sent.](master-switch-on-log.png)
+
+*The Kitchen's log: the switch goes off at 16:00 and on again at 17:00.
+The override from 16:20 ends, and the blind gets its target again.*
+
 Off works through row 3 of the default list, *Master switch off*, with
 the target [simulation](rules.md#targets). Rows above it, wind and rain
 protection, still act. Move the row to the top if the switch should stop

@@ -185,6 +185,11 @@ night rows decide. A blind that is down at dawn stays down until someone
 raises it; then it shades if the sun shines in. Blinds left open follow
 the rules from 07:30.
 
+![The Decisions page of the Living Room on a hot night: "Living Room: why Shade?". In the table of 13 rule rows, rows 1 to 6 are inactive. Row 7, "Night, nobody home, hot season", is active and marked, with the condition "Not occupied and In hot season and (Sun (elevation) below -6 or before 07:30)" and the target "Shade (lift 0 %, tilt 100 %; awnings: position 0 %)". The rows below it, among them row 8 "Night, nobody home", are not checked. Under the table: the last command at 17:14, the sun sensor "No light" and someone home "Clear".](rules-night-nobody-home.png)
+
+*A hot night with nobody home: row 7 lowers the blind and leaves the slats
+open. It stands above row 8, which would close them too.*
+
 **Heat**
 
 | Recipe | When | → |

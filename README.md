@@ -110,6 +110,12 @@ hand and shows what it would do.
 rows below it aren't checked. The lanes show the day so far, with a mark
 for each move by hand.*
 
+![The timeline and the log of the Living Room on a hot day, at 23:00. The lanes of today: the target, hold until the morning, open, shade from 08:53 to 16:11, open again, and shade from 17:14; the sunshine, with two short gaps, and the clear-sky sun from 08:36 to 16:11; and the position, with a mark for a move by hand at 07:00. The log, newest first: 17:14 target Shade from row 7 "Night, nobody home, hot season", sent; 16:11 target Open from row 13 "Otherwise open", sent; 08:53 target Shade from row 11 "Heat: close fully", sent; 08:36 target Hold from the same row, no command; 07:35 target Open from row 13, sent; 07:00 moved by hand (dashboard or app) from 0 to 100 % open, held anyway: no manual override needed.](docs/dashboard-day-log.png)
+
+*A whole hot day in the Living Room: raised by hand in the morning, closed
+while the sun shone in, open again, and lowered for the night with nobody
+home. The log names the row behind each target.*
+
 ## What you get
 
 For each blind, one device with:
