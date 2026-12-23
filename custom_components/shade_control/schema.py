@@ -33,6 +33,7 @@ from .const import (
     CONF_HOT_HYSTERESIS,
     CONF_HOT_SENSOR,
     CONF_HOT_THRESHOLD,
+    CONF_IGNORE_AWNING,
     CONF_KIND,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
@@ -90,8 +91,6 @@ from .const import (
     RULE_TARGETS,
     RULE_WAIT,
     RULE_WAIT_WHILE,
-    STRATEGIES,
-    STRATEGY_CONDITIONS,
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
@@ -169,6 +168,7 @@ SHADE_ACTION_FIELDS: dict[vol.Marker, Any] = {
     vol.Optional(CONF_LIFT_MODE): vol.In([LIFT_FIXED, LIFT_OPEN_LIMIT]),
     vol.Optional(CONF_AWNING_ACTION): vol.In(AWNING_ACTIONS),
     vol.Optional(CONF_AWNING_POSITION): PERCENT,
+    vol.Optional(CONF_IGNORE_AWNING): cv.boolean,
 }
 SHADE_ACTION_SCHEMA = vol.Schema(SHADE_ACTION_FIELDS)
 
@@ -215,27 +215,6 @@ RULE_SCHEMA = vol.All(
     ),
 )
 RULES_SCHEMA = vol.All(cv.ensure_list, [RULE_SCHEMA])
-
-
-def _no_strategy_conditions(value: list[str]) -> list[str]:
-    if found := [c for c in value if c in STRATEGY_CONDITIONS]:
-        raise vol.Invalid(f"a strategy row can't depend on the strategy: {found}")
-    return value
-
-
-# Auto, the awning strategy: rows like the rule list's, the target a strategy
-STRATEGY_ROW_SCHEMA = vol.Schema(
-    {
-        vol.Optional(RULE_ID): cv.string,
-        vol.Optional(RULE_NAME, default=""): cv.string,
-        vol.Optional(RULE_BLIND_CONDITIONS, default=list): vol.All(
-            validate_blind_conditions, _no_strategy_conditions
-        ),
-        vol.Optional(RULE_CONDITIONS, default=list): _conditions,
-        vol.Required(RULE_TARGET): vol.In(STRATEGIES),
-    }
-)
-STRATEGY_ROWS_SCHEMA = vol.All(cv.ensure_list, [STRATEGY_ROW_SCHEMA])
 
 
 def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:

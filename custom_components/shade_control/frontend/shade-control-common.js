@@ -107,9 +107,7 @@ export const TEXT = {
       showView: "View out of the window",
       enlargeView: "Enlarge the view",
       tomorrow: "tomorrow",
-      strategy: "Awning strategy",
-      strategyAuto: (strategy, row) =>
-        `Auto chose ${strategy}${row ? ` (row “${row}”)` : ""}`,
+      ignoreAwning: "Ignore the awning",
       overrideBy: (cause, until) => `Moved by hand (${cause}): manual override${until}`,
       overrideMove: (move, until) => `${move}. Manual override${until}`,
       untilTime: (time) => ` until ${time}`,
@@ -293,7 +291,9 @@ export const TEXT = {
       ["Manual override", "Manuelle Übersteuerung"],
       ["Mode is manual", "Modus ist manuell"],
       ["Mode is open, closed or shade", "Modus ist offen, geschlossen oder beschatten"],
+      ["Dry after rain", "Trocknen nach Regen"],
       ["Heat: close fully", "Hitze: ganz schliessen"],
+      ["Nobody home: awnings in", "Niemand zuhause: Markisen ein"],
       ["Sun: shade", "Sonne: beschatten"],
       ["Otherwise open", "Sonst offen"],
       // Recipes added in English
@@ -371,9 +371,7 @@ export const TEXT = {
       showView: "Aussicht aus dem Fenster",
       enlargeView: "Aussicht vergrössern",
       tomorrow: "morgen",
-      strategy: "Markisen-Strategie",
-      strategyAuto: (strategy, row) =>
-        `Automatik wählt ${strategy}${row ? ` (Zeile «${row}»)` : ""}`,
+      ignoreAwning: "Markise ignorieren",
       overrideBy: (cause, until) => `Von Hand bewegt (${cause}): manuelle Übersteuerung${until}`,
       overrideMove: (move, until) => `${move}. Manuelle Übersteuerung${until}`,
       untilTime: (time) => ` bis ${time}`,
@@ -498,12 +496,12 @@ export function texts(hass) {
 export const BLIND_ROLES = {
   "select.mode": "mode",
   "select.awning_mode": "mode",
-  "select.awning_strategy": "strategy",
   "sensor.target": "target",
   "sensor.awning_target": "target",
   "binary_sensor.override": "override",
   "button.override_reset": "overrideReset",
   "button.resend": "resend",
+  "switch.ignore_awning": "ignoreAwning",
 };
 export const CONTROLLER_ROLES = {
   "switch.automation": "automation",
@@ -1009,6 +1007,7 @@ function describeAction(action, selector) {
   const awning = action.awning_action;
   if (awning === "position") parts.push(text("awnings", { action: text("position", { position: action.awning_position ?? "?" }) }));
   else if (awning) parts.push(text("awnings", { action: option(selector, "awning_action", awning) }));
+  if (action.ignore_awning) parts.push(text("ignore_awning"));
   return parts.join("; ");
 }
 

@@ -63,8 +63,7 @@
           "rules": "Regelliste",
           "add_blinds": "Storen hinzufügen",
           "test": "Einen Store testen",
-          "save": "Speichern und schliessen",
-          "awnings": "Markisen"
+          "save": "Speichern und schliessen"
         }
       },
       "settings": {
@@ -280,12 +279,14 @@
               "tilt_mode": "Lamellen",
               "lift_mode": "Höhe",
               "awning_action": "Beschattungsaktion (Markisen)",
-              "awning_position": "Position der Markise"
+              "awning_position": "Position der Markise",
+              "ignore_awning": "Markise ignorieren"
             },
             "data_description": {
               "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
               "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
-              "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+              "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
+              "ignore_awning": "Storen hinter einer Markise: die Höhe folgt der Öffnungsgrenze ohne die Markise, als wäre sie nicht ausgefahren."
             }
           },
           "when_section": {
@@ -440,23 +441,12 @@
             }
           }
         }
-      },
-      "awnings": {
-        "title": "Markisen-Strategie: die Zeilen der Automatik",
-        "description": "Steht die Strategie einer Markise auf Automatik, entscheidet die erste Zeile, die zutrifft, wie in der Regelliste (Storen-Bedingungen und Bedingungen; ohne Warten und Halten). Trifft keine zu: Markisen zuerst. Strategien: awnings_first, blinds_only, both, by_hand. Leeres Feld: die Standardzeilen. Eine Markise kann eigene Zeilen haben. {error}",
-        "data": {
-          "strategy_rows": "Strategie-Zeilen"
-        },
-        "data_description": {
-          "strategy_rows": "Eine Liste von Zeilen: name, blind_conditions, conditions, target (die Strategie)."
-        }
       }
     },
     "error": {
       "invalid_rule": "Die Regel ist ungültig: {error}",
       "test_rows_both": "Eine Zeile kann nicht zugleich als erfüllt und als nicht erfüllt gesetzt werden.",
-      "invalid_calibration": "Die Lamellen-Kalibrierung ist ungültig: {error}",
-      "invalid_strategy_rows": "Die Strategie-Zeilen sind nicht gültig: {error}"
+      "invalid_calibration": "Die Lamellen-Kalibrierung ist ungültig: {error}"
     },
     "abort": {
       "no_blinds": "Es sind keine Storen in Betrieb."
@@ -788,8 +778,8 @@
                 "position_glass_bottom": "0 % (und 100 % oben): Der Fahrweg des Stores entspricht dem Glas. Leer: der Wert der Steuerung, jetzt {position_glass_bottom_default} %.",
                 "lift_change": "Der Behang bewegt sich in Schritten dieser Grösse, nach unten gerundet, damit zwischen den Schritten keine Sonne hereinkommt (ganz offen immer). Leer: der Wert der Steuerung, jetzt {lift_change_default} %.",
                 "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter. Leer: der Wert der Steuerung, jetzt {lift_interval_default} min.",
-                "open_limit_awning_sensor": "Die Öffnungsgrenze mit der Markise, wo sie gerade ist (z. B. Open limit with awning von sun_exposure). Gilt, solange die Strategie der Markisen Markisen zuerst oder Markisen von Hand ist; unbekannt: der Sensor Öffnungsgrenze.",
-                "shaded_by": "Die Markisen vor diesem Fenster. Der Store übernimmt ihre Strategie und hält seine Höhe, solange eine davon fährt."
+                "open_limit_awning_sensor": "Die Öffnungsgrenze mit der Markise, wo sie gerade ist (z. B. Open limit with awning von sun_exposure). Nicht verwendet, solange der Schalter «Markise ignorieren» des Stores an ist (oder die Zeile das sagt) oder eine Markise einfährt; unbekannt: der Sensor Öffnungsgrenze. Bringt den Schalter «Markise ignorieren».",
+                "shaded_by": "Die Markisen vor diesem Fenster. Der Store hält seine Höhe, solange eine davon fährt, und zählt eine nicht, die einfährt."
               }
             },
             "block_sun": {
@@ -842,7 +832,6 @@
                 "least_out": "Mindestens so weit aus",
                 "valance_cover": "Volant-Antrieb",
                 "valance_sensor": "Volant-Sensor",
-                "strategy_rows": "Eigene Strategie-Zeilen",
                 "dry_after_rain": "Nach Regen trocknen"
               },
               "data_description": {
@@ -853,7 +842,6 @@
                 "least_out": "Beim Beschatten mindestens so weit aus. Leer: keine Grenze.",
                 "valance_cover": "Ein motorisierter Volant: der Antrieb, der ihn senkt.",
                 "valance_sensor": "Wie weit der Volant unten sein soll, in % (z. B. Clear-sky valance von sun_exposure). Er folgt, solange die Markise dem Ausfahrsensor folgt, und fährt sonst hoch.",
-                "strategy_rows": "Zeilen für die Automatik nur dieser Markise, als YAML. Leer: die der Steuerung.",
                 "dry_after_rain": "Hat der Regenschutz die Markise nass eingefahren: sobald der Regenschutz vorbei ist und kein Wind weht, so viele Minuten ausfahren zum Trocknen (gegen Stockflecken). Leer: aus."
               }
             }
@@ -902,12 +890,14 @@
                 "tilt_mode": "Lamellen",
                 "lift_mode": "Höhe",
                 "awning_action": "Beschattungsaktion (Markisen)",
-                "awning_position": "Position der Markise"
+                "awning_position": "Position der Markise",
+                "ignore_awning": "Markise ignorieren"
               },
               "data_description": {
                 "shade_action": "Lieblingsposition = die im Motor gespeicherte Position, als Stopp gesendet (viele Einweg-Funkmotoren haben eine). Lamellen: zuerst die Höhe, dann der Winkel, sobald der Store steht.",
                 "tilt_mode": "Sonne abblocken braucht den Profilwinkel-Sensor und die Lamellenmasse des Stores.",
-                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores."
+                "lift_mode": "Öffnungsgrenze folgen braucht den Öffnungsgrenzen-Sensor des Stores.",
+                "ignore_awning": "Storen hinter einer Markise: die Höhe folgt der Öffnungsgrenze ohne die Markise, als wäre sie nicht ausgefahren."
               }
             },
             "when_section": {
@@ -1026,35 +1016,11 @@
       "awning_mode": {
         "name": "Modus",
         "state": {
-          "manual": "Frei",
+          "manual": "Von Hand",
           "open": "Einfahren (öffnen)",
           "closed": "Einfahren",
           "shade": "Ausfahren",
           "auto": "Automatik"
-        }
-      },
-      "awning_strategy": {
-        "name": "Markisen-Strategie",
-        "state": {
-          "auto": "Automatik",
-          "awnings_first": "Markisen zuerst",
-          "blinds_only": "Nur Storen",
-          "both": "Beide",
-          "by_hand": "Markisen von Hand"
-        },
-        "state_attributes": {
-          "strategy": {
-            "name": "Strategie",
-            "state": {
-              "awnings_first": "Markisen zuerst",
-              "blinds_only": "Nur Storen",
-              "both": "Beide",
-              "by_hand": "Markisen von Hand"
-            }
-          },
-          "row": {
-            "name": "Strategie-Zeile"
-          }
         }
       }
     },
@@ -1160,6 +1126,9 @@
     "switch": {
       "automation": {
         "name": "Automatik"
+      },
+      "ignore_awning": {
+        "name": "Markise ignorieren"
       }
     }
   },
@@ -1245,10 +1214,6 @@
         "master_off": "Hauptschalter aus",
         "cover_open": "Store ganz offen",
         "cover_not_open": "Store nicht ganz offen",
-        "strategy_awnings_first": "Markisen-Strategie: Markisen zuerst (nur Markisen)",
-        "strategy_blinds_only": "Markisen-Strategie: nur Storen (nur Markisen)",
-        "strategy_both": "Markisen-Strategie: beide (nur Markisen)",
-        "strategy_by_hand": "Markisen-Strategie: Markisen von Hand (nur Markisen)",
         "is_awning": "Ist eine Markise",
         "is_blind": "Ist ein Store (keine Markise)",
         "drying": "Trocknet nach Regen (Markisen mit Nach Regen trocknen)",
@@ -1334,6 +1299,7 @@
       "options": {
         "own_action": "eigene Aktion: {action}",
         "awnings": "Markisen: {action}",
+        "ignore_awning": "ignoriert die Markise",
         "position": "Position {position} %",
         "lift_tilt": "Höhe {lift} %, Lamellen {tilt} %",
         "lift_open_limit": "Höhe folgt der Öffnungsgrenze",
@@ -1406,15 +1372,6 @@
         "lowest": "Tiefste Position {position} %: {state}.",
         "highest": "Höchste Position {position} %: {state}."
       }
-    },
-    "awning_strategy": {
-      "options": {
-        "auto": "Automatik",
-        "awnings_first": "Markisen zuerst",
-        "blinds_only": "Nur Storen",
-        "both": "Beide",
-        "by_hand": "Markisen von Hand"
-      }
     }
   },
   "services": {
@@ -1435,16 +1392,6 @@
     "resend": {
       "name": "Erneut senden",
       "description": "Sendet das aktuelle Ziel von Storen erneut und beendet eine manuelle Übersteuerung."
-    },
-    "set_awning_strategy": {
-      "name": "Markisen-Strategie setzen",
-      "description": "Setzt die Strategie von Markisen: wie sie und die Storen dahinter zusammenarbeiten. Automatik: die Strategie-Zeilen entscheiden. Sendet erneut, auch bei derselben Strategie.",
-      "fields": {
-        "strategy": {
-          "name": "Strategie",
-          "description": "Die neue Strategie."
-        }
-      }
     }
   }
 }

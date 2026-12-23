@@ -9,20 +9,19 @@ notice. Changes to the docs alone are at the end of each day.
   sun_exposure's *Clear-sky extension*, going out just as far as needed;
   *Furthest out* and *Least out* limits; a motorised valance that follows
   its own sensor.
-- **Awning strategy**, a select on each awning like the mode: *Awnings
-  first*, *Blinds only*, *Both*, *Awnings by hand*, or *Auto* (strategy
-  rows: hot season → both, nobody home → blinds only, otherwise awnings
-  first). New action `shade_control.set_awning_strategy`.
+- An awning's mode *Manual* is now labelled *By hand*.
 - **Blinds behind an awning** follow sun_exposure's *Open limit with
-  awning* while the awning shades, and hold while it moves.
+  awning*, wherever the awning is (also moved by hand), and hold while it
+  moves. Their new switch **Ignore the awning** makes them shade as if
+  there were no awning (great heat); the blind card shows it as a button.
 - **Dry after rain:** an awning taken in wet by rain protection goes out
   for a while to dry once rain and wind have stopped.
-- The blind card shows an awning's strategy as buttons.
-- The default rule list has three new rows for awnings (rows 7 to 9:
-  drying and the awning strategy; a blind never matches them). An edited
-  list keeps its rows.
+- The default rule list has two new rows for awnings: *Dry after rain*
+  (row 7) and *Nobody home: awnings in* (row 9, below the heat row); a
+  blind never matches them. An edited list keeps its rows.
+- A row's own shade action can say **Ignore the awning**.
 - New blind conditions: *Is an awning*, *Is a blind*, *Drying after
-  rain*, *Awning strategy: …*. New recipes: *Awning not needed: in*, *Frost: awning in*.
+  rain*. New recipes: *Awning not needed: in*, *Frost: awning in*.
 
 ## 2026-12-21
 

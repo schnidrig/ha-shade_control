@@ -1,4 +1,4 @@
-"""The master switch."""
+"""The master switch, and Ignore the awning of blinds behind an awning."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_OPEN_LIMIT_AWNING_SENSOR, KIND_AWNING
 from .controller import ShadeController
-from .entity import ControllerEntity
+from .entity import BlindEntity, ControllerEntity
 
 
 async def async_setup_entry(
@@ -18,8 +19,14 @@ async def async_setup_entry(
     entry: ConfigEntry[ShadeController],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """The controller's master switch."""
+    """The controller's master switch; a blind behind an awning (with the
+    open-limit sensor with awning) gets Ignore the awning."""
     async_add_entities([MasterSwitch(entry.runtime_data)])
+    for blind in entry.runtime_data.blinds.values():
+        if blind.kind != KIND_AWNING and blind.settings.get(
+            CONF_OPEN_LIMIT_AWNING_SENSOR
+        ):
+            async_add_entities([IgnoreAwningSwitch(blind)], config_subentry_id=blind.id)
 
 
 class MasterSwitch(ControllerEntity, SwitchEntity):
@@ -29,7 +36,7 @@ class MasterSwitch(ControllerEntity, SwitchEntity):
     """
 
     def __init__(self, controller: ShadeController) -> None:
-        """The master switch."""
+        """The master switch, and Ignore the awning of blinds behind an awning."""
         super().__init__(controller, "switch", "automation")
 
     @property
@@ -49,3 +56,26 @@ class MasterSwitch(ControllerEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn automation off."""
         self.controller.set_master(False)
+
+
+class IgnoreAwningSwitch(BlindEntity, SwitchEntity):
+    """On: the blind's lift follows the open limit without its awnings,
+    wherever they are. Off: with them, unless the winning row's own shade
+    action says to ignore them. Kept across restarts."""
+
+    def __init__(self, blind) -> None:
+        """The blind's Ignore the awning."""
+        super().__init__(blind, "switch", "ignore_awning")
+
+    @property
+    def is_on(self) -> bool:
+        """Whether the blind ignores its awnings."""
+        return self.blind.ignore_awning
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Ignore the awnings."""
+        self.blind.set_ignore_awning(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Count the awnings' shade again."""
+        self.blind.set_ignore_awning(False)

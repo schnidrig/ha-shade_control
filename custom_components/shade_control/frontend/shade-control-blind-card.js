@@ -17,8 +17,8 @@
  * for now: as on sun_exposure's window card), a drawing of the blind with open, stop and close, the slats
  * (where the cover tilts), the mode as buttons, the manual override after a move by
  * hand (with End) and any errors. An awning reaches out instead, with
- * extend, stop and retract, and offers the modes manual, in, out and auto,
- * and its awning strategy as buttons (with Auto, what Auto chose and why).
+ * extend, stop and retract, and offers the modes by hand, in, out and auto.
+ * A blind behind an awning has the toggle Ignore the awning below its modes.
  *
  * It finds the blind's other entities itself, from its device, as the
  * dashboard strategy does (shade-control-common.js). Every command goes to
@@ -155,7 +155,6 @@ const STYLE = `
   .slats .what { flex: 1 1 0; font-size: 13px; color: var(--secondary-text-color); }
   .slats .what strong { color: var(--primary-text-color); }
   .slats input { width: 100%; margin: 0; accent-color: #7c6a4a; }
-  .slats .hint { font-size: 12px; color: var(--secondary-text-color); }
   .louvre { width: 24px; height: 24px; flex: none; display: flex; flex-direction: column;
     justify-content: space-around; align-items: center; }
   .louvre span { display: block; width: 18px; height: 3px; border-radius: 2px; background: #7c6a4a; }
@@ -167,8 +166,7 @@ const STYLE = `
   .modes button:first-child { border-left: none; }
   .modes button.on { background: var(--primary-text-color); color: var(--card-background-color, #fff);
     font-weight: 600; }
-  .strategy { display: flex; flex-direction: column; gap: 4px; }
-  .strategy .label, .strategy .hint { font-size: 12px; color: var(--secondary-text-color); }
+  .hint { font-size: 12px; color: var(--secondary-text-color); }
   .override { display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 8px 10px; border-radius: 8px; font-size: 13px;
     background: color-mix(in srgb, #2563eb 10%, transparent); }
@@ -298,7 +296,7 @@ class ShadeControlBlindCard extends HTMLElement {
     const b = this._blind;
     if (!b) return [];
     return [
-      b.cover, b.target, b.mode, b.strategy, b.override, b.sun, b.clearSky, b.sunshine,
+      b.cover, b.target, b.mode, b.ignoreAwning, b.override, b.sun, b.clearSky, b.sunshine,
       b.sunUntil, b.sunNext, b.view,
     ].map((entity) => (entity ? this._hass.states[entity] : null));
   }
@@ -417,22 +415,12 @@ class ShadeControlBlindCard extends HTMLElement {
         .join("")}</div>`);
     }
 
-    // An awning's strategy: auto and the four; with auto, what it chose
-    const strategy = b.strategy ? hass.states[b.strategy] : null;
-    if (strategy) {
-      const options = strategy.attributes.options || [];
-      parts.push(`<div class="strategy"><span class="label">${escape(t.card.strategy)}</span>
-        <div class="modes" role="group" aria-label="${escape(t.card.strategy)}">${options
-        .map(
-          (o) => `<button class="${o === strategy.state ? "on" : ""}" aria-pressed="${o === strategy.state}"
-            data-action="strategy" data-option="${escape(o)}">${escape(hass.formatEntityState(strategy, o))}</button>`
-        )
-        .join("")}</div>`);
-      if (strategy.state === "auto" && strategy.attributes.strategy) {
-        const chosen = hass.formatEntityAttributeValue(strategy, "strategy");
-        parts.push(`<span class="hint">${escape(t.card.strategyAuto(chosen, strategy.attributes.row))}</span>`);
-      }
-      parts.push("</div>");
+    // A blind behind an awning: Ignore the awning, as a toggle
+    const ignore = b.ignoreAwning ? hass.states[b.ignoreAwning] : null;
+    if (ignore) {
+      const on = ignore.state === "on";
+      parts.push(`<div class="modes" role="group"><button class="${on ? "on" : ""}" aria-pressed="${on}"
+        data-action="ignore-awning">${escape(t.card.ignoreAwning)}</button></div>`);
     }
 
     // The manual override after a move by hand
@@ -637,11 +625,8 @@ class ShadeControlBlindCard extends HTMLElement {
           option: button.dataset.option,
         });
         break;
-      case "strategy":
-        hass.callService("select", "select_option", {
-          entity_id: b.strategy,
-          option: button.dataset.option,
-        });
+      case "ignore-awning":
+        hass.callService("switch", "toggle", { entity_id: b.ignoreAwning });
         break;
       case "end":
         hass.callService("button", "press", { entity_id: b.overrideReset });

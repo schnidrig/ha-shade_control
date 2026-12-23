@@ -28,9 +28,8 @@ DEFAULT = [
     "mode_manual",
     "mode_set",
     "dry_after_rain",
-    "awnings_blinds_only",
-    "awnings_by_hand",
     "heat",
+    "awnings_away",
     "sun",
     "default",
 ]
@@ -65,14 +64,14 @@ def test_complete_keeps_every_row_as_stored() -> None:
 
 def test_insert_index() -> None:
     rules = default_rules()
-    assert insert_index(rules, None) == 9  # above the heat row
+    assert insert_index(rules, None) == 7  # above the heat row
     assert insert_index(rules, "wind") == 1
     assert insert_index(rules, "") == 0
-    assert insert_index(rules, "missing") == 9
+    assert insert_index(rules, "missing") == 7
     no_heat = [r for r in rules if r["id"] != "heat"]
-    assert insert_index(no_heat, None) == 9  # above the sun row
+    assert insert_index(no_heat, None) == 8  # above the sun row
     no_sun = [r for r in no_heat if r["id"] != "sun"]
-    assert insert_index(no_sun, None) == 9  # above "otherwise open"
+    assert insert_index(no_sun, None) == 8  # above "otherwise open"
 
 
 def test_blind_differences_survive_reordering() -> None:
@@ -95,10 +94,9 @@ def test_blind_differences_survive_reordering() -> None:
         "mode_manual",
         "mode_set",
         "dry_after_rain",
-        "awnings_blinds_only",
-        "awnings_by_hand",
         "eve",
         "heat",
+        "awnings_away",
         "sun",
         "default",
     ]
@@ -108,7 +106,7 @@ def test_blind_differences_survive_reordering() -> None:
     assert sun["target"] == "open"  # every field of every row can change
     assert sun["blind_delays"] is False
     before = ids(controller)
-    reordered = move_to(controller, "heat", before[before.index("heat") - 6])
+    reordered = move_to(controller, "heat", before[before.index("heat") - 4])
     rules = blind_rules(reordered, blind)
     # An unanchored extra row stays just above the heat row
     assert ids(rules) == [
@@ -119,8 +117,7 @@ def test_blind_differences_survive_reordering() -> None:
         "mode_manual",
         "mode_set",
         "dry_after_rain",
-        "awnings_blinds_only",
-        "awnings_by_hand",
+        "awnings_away",
         "sun",
         "default",
     ]
@@ -143,7 +140,7 @@ def test_move_to() -> None:
     assert ids(move_to(rules, "wind", "")) == DEFAULT
     assert ids(move_to(rules, "wind", "wind")) == DEFAULT
     assert ids(move_to(rules, "default", "sun")) == DEFAULT
-    assert ids(move_to(rules, "sun", "")) == ["sun", *DEFAULT[:10], "default"]
+    assert ids(move_to(rules, "sun", "")) == ["sun", *DEFAULT[:9], "default"]
     assert ids(move_to(rules, "wind", "default")) == [*DEFAULT[1:], "wind"]
     assert ids(move_to(rules, "sun", "mode_set"))[6:8] == ["sun", "dry_after_rain"]
     assert move_to(rules, "missing", "") == rules

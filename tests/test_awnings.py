@@ -1,5 +1,6 @@
 """Awnings (docs/awnings.md): following the extension, limits, the
-valance, the awning strategy, and the blinds behind an awning."""
+valance, the awning's modes, and the blinds behind an awning (Ignore the
+awning)."""
 
 from __future__ import annotations
 
@@ -154,78 +155,97 @@ async def test_valance_follows_and_comes_up_first(
     assert positions(covers, "cover.valance") == [100]
 
 
-async def test_strategy_auto_rows(hass: HomeAssistant, covers, setup) -> None:
-    """The default strategy rows: nobody home → blinds only (the awning comes
-    in), otherwise awnings first; the select shows auto and its choice."""
+async def test_auto_nobody_home_awnings_in(hass: HomeAssistant, covers, setup) -> None:
+    """Auto: the awning follows the extension and the blind behind it counts
+    its shade; nobody home: the awning comes in and the blind follows the
+    open limit without it, at once."""
     inputs(hass)
     entry = await setup(
         {"occupancy_sensors": ["binary_sensor.home"]}, [awning(), window()]
     )
-    select = hass.states.get("select.awning_awning_strategy")
-    assert select.state == "auto"
-    assert select.attributes["strategy"] == "awnings_first"
-    assert select.attributes["row"] == "Otherwise awnings first"
+    assert hass.states.get("select.awning_mode").state == "auto"
     assert positions(covers, "cover.awning") == [45]
-    # Behind it, the blind follows the open limit with the awning
     assert positions(covers, "cover.b") == [80]
     covers.clear()
 
     hass.states.async_set("binary_sensor.home", "off")
     await wait_idle(hass, entry)
-    select = hass.states.get("select.awning_awning_strategy")
-    assert select.attributes["strategy"] == "blinds_only"
     assert ("close_cover", "cover.awning") in covers.simple()
-    # The blind follows the open limit without the awning, at once
     assert positions(covers, "cover.b") == [30]
     target = hass.states.get("sensor.awning_target")
-    assert target.attributes["rule"] == "8. Awning strategy: blinds only"
+    assert target.attributes["rule"] == "9. Nobody home: awnings in"
+    # A blind never matches the awnings' row
+    assert hass.states.get("sensor.b_target").attributes["rule"] != (
+        "9. Nobody home: awnings in"
+    )
 
 
-async def test_strategy_chosen_by_hand(hass: HomeAssistant, covers, setup) -> None:
-    """Chosen by hand it wins over the rows; by hand, shade_control leaves
-    the awning alone; both: the blind ignores the awning."""
+async def test_ignore_the_awning(hass: HomeAssistant, covers, setup) -> None:
+    """A blind behind an awning: its switch Ignore the awning makes its lift
+    follow the open limit without the awning, at once, and survives a
+    restart; off again, it counts the awning."""
     inputs(hass)
     entry = await setup({}, [awning(), window()])
+    switch = "switch.b_ignore_awning"
+    assert hass.states.get(switch).state == "off"
+    assert hass.states.get("switch.awning_ignore_awning") is None
+    assert positions(covers, "cover.b") == [80]
     covers.clear()
     await hass.services.async_call(
-        "shade_control",
-        "set_awning_strategy",
-        {"strategy": "both"},
-        target={"entity_id": "select.awning_awning_strategy"},
-        blocking=True,
+        "switch", "turn_on", {"entity_id": switch}, blocking=True
     )
     await wait_idle(hass, entry)
-    assert hass.states.get("select.awning_awning_strategy").state == "both"
-    assert blind_of(entry, "cover.b").blind_strategy() == "both"
+    assert hass.states.get(switch).state == "on"
     assert positions(covers, "cover.b") == [30]
+    assert "cover.awning" not in {c.entity_id for c in covers.calls}
+    assert blind_of(entry, "cover.b").as_dict()["ignore_awning"] is True
     covers.clear()
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": switch}, blocking=True
+    )
+    await wait_idle(hass, entry)
+    assert positions(covers, "cover.b") == [80]
 
+
+async def test_awning_by_hand(hass: HomeAssistant, covers, setup) -> None:
+    """By hand (manual): the awning isn't moved; the blind behind it counts
+    its shade wherever it is."""
+    inputs(hass)
+    entry = await setup({}, [awning(), window(lift_interval=0)])
+    options = hass.states.get("select.awning_mode").attributes["options"]
+    assert options == ["manual", "open", "closed", "shade", "auto"]
+    covers.clear()
     await hass.services.async_call(
         "select",
         "select_option",
-        {"entity_id": "select.awning_awning_strategy", "option": "by_hand"},
+        {"entity_id": "select.awning_mode", "option": "manual"},
         blocking=True,
     )
+    await wait_idle(hass, entry)
+    assert covers.calls == []
+    assert hass.states.get("sensor.awning_target").state == "hold"
+    hass.states.async_set(EXTENSION, "90")
+    hass.states.async_set(WITH_AWNING, "70")  # moved by hand: less shade
     await wait_idle(hass, entry)
     assert "cover.awning" not in {c.entity_id for c in covers.calls}
-    assert hass.states.get("sensor.awning_target").state == "hold"
-    assert positions(covers, "cover.b") == [80]
-    covers.clear()
-    hass.states.async_set(EXTENSION, "90")
-    await wait_idle(hass, entry)
-    assert covers.calls == []  # the awning stays where it is
+    assert positions(covers, "cover.b") == [70]
 
-    # The action on a whole area or on a blind's mode select does nothing
-    # to the modes, and set_mode leaves the strategy alone
-    await hass.services.async_call(
-        "shade_control",
-        "set_mode",
-        {"mode": "auto"},
-        target={"entity_id": ["select.awning_awning_strategy", "select.b_mode"]},
-        blocking=True,
-    )
-    await wait_idle(hass, entry)
-    assert hass.states.get("select.awning_awning_strategy").state == "by_hand"
+
+async def test_row_ignores_the_awning(hass: HomeAssistant, covers, setup) -> None:
+    """A row's own shade action can ignore the awning: the blinds it
+    applies to follow the open limit without it."""
+    from custom_components.shade_control.rules import default_rules
+
+    inputs(hass)
+    rules = default_rules()
+    sun = next(r for r in rules if r["id"] == "sun")
+    sun["shade_action"] = {
+        "shade_action": "position",
+        "lift_mode": "open_limit",
+        "ignore_awning": True,
+    }
+    await setup({"rules": rules}, [awning(), window()])
+    assert positions(covers, "cover.b") == [30]
 
 
 async def test_blind_waits_for_its_awning(hass: HomeAssistant, covers, setup) -> None:
@@ -254,13 +274,14 @@ async def test_blind_waits_for_its_awning(hass: HomeAssistant, covers, setup) ->
     await wait_idle(hass, entry)
     assert not b.awning_busy
     assert positions(covers, "cover.b") == [60]
-    assert awning_blind.strategy == "awnings_first"
+    assert not awning_blind.going_in
 
 
 async def test_without_awnings_nothing_changes(
     hass: HomeAssistant, covers, setup
 ) -> None:
-    """A blind without awning settings: no strategy select, no strategy."""
+    """A blind without awning settings: no awning modes, the plain open
+    limit."""
     inputs(hass)
     entry = await setup(
         {},
@@ -274,8 +295,8 @@ async def test_without_awnings_nothing_changes(
             )
         ],
     )
-    assert hass.states.get("select.b_awning_strategy") is None
-    assert blind_of(entry, "cover.b").blind_strategy() is None
+    assert hass.states.get("switch.b_ignore_awning") is None
+    assert not blind_of(entry, "cover.b")._uses_awning_limit()
     assert positions(covers, "cover.b") == [30]
 
 
@@ -320,11 +341,8 @@ async def test_suggestions_from_sun_exposure(hass: HomeAssistant) -> None:
     assert s["shaded_by"] == ["cover.terrace"]
 
 
-async def test_awning_form_and_strategy_rows(
-    hass: HomeAssistant, covers, setup
-) -> None:
-    """The awning's own settings in its values step; the controller's
-    strategy rows only once there is an awning."""
+async def test_awning_form(hass: HomeAssistant, covers, setup) -> None:
+    """The awning's own settings in its values step."""
     from homeassistant.config_entries import SOURCE_USER
     from homeassistant.data_entry_flow import FlowResultType
 
@@ -332,9 +350,6 @@ async def test_awning_form_and_strategy_rows(
 
     inputs(hass)
     entry = await setup({}, [window()])
-    r = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "awnings" not in r["menu_options"]  # an add-on: no awning yet
-
     r = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "blind"), context={"source": SOURCE_USER}
     )
@@ -349,20 +364,10 @@ async def test_awning_form_and_strategy_rows(
         {"awning_action": "follow_extension", "manual_override": "default"},
     )
     assert r["step_id"] == "values"
-    bad = {"strategy_rows": [{"target": "nonsense"}]}
-    r2 = await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"awning_section": bad, "override": {}}
-    )
-    assert r2["errors"] == {"base": "invalid_blind"}
-    rows = [{"name": "Always both", "target": "both"}]
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"],
         {
-            "awning_section": {
-                "extension_sensor": EXTENSION,
-                "furthest_out": 80.0,
-                "strategy_rows": rows,
-            },
+            "awning_section": {"extension_sensor": EXTENSION, "furthest_out": 80.0},
             "override": {},
         },
     )
@@ -376,31 +381,31 @@ async def test_awning_form_and_strategy_rows(
     )
     assert data["extension_sensor"] == EXTENSION
     assert data["furthest_out"] == 80
-    assert data["strategy_rows"] == rows
     assert "shaded_by" not in data
-    assert blind_of(entry, "cover.awning").strategy == "both"
 
-    # The controller's rows, now that there is an awning
-    r = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "awnings" in r["menu_options"]
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"next_step_id": "awnings"}
+
+async def test_row_shade_action_ignore_awning_form(hass: HomeAssistant) -> None:
+    """A row's own shade action: "ignore the awning" is stored only when
+    on, and named in the row's label."""
+    from custom_components.shade_control.config_flow import (
+        _own_action_text,
+        _rule_from_input,
     )
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"strategy_rows": [{"target": "sometimes"}]}
+
+    base = {"id": "x"}
+    section = {"own_shade_action": True, "awning_action": "open"}
+    rule = await _rule_from_input(
+        hass,
+        {"target": "shade", "shade_action_section": {**section}},
+        base,
     )
-    assert r["errors"] == {"base": "invalid_strategy_rows"}
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"],
-        {"strategy_rows": [{"blind_conditions": ["hot"], "target": "both"}]},
+    assert rule["shade_action"] == {"awning_action": "open"}
+    section["ignore_awning"] = True
+    rule = await _rule_from_input(
+        hass, {"target": "shade", "shade_action_section": section}, base
     )
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"next_step_id": "save"}
-    )
-    await wait_idle(hass, entry)
-    assert entry.options["strategy_rows"] == [
-        {"blind_conditions": ["hot"], "target": "both"}
-    ]
+    assert rule["shade_action"]["ignore_awning"] is True
+    assert "ignores the awning" in _own_action_text(rule["shade_action"], {})
 
 
 # --- dry after rain --------------------------------------------------------

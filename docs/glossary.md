@@ -11,14 +11,8 @@ The [master switch](#master-switch)'s name on the dashboard.
 
 A cover that reaches out from the wall. It goes *out* only for the
 target [shade](#target); *open* and *closed* both pull it *in*. Its mode
-buttons say *In* and *Out* ([Shade
-actions](shade-actions.md#shade-actions)).
-
-## Awning strategy
-
-Awnings only: how an awning and the blinds behind it work together:
-*Awnings first*, *Blinds only*, *Both*, *Awnings by hand*, or *Auto*,
-where the [strategy rows](#strategy-rows) choose ([Awnings](awnings.md#awning-strategy)).
+buttons say *By hand*, *In*, *Out* and *Auto* ([Shade
+actions](shade-actions.md#shade-actions), [Awnings](awnings.md#the-awnings-modes)).
 
 ## Blind
 
@@ -105,6 +99,12 @@ temperature (from 20 °C by default), or an on/off entity of your own.
 The default list then closes blinds fully where the sun shines in ([Hot
 season](wind-and-season.md#hot-season)).
 
+## Ignore the awning
+
+A switch of a blind behind an awning, and an option of a row's own shade
+action: the lift follows the open limit without the awning, as if it
+weren't out ([Awnings](awnings.md#blinds-behind-an-awning)).
+
 ## Keep, keep after
 
 A row goes on applying for a while after its condition has ended
@@ -175,8 +175,8 @@ limit](shade-actions.md#lift-that-follows-the-open-limit)).
 ## Open limit with awning
 
 A blind behind an awning: sun_exposure's open limit with the awning where
-it is now, followed while the [awning strategy](#awning-strategy) lets the
-awning shade ([Awnings](awnings.md#blinds-behind-an-awning)).
+it is now, followed unless the blind [ignores the
+awning](#ignore-the-awning) or the awning is going in ([Awnings](awnings.md#blinds-behind-an-awning)).
 
 ## Original cover
 
@@ -261,8 +261,8 @@ actions](shade-actions.md#shade-actions)).
 
 ## Shaded by
 
-The awnings in front of a blind's window: it takes their strategy and
-holds while one moves ([Awnings](awnings.md#blinds-behind-an-awning)).
+The awnings in front of a blind's window: it holds while one moves, and
+doesn't count one that is going in ([Awnings](awnings.md#blinds-behind-an-awning)).
 
 ## Shading season
 
@@ -277,11 +277,6 @@ season](wind-and-season.md#shading-season)).
 Rules run, nothing is sent. The targets show *(simulation)* and are
 dashed on the dashboard. The master switch off makes one; so does a row
 with the target *simulation* ([Targets](rules.md#targets)).
-
-## Strategy rows
-
-The rows *Auto* uses to choose an [awning strategy](#awning-strategy)
-([Awnings](awnings.md#auto-the-strategy-rows)).
 
 ## Sun sensor
 

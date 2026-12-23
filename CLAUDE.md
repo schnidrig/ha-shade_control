@@ -18,7 +18,7 @@ internals. Where docs and code disagree, ask which one is meant.
 | `docs/troubleshooting.md`: symptoms and where to look | everything it points to; check it when a default or a behaviour it names changes |
 | `docs/wind-and-season.md` | `engine.py`, `controller.py`, `binary_sensor.py` |
 | `docs/sun-exposure.md`, `docs/migrating.md` | `config_flow.py` (suggestions) |
-| `docs/awnings.md` (optional add-on): follow the extension, limits, valance, awning strategy, blinds behind an awning | `blind.py`, `shading.py`, `controller.py`, `select.py`, `rules.py`, `config_flow.py` |
+| `docs/awnings.md` (optional add-on): follow the extension, limits, valance, the awning's modes, blinds behind an awning | `blind.py`, `shading.py`, `controller.py`, `select.py`, `rules.py`, `config_flow.py` |
 | `docs/example-set-and-forget.md`, `docs/example-on-a-schedule.md`, `docs/example-good-night.md`: whole configurations and their reasons | `rules.py` (recipes), the default list |
 | `docs/dashboard.md`: pages, strategy options, card YAML; `README.md` (Dashboard) the short version; `docs/internals-dashboard.md` | `dashboard.py`, `frontend/` (strategy, cards, shared part) |
 | `docs/glossary.md`: every term, a few words each, with a link | the translations (UI names); check it when a term, name or default changes |
@@ -73,11 +73,14 @@ internals. Where docs and code disagree, ask which one is meant.
 - Modes set by hand rank above time, presence and calendar rows.
 - Awnings are an optional add-on: a blind without awning settings takes
   the code path it took before; the forms show awning fields only for
-  awnings, or for blinds sun_exposure places under one. The awning
-  strategy (Auto + four, like a mode, choosing re-sends) works through
-  rows: strategy rows choose it, two default rows (below the modes) act
-  on it, and their conditions are never true for a blind. Dry after rain
-  is a default row too (above the strategy rows).
+  awnings, or for blinds sun_exposure places under one. An awning has
+  the usual modes (manual labelled *By hand*); on Auto the rule list
+  decides, with default rows *Dry after rain* (7) and *Nobody home:
+  awnings in* (9, below heat) for awnings only. Whether a blind counts
+  its awning's shade is the blind's: by default it does, wherever the
+  awning is (also moved by hand); its switch *Ignore the awning* or a
+  row's own shade action (*Ignore the awning*) make it shade as if there
+  were no awning. An awning going in is never counted.
 - The master switch is a row, not a gate in the code: the default row 3
   has the target `simulation`, the only target that doesn't win. The rows
   below decide and are shown (`closed_simulation`), nothing is sent; rows

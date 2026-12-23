@@ -122,12 +122,14 @@ For each blind, one device with:
 
 - **Mode** select: `auto` (the rules decide), `open`, `closed`, `shade`
   (that position, whatever the sensors say) or `manual` (Shade Control
-  leaves it alone). An awning's are labelled *In* and *Out*.
+  leaves it alone). An awning's are labelled *By hand*, *In* and *Out*.
 - **Target** sensor: what the rules ask for, and why.
 - **Override** binary sensor: on while a move by hand holds the blind.
 - **Re-send** and **End override** buttons.
 - A **paced cover**: the cover, with a gap between commands. Use it in
   groups and dashboards.
+- Behind an [awning](docs/awnings.md#blinds-behind-an-awning) only: the
+  **Ignore the awning** switch.
 
 For the whole house:
 
@@ -362,7 +364,7 @@ the queue.
   [follow the extension](docs/awnings.md#follow-the-extension),
   [motorised valance](docs/awnings.md#motorised-valance),
   [dry after rain](docs/awnings.md#dry-after-rain),
-  [awning strategy](docs/awnings.md#awning-strategy),
+  [the awning's modes](docs/awnings.md#the-awnings-modes),
   [blinds behind an awning](docs/awnings.md#blinds-behind-an-awning)
 - **[Paced covers](docs/paced-covers.md)**:
   [hide the original cover](docs/paced-covers.md#hide-the-original-cover),

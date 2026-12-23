@@ -72,6 +72,7 @@ from .const import (
     CONF_HOT_HYSTERESIS,
     CONF_HOT_SENSOR,
     CONF_HOT_THRESHOLD,
+    CONF_IGNORE_AWNING,
     CONF_IGNORE_SEASON,
     CONF_KIND,
     CONF_LEAST_OUT,
@@ -115,7 +116,6 @@ from .const import (
     CONF_SHADED_BY,
     CONF_SLAT_SPACING,
     CONF_SLAT_WIDTH,
-    CONF_STRATEGY_ROWS,
     CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
@@ -171,7 +171,6 @@ from .rules import (
     move_to,
     new_rule_id,
     recipe_row,
-    strategy_rows,
 )
 from .schema import (
     BLOCK_SUN_DEFAULTS,
@@ -181,7 +180,6 @@ from .schema import (
     RULES_SCHEMA,
     SHADE_ACTION_DEFAULTS,
     SHADE_ACTION_SCHEMA,
-    STRATEGY_ROWS_SCHEMA,
     blind_settings,
     controller_options,
     override_end_choices,
@@ -671,6 +669,7 @@ async def validate_rules(hass: HomeAssistant, rules: Any) -> list[dict[str, Any]
 RULE_LABEL_TEXTS = {
     "own_action": "own action: {action}",
     "awnings": "awnings: {action}",
+    "ignore_awning": "ignores the awning",
     "position": "position {position} %",
     "lift_tilt": "lift {lift} %, tilt {tilt} %",
     "lift_open_limit": "lift follows the open limit",
@@ -734,6 +733,8 @@ def _own_action_text(action: Mapping[str, Any] | None, texts: LabelTexts) -> str
         parts.append(
             text("awnings").format(action=option("awning_action", awning_action))
         )
+    if action.get(CONF_IGNORE_AWNING):
+        parts.append(text("ignore_awning"))
     return text("own_action").format(action="; ".join(parts)) if parts else ""
 
 
@@ -1040,6 +1041,7 @@ def _shade_action_fields(
             AWNING_ACTIONS, "awning_action"
         ),
         _dflt(CONF_AWNING_POSITION, values, 50): PERCENT,
+        _dflt(CONF_IGNORE_AWNING, values, False): BOOL,
     }
 
 
@@ -1361,6 +1363,8 @@ async def _rule_from_input(
         rule[RULE_BLIND_DELAYS] = True
     action = dict(user_input.get("shade_action_section") or {})
     if action.pop(CONF_OWN_SHADE_ACTION, False):
+        if not action.get(CONF_IGNORE_AWNING):
+            action.pop(CONF_IGNORE_AWNING, None)
         rule["shade_action"] = SHADE_ACTION_SCHEMA(action)
     return rule
 
@@ -1672,48 +1676,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
         if take_edit_rules(self.hass, self.config_entry.entry_id):
             return await self.async_step_rules()
         menu = ["settings", "shade_action", "override", "rules"]
-        # Awnings are an add-on: their menu only once there is one
-        if any(
-            s.data.get(CONF_KIND) == KIND_AWNING
-            for s in self.config_entry.subentries.values()
-        ):
-            menu.append("awnings")
         return self.async_show_menu(
             step_id="init", menu_options=[*menu, "add_blinds", "test", "save"]
-        )
-
-    async def async_step_awnings(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """The awning strategy's rows (Auto), as YAML; empty: the default
-        rows."""
-        errors: dict[str, str] = {}
-        error = ""
-        if user_input is not None:
-            rows = user_input.get(CONF_STRATEGY_ROWS)
-            if rows in (None, "", [], {}):
-                self.options.pop(CONF_STRATEGY_ROWS, None)
-                return await self.async_step_init()
-            try:
-                STRATEGY_ROWS_SCHEMA(rows)
-            except vol.Invalid as err:
-                errors["base"] = "invalid_strategy_rows"
-                error = str(err)
-            else:
-                self.options[CONF_STRATEGY_ROWS] = rows
-                return await self.async_step_init()
-        current = strategy_rows(self.options.get(CONF_STRATEGY_ROWS))
-        return self.async_show_form(
-            step_id="awnings",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_STRATEGY_ROWS, description={"suggested_value": current}
-                    ): YAML
-                }
-            ),
-            errors=errors,
-            description_placeholders={"error": error},
         )
 
     # test mode
@@ -2224,7 +2188,6 @@ AWNING_KEYS = (
     CONF_VALANCE_COVER,
     CONF_VALANCE_SENSOR,
     CONF_DRY_AFTER_RAIN,
-    CONF_STRATEGY_ROWS,
 )
 BEHIND_AWNING_KEYS = (CONF_OPEN_LIMIT_AWNING_SENSOR, CONF_SHADED_BY)
 BLIND_KEYS = (
@@ -2359,9 +2322,8 @@ def _awning_fields(
     values: Mapping[str, Any], own: Mapping[str, Any] | None
 ) -> dict[vol.Marker, Any]:
     """An awning's own settings: what it follows, its limits, a motorised
-    valance, its strategy rows (empty: the controller's)."""
+    valance, drying after rain."""
     d = OPEN_LIMIT_DEFAULTS
-    rows = values.get(CONF_STRATEGY_ROWS)
     return {
         _opt(CONF_EXTENSION_SENSOR, values): NUMERIC,
         _value_marker(CONF_LIFT_CHANGE, values, d[CONF_LIFT_CHANGE], own): PERCENT,
@@ -2371,11 +2333,6 @@ def _awning_fields(
         _opt(CONF_VALANCE_COVER, values): COVER,
         _opt(CONF_VALANCE_SENSOR, values): NUMERIC,
         _opt(CONF_DRY_AFTER_RAIN, values): _number(1, 240, 1, "min"),
-        (
-            vol.Optional(CONF_STRATEGY_ROWS, description={"suggested_value": rows})
-            if rows is not None
-            else vol.Optional(CONF_STRATEGY_ROWS)
-        ): YAML,
     }
 
 
@@ -2774,11 +2731,6 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         for key in (CONF_FURTHEST_OUT, CONF_LEAST_OUT):
             if sensors.get(key) is not None:
                 sensors[key] = int(sensors[key])
-        if sensors.get(CONF_STRATEGY_ROWS) in ({}, [], ""):
-            sensors[CONF_STRATEGY_ROWS] = None
-        if sensors.get(CONF_STRATEGY_ROWS) is not None:
-            # Checked, stored as entered (as the rule list's YAML)
-            STRATEGY_ROWS_SCHEMA(sensors[CONF_STRATEGY_ROWS])
         if sensors.get(CONF_SHADED_BY) == []:
             sensors[CONF_SHADED_BY] = None
         flat = _shading_input(user_input)

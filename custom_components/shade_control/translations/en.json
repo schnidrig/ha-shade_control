@@ -63,8 +63,7 @@
           "rules": "Rule list",
           "add_blinds": "Add blinds",
           "test": "Test a blind",
-          "save": "Save and close",
-          "awnings": "Awnings"
+          "save": "Save and close"
         }
       },
       "settings": {
@@ -280,12 +279,14 @@
               "tilt_mode": "Tilt",
               "lift_mode": "Lift",
               "awning_action": "Shade action (awnings)",
-              "awning_position": "Awning position"
+              "awning_position": "Awning position",
+              "ignore_awning": "Ignore the awning"
             },
             "data_description": {
               "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
               "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
-              "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+              "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
+              "ignore_awning": "Blinds behind an awning: the lift follows the open limit without the awning, as if it weren't out."
             }
           },
           "when_section": {
@@ -440,23 +441,12 @@
             }
           }
         }
-      },
-      "awnings": {
-        "title": "Awning strategy: the rows of Auto",
-        "description": "With an awning's strategy on Auto, the first row that applies decides, as in the rule list (blind conditions and conditions; no waits and keeps). None applies: awnings first. Strategies: awnings_first, blinds_only, both, by_hand. Clear the field for the default rows. An awning can have its own rows. {error}",
-        "data": {
-          "strategy_rows": "Strategy rows"
-        },
-        "data_description": {
-          "strategy_rows": "A list of rows: name, blind_conditions, conditions, target (the strategy)."
-        }
       }
     },
     "error": {
       "invalid_rule": "The rule isn't valid: {error}",
       "test_rows_both": "A row can't be forced both true and false.",
-      "invalid_calibration": "The tilt calibration isn't valid: {error}",
-      "invalid_strategy_rows": "The strategy rows aren't valid: {error}"
+      "invalid_calibration": "The tilt calibration isn't valid: {error}"
     },
     "abort": {
       "no_blinds": "No blinds are running."
@@ -788,8 +778,8 @@
                 "position_glass_bottom": "0 % (and 100 % at the top): the blind's travel matches the glass. Empty: the controller's, now {position_glass_bottom_default} %.",
                 "lift_change": "The blind moves in steps of this size, rounded down so the sun stays out between steps (fully open always). Empty: the controller's, now {lift_change_default} %.",
                 "lift_interval": "Minimum time since the last move before the blind follows a new open limit, up or down. Empty: the controller's, now {lift_interval_default} min.",
-                "open_limit_awning_sensor": "The open limit with the awning where it is now (e.g. sun_exposure's Open limit with awning). Used while the awnings' strategy is Awnings first or Awnings by hand; unknown: the open-limit sensor.",
-                "shaded_by": "The awnings in front of this window. The blind takes their strategy and holds its lift while one of them moves."
+                "open_limit_awning_sensor": "The open limit with the awning where it is now (e.g. sun_exposure's Open limit with awning). Not used while the blind's switch Ignore the awning is on (or the row says so) or an awning is going in; unknown: the open-limit sensor. Adds the switch Ignore the awning.",
+                "shaded_by": "The awnings in front of this window. The blind holds its lift while one of them moves, and doesn't count one that is going in."
               }
             },
             "block_sun": {
@@ -842,7 +832,6 @@
                 "least_out": "Least out",
                 "valance_cover": "Valance cover",
                 "valance_sensor": "Valance sensor",
-                "strategy_rows": "Own strategy rows",
                 "dry_after_rain": "Dry after rain"
               },
               "data_description": {
@@ -853,7 +842,6 @@
                 "least_out": "While shading, at least this far out. Empty: no limit.",
                 "valance_cover": "A motorised valance: the cover that lowers it.",
                 "valance_sensor": "How far down the valance should be, in % (e.g. sun_exposure's Clear-sky valance). It follows while the awning follows the extension, and comes up for everything else.",
-                "strategy_rows": "Rows for Auto just for this awning, as YAML. Empty: the controller's.",
                 "dry_after_rain": "After rain protection took the awning in wet: once rain protection has ended and there is no wind, out for this many minutes to dry (against mildew). Empty: off."
               }
             }
@@ -902,12 +890,14 @@
                 "tilt_mode": "Tilt",
                 "lift_mode": "Lift",
                 "awning_action": "Shade action (awnings)",
-                "awning_position": "Awning position"
+                "awning_position": "Awning position",
+                "ignore_awning": "Ignore the awning"
               },
               "data_description": {
                 "shade_action": "Favourite = the position the motor stores, sent as stop (many one-way radio motors have one). Tilt: lift first, then the tilt once the blind stops.",
                 "tilt_mode": "Block the sun needs the blind's profile-angle sensor and slat sizes.",
-                "lift_mode": "Follow open limit needs the blind's open-limit sensor."
+                "lift_mode": "Follow open limit needs the blind's open-limit sensor.",
+                "ignore_awning": "Blinds behind an awning: the lift follows the open limit without the awning, as if it weren't out."
               }
             },
             "when_section": {
@@ -1026,35 +1016,11 @@
       "awning_mode": {
         "name": "Mode",
         "state": {
-          "manual": "Manual",
+          "manual": "By hand",
           "open": "In (open)",
           "closed": "In",
           "shade": "Out",
           "auto": "Auto"
-        }
-      },
-      "awning_strategy": {
-        "name": "Awning strategy",
-        "state": {
-          "auto": "Auto",
-          "awnings_first": "Awnings first",
-          "blinds_only": "Blinds only",
-          "both": "Both",
-          "by_hand": "Awnings by hand"
-        },
-        "state_attributes": {
-          "strategy": {
-            "name": "Strategy",
-            "state": {
-              "awnings_first": "Awnings first",
-              "blinds_only": "Blinds only",
-              "both": "Both",
-              "by_hand": "Awnings by hand"
-            }
-          },
-          "row": {
-            "name": "Strategy row"
-          }
         }
       }
     },
@@ -1160,6 +1126,9 @@
     "switch": {
       "automation": {
         "name": "Automation"
+      },
+      "ignore_awning": {
+        "name": "Ignore the awning"
       }
     }
   },
@@ -1245,10 +1214,6 @@
         "master_off": "Master switch off",
         "cover_open": "Cover fully open",
         "cover_not_open": "Cover not fully open",
-        "strategy_awnings_first": "Awning strategy: awnings first (awnings only)",
-        "strategy_blinds_only": "Awning strategy: blinds only (awnings only)",
-        "strategy_both": "Awning strategy: both (awnings only)",
-        "strategy_by_hand": "Awning strategy: awnings by hand (awnings only)",
         "is_awning": "Is an awning",
         "is_blind": "Is a blind (not an awning)",
         "drying": "Drying after rain (awnings with Dry after rain)",
@@ -1334,6 +1299,7 @@
       "options": {
         "own_action": "own action: {action}",
         "awnings": "awnings: {action}",
+        "ignore_awning": "ignores the awning",
         "position": "position {position} %",
         "lift_tilt": "lift {lift} %, tilt {tilt} %",
         "lift_open_limit": "lift follows the open limit",
@@ -1406,15 +1372,6 @@
         "lowest": "Lowest position {position} %: {state}.",
         "highest": "Highest position {position} %: {state}."
       }
-    },
-    "awning_strategy": {
-      "options": {
-        "auto": "Auto",
-        "awnings_first": "Awnings first",
-        "blinds_only": "Blinds only",
-        "both": "Both",
-        "by_hand": "Awnings by hand"
-      }
     }
   },
   "services": {
@@ -1435,16 +1392,6 @@
     "resend": {
       "name": "Re-send",
       "description": "Re-sends the current target of blinds and ends a manual override."
-    },
-    "set_awning_strategy": {
-      "name": "Set awning strategy",
-      "description": "Sets the strategy of awnings: how they and the blinds behind them work together. Auto: the strategy rows decide. Re-sends, even for the same strategy.",
-      "fields": {
-        "strategy": {
-          "name": "Strategy",
-          "description": "The new strategy."
-        }
-      }
     }
   }
 }

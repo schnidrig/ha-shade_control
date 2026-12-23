@@ -188,7 +188,7 @@ async def test_preview_follows_the_unsaved_list(
     )
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now,")
-    assert "- B: rule 12 (Otherwise open) → Open" in preview
+    assert "- B: rule 11 (Otherwise open) → Open" in preview
 
     # Add a row, not saved yet: the preview already counts it
     await hass.config_entries.options.async_configure(
@@ -233,7 +233,7 @@ async def test_preview_marks_a_simulation(hass: HomeAssistant, covers, setup) ->
         fid, {"next_step_id": "rule_add"}
     )
     preview = r["description_placeholders"]["preview"]
-    assert "- B: rule 12 (Otherwise open) → Open (simulation)" in preview
+    assert "- B: rule 11 (Otherwise open) → Open (simulation)" in preview
 
 
 async def test_preview_numbers_rows_as_the_controller_list(
@@ -267,8 +267,8 @@ async def test_preview_numbers_rows_as_the_controller_list(
     )
     lines = r["description_placeholders"]["preview"].splitlines()[1:]
     assert lines == [
-        "- A: rule 12 (Otherwise open) → Open",
-        "- B: rule 12 (Open (B), changed for this blind) → Closed",
+        "- A: rule 11 (Otherwise open) → Open",
+        "- B: rule 11 (Open (B), changed for this blind) → Closed",
         "- C: this blind's own row (Mine) → Closed",
     ]
 
@@ -760,7 +760,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
     r = await to_menu()
     preview = r["description_placeholders"]["preview"]
     assert preview.startswith("With the sensors and entities as they are now, this")
-    assert "rule 10 (X) → Hold" in preview  # the extra row, above the heat row
+    assert "rule 8 (X) → Hold" in preview  # the extra row, above the heat row
     # Edit the controller's "Otherwise open": the blind's own version
     r = await hass.config_entries.subentries.async_configure(
         r["flow_id"], {"next_step_id": "rule_pick_edit"}
@@ -776,7 +776,7 @@ async def test_blind_rule_dialogs(hass: HomeAssistant, covers, setup) -> None:
         ),
     )
     assert (
-        "13. Closed here → Closed (own version)"
+        "12. Closed here → Closed (own version)"
         in (r["description_placeholders"]["rules"])
     )
     assert "unsaved" in r["description_placeholders"]["preview"]
@@ -1232,9 +1232,8 @@ async def test_back_everywhere(hass: HomeAssistant, covers, setup) -> None:
         "mode_manual",
         "mode_set",
         "dry_after_rain",
-        "awnings_blinds_only",
-        "awnings_by_hand",
         "heat",
+        "awnings_away",
         "sun",
         "default",
     ]

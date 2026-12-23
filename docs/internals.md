@@ -360,49 +360,35 @@ blind's timer ends it, and `wet` clears. Blind conditions `drying` /
 `not_drying`; default row 7 (`dry_after_rain`, shade with *Fully out*)
 below the modes. Wind during drying: the wind row wins, the time runs on.
 
-**Awning strategy** (`select.<awning>_awning_strategy`, stored as
-`strategy`):
-
-- `strategy_choice`: `auto` or one of `awnings_first`, `blinds_only`,
-  `both`, `by_hand`. Choosing (select, `set_awning_strategy`) re-sends
-  the awning (`refresh(force, immediate)`) and the blinds behind it.
-- `update_strategy()` at the start of every refresh: the choice, or with
-  `auto` the first strategy row whose blind conditions and conditions are
-  all true (unknown doesn't apply); none: `awnings_first`. The rows:
-  `strategy_rows` of the awning (replaces the controller's), else the
-  controller's (`CONF_STRATEGY_ROWS`), else `DEFAULT_STRATEGY_ROWS` (hot
-  → both, not occupied → blinds only, always → awnings first). The
-  strategy conditions are dropped from strategy rows (and refused by the
-  schema). Their entities are watched.
-- Blind conditions `strategy_*`: true for an awning whose strategy is
-  that one, never for a blind. Default rows 8 and 9 (`awnings_blinds_only`
-  → open, `awnings_by_hand` → hold) sit below the mode rows; with
-  `awnings_first` and `both` the usual rows decide. Not re-added to an
-  edited list.
-- `is_awning` / `is_blind`: the kind, for rows meant for one of them
-  (the awning recipes).
-- `set_mode`, `resend` and `set_awning_strategy` target selects; each
-  select ignores the action that isn't its own, so a target by area or
-  label reaches both kinds.
-- Attributes of the select: `strategy` (the one that applies), with
-  `auto` also `row`.
+**Awning rows**: default row 9 (`awnings_away`, *Nobody home: awnings
+in*): blind conditions `is_awning` and `not_occupied` → open, below the
+heat row (heat beats nobody home), above the sun row. `is_awning` /
+`is_blind`: the kind, for rows meant for one of them (the awning rows
+and recipes). Rows 7 and 9 are not re-added to an edited list.
 
 **Blinds behind an awning** (`open_limit_awning_sensor`, `shaded_by`
 covers):
 
-- `blind_strategy()`: the strategies of its `shaded_by` awnings of this
-  controller (matched by cover ID, also the paced cover's public ID);
-  an awning that isn't this controller's counts as `by_hand`. Of
-  several: `both`, then `blinds_only`, then the others. With only the
-  sensor and no `shaded_by`: `awnings_first`.
-- `awnings_first` and `by_hand` follow `open_limit_awning_sensor`; the
-  others, or while it's unknown, `open_limit_sensor`.
+- `_uses_awning_limit()`: it has `open_limit_awning_sensor`, its switch
+  *Ignore the awning* is off (`ignore_awning`, stored with the blind),
+  the winning row's own shade action has no `ignore_awning`
+  (`row_ignores_awning`, set after each decision for target `shade`),
+  and none of its `shaded_by` awnings of this controller (matched by
+  cover ID, also the paced cover's public ID) is `going_in` (target
+  `open`, `closed` or `protected`); an awning that isn't this
+  controller's is counted (moved by hand). Then it follows
+  `open_limit_awning_sensor`; otherwise, or while that is unknown,
+  `open_limit_sensor`.
+- The switch (`switch.<blind>_ignore_awning`) exists only for a blind
+  with `open_limit_awning_sensor`. Turning it clears `follower.moved_at`
+  and refreshes at once: the lift follows without the interval.
 - `awning_busy`: one of its awnings is `opening`/`closing`, or has a
   command in the queue. Then a new `shade` command with the lift following
   the open limit isn't sent (reason "waiting for the awning in front to
   stop"), and the lift isn't followed. When it ends, `follower.moved_at`
-  is cleared: the lift follows at once, without the interval. A strategy
-  change does the same for the blinds behind (`awning_changed`).
+  is cleared: the lift follows at once, without the interval. An awning's
+  change of `going_in` does the same for the blinds behind
+  (`awning_changed`).
 - The controller keeps awnings first in `blinds`, so in one refresh round
   an awning queues its command before the blinds behind it decide.
 

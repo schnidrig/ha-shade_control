@@ -19,7 +19,7 @@ as needed, or the blinds behind it to stay up while it shades.
 3. Edit the blinds behind it. In *Lift that follows the open limit* they
    get the **Open-limit sensor with awning** and **Shaded by**, also
    filled in from sun_exposure.
-4. Choose an [awning strategy](#awning-strategy), or leave it on *Auto*.
+4. Leave the awning on *Auto*, or choose its [mode](#the-awnings-modes).
 
 Each step works without the next: an awning that follows the extension
 with nothing behind it, or a blind behind an awning that you move by hand.
@@ -50,7 +50,6 @@ In the awning's settings, section *Awning*:
 | **Least out** | While shading, at least this far out. |
 | **Valance cover**, **Valance sensor** | A [motorised valance](#motorised-valance). |
 | **Dry after rain** | Minutes out to [dry after rain](#dry-after-rain). Empty: off. |
-| **Own strategy rows** | [Auto](#auto-the-strategy-rows) rows for this awning only. |
 
 Wind and rain protection always bring the awning in, whatever the limits.
 
@@ -75,83 +74,73 @@ It works through row 7 of the [default list](rules.md#the-default-list),
 a mode set by hand, the master switch off and a manual override come
 first. Wind protection is above it and still wins.
 
-## Awning strategy
+## The awning's modes
 
-Each awning has a strategy, `select.<awning>_awning_strategy`, set like a
-[mode](modes.md): from a dashboard, a script or an automation. It says
-how the awning and the blinds behind it work together:
+An awning has the [modes](modes.md) of every blind, labelled for an
+awning (`select.<awning>_mode`):
 
-| Strategy | Awning | Blinds behind it |
+| Mode | Awning |
+|---|---|
+| **By hand** (`manual`) | Shade Control doesn't move it |
+| **In** (`closed`) | stays in |
+| **Out** (`shade`) | goes out (its shade action) |
+| **Auto** (default) | the [rule list](#auto-the-rows-for-awnings) decides |
+
+The blinds behind it take it into account wherever it is, also when you
+move it by hand ([Blinds behind an awning](#blinds-behind-an-awning)).
+
+### Auto: the rows for awnings
+
+On *Auto*, the [default list](rules.md#the-default-list) decides as for
+every blind, with these rows for awnings:
+
+| # | Row | Awning |
 |---|---|---|
-| **Awnings first** | follows the rules | follow the open limit **with** the awning: stay open longer |
-| **Blinds only** (e.g. nobody home) | stays in | follow the open limit without the awning |
-| **Both** (high heat) | follows the rules | follow the open limit without the awning: shade as if there were none |
-| **Awnings by hand** | Shade Control doesn't move it | follow the open limit with the awning, wherever it is |
-| **Auto** (default) | the [strategy rows](#auto-the-strategy-rows) choose one of the four | |
+| 7 | Dry after rain | out to [dry](#dry-after-rain) |
+| 8 | Heat: close fully (sun in hot season) | fully out |
+| 9 | Nobody home: awnings in (awnings only) | in |
+| 10 | Sun: shade | out (its shade action) |
+| 11 | Otherwise open | in |
 
-A strategy chosen by hand stays until *Auto* is chosen again. Choosing
-always re-sends, even the same strategy.
-
-```yaml
-action: shade_control.set_awning_strategy
-target:
-  entity_id: select.terrace_awning_awning_strategy
-data:
-  strategy: blinds_only
-```
-
-The strategy works through two rows of the [default
-list](rules.md#the-default-list), below the modes and drying: *Awning strategy:
-blinds only* → in, and *Awning strategy: awnings by hand* → hold. Their
-blind conditions are true for awnings only. Wind and rain protection and
-a mode set by hand are above them and still win. Like every row they can
-be changed or deleted. A rule list edited before these rows existed
-doesn't have them (nor *Dry after rain*): add them with the conditions
-*Awning strategy: …* and *Drying after rain*.
-
-### Auto: the strategy rows
-
-With *Auto*, the first strategy row that applies chooses, as in the rule
-list (blind conditions and conditions, without waits and keeps). None
-applies: *Awnings first*. The default rows:
-
-| # | When | Strategy |
-|---|---|---|
-| 1 | in hot season | Both |
-| 2 | not occupied | Blinds only |
-| 3 | always | Awnings first |
-
-Change them in **Configure > Awnings** (shown once there is an awning),
-as YAML; an awning can have its own in its settings:
-
-```yaml
-- name: Hot season: both
-  blind_conditions: [hot]
-  target: both
-- name: Nobody home: blinds only
-  blind_conditions: [not_occupied]
-  target: blinds_only
-- name: Otherwise awnings first
-  target: awnings_first
-```
-
-The strategy select shows *Auto*; its attributes say which strategy Auto
-chose and by which row. The [blind card](dashboard.md#the-blind-card)
-shows the strategy as buttons below the modes, with that line.
+Like every row, they can be changed, moved or deleted. A rule list
+edited before these rows existed doesn't have them: add them with the
+blind conditions *Drying after rain* and *Is an awning*.
 
 ## Blinds behind an awning
 
-A blind with an **Open-limit sensor with awning** follows it while its
-awnings' strategy is *Awnings first* or *Awnings by hand*, and the plain
-open-limit sensor otherwise (also while the one with awning is unknown).
-Behind two awnings with different strategies, the one that shades more
-counts: *Both*, then *Blinds only*.
+A blind with an **Open-limit sensor with awning** follows it: it stays
+open longer while the awning shades its window, wherever the awning is,
+whether Shade Control or you moved it.
 
-While one of its awnings (**Shaded by**) is moving or has a command
-waiting, the blind holds its lift; once the awning has stopped, it
-follows the open limit at once. So with *Awnings first* the awning goes
-out before the blind would come down, and when the awning comes in for
-wind, the blind follows straight away.
+It follows the plain open-limit sensor instead (shades as if there were
+no awning):
+
+- while its switch **Ignore the awning** is on
+  (`switch.<blind>_ignore_awning`, kept across restarts), for example in
+  great heat;
+- while the winning row's own shade action has **Ignore the awning** on;
+- while one of its awnings (**Shaded by**) is in or going in, so it
+  doesn't wait for it;
+- while the open limit with awning is unknown.
+
+The switch is an ordinary switch, so a script can turn it on for several
+blinds at once:
+
+```yaml
+action: switch.turn_on
+target:
+  entity_id:
+    - switch.living_room_ignore_awning
+    - switch.kitchen_ignore_awning
+```
+
+While one of its awnings is moving or has a command waiting, the blind
+holds its lift; once the awning has stopped, it follows the open limit at
+once. So the awning goes out before the blind would come down, and when
+the awning comes in (wind, nobody home), the blind follows straight away.
+
+The [blind card](dashboard.md#the-blind-card) of a blind behind an
+awning has *Ignore the awning* as a button below its modes.
 
 ## Recipes for awnings
 

@@ -62,10 +62,10 @@ Errors show at the bottom of the card, for example a condition in a row
 that isn't valid.
 
 An awning's card looks the same, without slats: it reaches out instead
-of down, with retract, stop and extend, and its modes are *Manual*,
-*In*, *Out* and *Auto*. Below them, its [awning
-strategy](awnings.md#awning-strategy) as buttons; on *Auto*, a line says
-which strategy Auto chose and by which row.
+of down, with retract, stop and extend, and its [modes](awnings.md#the-awnings-modes)
+are *By hand*, *In*, *Out* and *Auto*. A blind behind an awning has the
+button [*Ignore the awning*](awnings.md#blinds-behind-an-awning) below
+its modes.
 
 ### Awnings
 

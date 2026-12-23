@@ -84,13 +84,13 @@ async def test_lowered_at_night_stays_until_raised(
     # target was hold, so the move starts no override
     move(hass, 40)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "active"
+    assert trace(hass, "8. Keep down") == "active"
     assert hass.states.get("binary_sensor.b_override").state == "off"
     # Dawn: the row's condition ends, the latch holds it
     sun(hass, -5)
     await wait_idle(hass, entry)
     assert target(hass).state == "hold"
-    assert trace(hass, "10. Keep down") == ("leaving until raised by hand")
+    assert trace(hass, "8. Keep down") == ("leaving until raised by hand")
     # The sun comes: still held
     hass.states.async_set("binary_sensor.shade", "on")
     await wait_idle(hass, entry)
@@ -102,9 +102,9 @@ async def test_lowered_at_night_stays_until_raised(
     assert last_move["outcome"] == "during_hold"
     move(hass, 20, tilt=80)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "leaving until raised by hand"
+    assert trace(hass, "8. Keep down") == "leaving until raised by hand"
     assert target(hass).state == "hold"
-    assert target(hass).attributes["rule"] == "10. Keep down"
+    assert target(hass).attributes["rule"] == "8. Keep down"
     assert hass.states.get("binary_sensor.b_override").state == "off"
     # Raised: the latch ends, no override, the rules decide at once
     move(hass, 60)
@@ -156,10 +156,10 @@ async def test_fully_open_at_dawn_isnt_latched(
     await wait_idle(hass, entry)
     move(hass, 100)  # raised again at night: fully open, no latch
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "inactive"
+    assert trace(hass, "8. Keep down") == "inactive"
     sun(hass, -5)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "inactive"
+    assert trace(hass, "8. Keep down") == "inactive"
 
 
 async def test_latch_survives_a_restart_and_a_resend(
@@ -172,10 +172,10 @@ async def test_latch_survives_a_restart_and_a_resend(
     await wait_idle(hass, entry)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await wait_idle(hass, entry)
-    assert target(hass).attributes["rule"] == "10. Keep down"
+    assert target(hass).attributes["rule"] == "8. Keep down"
     blind_of(entry, "cover.b").resend()
     await wait_idle(hass, entry)
-    assert target(hass).attributes["rule"] == "10. Keep down"
+    assert target(hass).attributes["rule"] == "8. Keep down"
     assert covers.simple() == []
 
 
@@ -236,7 +236,7 @@ async def test_ignored_manual_moves_dont_end_the_latch(
     await wait_idle(hass, entry)
     move(hass, 60)
     await wait_idle(hass, entry)
-    assert target(hass).attributes["rule"] == "10. Keep down"
+    assert target(hass).attributes["rule"] == "8. Keep down"
 
 
 async def test_cover_open_condition(hass: HomeAssistant, covers, setup) -> None:
@@ -276,7 +276,7 @@ async def test_latch_ends_when_fully_open(hass: HomeAssistant, covers, setup) ->
     # Manual moves are ignored, but fully open: the latch ends
     move(hass, 100)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "inactive"
+    assert trace(hass, "8. Keep down") == "inactive"
 
 
 @pytest.mark.real_move_quiet
@@ -291,11 +291,11 @@ async def test_raised_fully_open_ends_the_latch_without_an_override(
     await quiet(hass, entry, freezer, 6)
     sun(hass, -5)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "leaving until raised by hand"
+    assert trace(hass, "8. Keep down") == "leaving until raised by hand"
     for state, pos in (("opening", 40), ("opening", 80), ("open", 100)):
         move(hass, pos, state)
     await wait_idle(hass, entry)
-    assert trace(hass, "10. Keep down") == "inactive"  # fully open: no latch
+    assert trace(hass, "8. Keep down") == "inactive"  # fully open: no latch
     await quiet(hass, entry, freezer, 6)
     override = hass.states.get("binary_sensor.b_override")
     assert override.state == "off"

@@ -553,8 +553,8 @@ class ShadeController:
 
     @callback
     def awning_changed(self, awning: Blind) -> None:
-        """An awning's strategy changed: the blinds behind it follow the
-        open limit it now asks for, at once."""
+        """An awning started or stopped going in: the blinds behind it
+        follow the open limit with or without it, at once."""
         covers = {awning.cover, awning.public_cover}
         for blind in self.blinds.values():
             if covers & set(blind.shaded_by):

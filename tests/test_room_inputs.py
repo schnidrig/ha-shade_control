@@ -467,7 +467,7 @@ async def test_rule_inputs_attribute(hass: HomeAssistant, covers, setup) -> None
     )
     attributes = hass.states.get("switch.shade_control_automation").attributes
     assert attributes["rule_inputs"] == {
-        HOUSE: ["Night, nobody home"],
+        HOUSE: ["Night, nobody home", "Nobody home: awnings in"],
         HOT: ["Heat: close fully"],
         holidays: ["Night, nobody home"],
         RAIN: ["Rain protection"],

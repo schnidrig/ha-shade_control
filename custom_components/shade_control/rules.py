@@ -41,8 +41,6 @@ from .const import (
     BC_OVERRIDE,
     BC_RAIN,
     BC_SEASON,
-    BC_STRATEGY_BLINDS_ONLY,
-    BC_STRATEGY_BY_HAND,
     BC_SUN,
     BC_WIND,
     BC_WINDOW_OPEN,
@@ -61,8 +59,7 @@ from .const import (
     MODE_SHADE,
     MODES,
     RULE_AFTER,
-    RULE_AWNINGS_BY_HAND,
-    RULE_AWNINGS_IN,
+    RULE_AWNINGS_AWAY,
     RULE_BLIND_CONDITIONS,
     RULE_BLIND_DELAYS,
     RULE_CONDITIONS,
@@ -85,11 +82,6 @@ from .const import (
     RULE_WAIT,
     RULE_WAIT_WHILE,
     RULE_WIND,
-    STRATEGIES,
-    STRATEGY_AWNINGS_FIRST,
-    STRATEGY_BLINDS_ONLY,
-    STRATEGY_BOTH,
-    STRATEGY_CONDITIONS,
     TARGET_CLOSED,
     TARGET_HOLD,
     TARGET_MODE,
@@ -157,28 +149,23 @@ DEFAULT_RULES: list[dict[str, Any]] = [
         [MODE_OPEN, MODE_CLOSED, MODE_SHADE],
     ),
     # Awnings only (never true for a blind), below a mode set by hand:
-    # drying after rain (with the setting), then the awning strategy
+    # drying after rain (with the setting)
     {
         **_default(RULE_DRY, "Dry after rain", [BC_DRYING], TARGET_SHADE),
         "shade_action": {CONF_AWNING_ACTION: ACTION_OPEN},
     },
-    _default(
-        RULE_AWNINGS_IN,
-        "Awning strategy: blinds only",
-        [BC_STRATEGY_BLINDS_ONLY],
-        TARGET_OPEN,
-    ),
-    _default(
-        RULE_AWNINGS_BY_HAND,
-        "Awning strategy: awnings by hand",
-        [BC_STRATEGY_BY_HAND],
-        TARGET_HOLD,
-    ),
     {
         **_default(RULE_HEAT, "Heat: close fully", [BC_SUN, BC_HOT], TARGET_SHADE),
         "shade_action": HEAT_ACTION,
         RULE_BLIND_DELAYS: True,
     },
+    # Awnings only: in while nobody is home (the blinds shade alone)
+    _default(
+        RULE_AWNINGS_AWAY,
+        "Nobody home: awnings in",
+        [BC_AWNING, BC_NOT_OCCUPIED],
+        TARGET_OPEN,
+    ),
     {
         **_default(RULE_SUN, "Sun: shade", [BC_SUN, BC_SEASON], TARGET_SHADE),
         RULE_BLIND_DELAYS: True,
@@ -193,44 +180,6 @@ USER_ROWS_BEFORE = (RULE_HEAT, RULE_SUN, RULE_DEFAULT)
 def default_rules() -> list[dict[str, Any]]:
     """The default list: works with zero edits."""
     return copy.deepcopy(DEFAULT_RULES)
-
-
-# Auto, the awning strategy: the first strategy row that applies (rows
-# like the rule list's, without waits and keeps; the target a strategy).
-# None applies: awnings first.
-DEFAULT_STRATEGY_ROWS: list[dict[str, Any]] = [
-    _default("hot", "Hot season: both", [BC_HOT], STRATEGY_BOTH),
-    _default(
-        "away", "Nobody home: blinds only", [BC_NOT_OCCUPIED], STRATEGY_BLINDS_ONLY
-    ),
-    _default("otherwise", "Otherwise awnings first", [], STRATEGY_AWNINGS_FIRST),
-]
-
-
-def strategy_rows(rows: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
-    """A stored strategy list, normalised; None (never edited) is the
-    default list. Rows with an unknown strategy are left out, and the
-    strategy conditions too (a strategy can't depend on itself)."""
-    if rows is None:
-        return copy.deepcopy(DEFAULT_STRATEGY_ROWS)
-    result = []
-    for index, row in enumerate(rows):
-        if row.get(RULE_TARGET) not in STRATEGIES:
-            continue
-        result.append(
-            {
-                RULE_ID: str(row.get(RULE_ID) or index),
-                RULE_NAME: row.get(RULE_NAME) or "",
-                RULE_BLIND_CONDITIONS: [
-                    c
-                    for c in row.get(RULE_BLIND_CONDITIONS) or []
-                    if c not in STRATEGY_CONDITIONS
-                ],
-                RULE_CONDITIONS: list(row.get(RULE_CONDITIONS) or []),
-                RULE_TARGET: row[RULE_TARGET],
-            }
-        )
-    return result
 
 
 def new_rule_id() -> str:
@@ -528,7 +477,7 @@ RECIPES: dict[str, dict[str, Any]] = {
     # Awnings only: in when sun_exposure says it isn't
     # needed (for a fixed shade position; following the extension comes in
     # by itself), and in when frosty (wet fabric freezes in the cassette).
-    # Below the modes set by hand, above the strategy rows.
+    # Below the modes set by hand, above the heat row.
     "awning_not_needed": {
         RULE_NAME: "Awning not needed: in",
         RULE_BLIND_CONDITIONS: [BC_AWNING],

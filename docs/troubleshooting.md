@@ -126,7 +126,8 @@ sun](shade-actions.md#tilt-that-blocks-the-sun)).
   (default 10 min for wind, 30 min for rain).
 - **Outside the shading season**, or the sun sensor is off: awnings go
   out only for `shade`.
-- **Its mode** is *In* or *Manual*.
+- **Its mode** is *In* or *By hand*.
+- **Nobody is home**: the default row *Nobody home: awnings in*.
 
 ## My cover has a new ID: `cover.…_raw`
 
