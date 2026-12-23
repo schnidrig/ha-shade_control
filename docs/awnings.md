@@ -158,4 +158,8 @@ condition *Is an awning*, so the blinds don't follow them.
 | Frost: awning in | outdoor temperature below 2 °C | in (wet fabric freezes in the cassette) |
 
 *Awning not needed* is for an awning with a fixed shade position; one
-that follows the extension comes in by itself.
+that follows the extension comes in by itself once the sun is off its
+windows and areas. It also helps one that follows the extension: sun_exposure
+turns *Needed* off when the awning, fully out, would shade only a sliver
+(low winter sun from the side, under the awning), while the extension still
+says 100. With the recipe, the awning stays in then.
