@@ -61,7 +61,10 @@ from .const import (
     CONF_AWNING_POSITION,
     CONF_COMMAND_GAP,
     CONF_COVER,
+    CONF_DRY_AFTER_RAIN,
+    CONF_EXTENSION_SENSOR,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_FURTHEST_OUT,
     CONF_HIDE_ORIGINAL,
     CONF_HIGHEST_POSITION,
     CONF_HIGHEST_PROTECT,
@@ -71,6 +74,7 @@ from .const import (
     CONF_HOT_THRESHOLD,
     CONF_IGNORE_SEASON,
     CONF_KIND,
+    CONF_LEAST_OUT,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_LIFT_MODE,
@@ -80,6 +84,7 @@ from .const import (
     CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OPEN_DELAY_ENABLE,
+    CONF_OPEN_LIMIT_AWNING_SENSOR,
     CONF_OPEN_LIMIT_SENSOR,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
@@ -107,8 +112,10 @@ from .const import (
     CONF_SHADE_DELAY_ENABLE,
     CONF_SHADE_POSITION,
     CONF_SHADE_TILT,
+    CONF_SHADED_BY,
     CONF_SLAT_SPACING,
     CONF_SLAT_WIDTH,
+    CONF_STRATEGY_ROWS,
     CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
@@ -116,6 +123,8 @@ from .const import (
     CONF_TILT_REHOME,
     CONF_TILT_STEPS,
     CONF_TRAVEL_TIME,
+    CONF_VALANCE_COVER,
+    CONF_VALANCE_SENSOR,
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
     CONF_WINDOW_SENSORS,
@@ -128,6 +137,7 @@ from .const import (
     LIFT_FIXED,
     LIFT_OPEN_LIMIT,
     MODES,
+    RAW_SUFFIX,
     RULE_AFTER,
     RULE_BLIND_CONDITIONS,
     RULE_BLIND_DELAYS,
@@ -147,6 +157,7 @@ from .const import (
     TARGET_SHADE,
     TILT_BLOCK_SUN,
     TILT_FIXED,
+    WRAPPER_SUFFIX,
 )
 from .controller import state_float
 from .dashboard import take_edit_rules
@@ -160,6 +171,7 @@ from .rules import (
     move_to,
     new_rule_id,
     recipe_row,
+    strategy_rows,
 )
 from .schema import (
     BLOCK_SUN_DEFAULTS,
@@ -169,6 +181,7 @@ from .schema import (
     RULES_SCHEMA,
     SHADE_ACTION_DEFAULTS,
     SHADE_ACTION_SCHEMA,
+    STRATEGY_ROWS_SCHEMA,
     blind_settings,
     controller_options,
     override_end_choices,
@@ -344,7 +357,42 @@ SUN_EXPOSURE_ENTITIES = {
     "clear_sky_sun": "binary_sensor",
     "profile_angle": "sensor",
     "clear_sky_open_limit": "sensor",
+    "open_limit_with_awning": "sensor",
 }
+
+
+def _public_ids(hass: HomeAssistant, cover: str) -> set[str]:
+    """Other IDs the same cover may go by: a hidden original's old ID (now
+    its paced cover's), a shown original's paced cover."""
+    return {cover.removesuffix(RAW_SUFFIX), cover + WRAPPER_SUFFIX}
+
+
+def _sun_exposure_awning(hass: HomeAssistant, covers: set[str]) -> dict[str, str]:
+    """sun_exposure's awning for a cover (its Clear-sky extension names the
+    cover): the extension sensor, and with a motorised valance its sensor
+    and cover. Empty if there is none."""
+    registry = er.async_get(hass)
+    for ent in registry.entities.values():
+        if (
+            ent.platform != "sun_exposure"
+            or ent.disabled
+            or not (ent.unique_id or "").startswith("awning_")
+            or not ent.unique_id.endswith("_clear_sky_extension")
+        ):
+            continue
+        state = hass.states.get(ent.entity_id)
+        if state is None or state.attributes.get("cover") not in covers:
+            continue
+        found = {CONF_EXTENSION_SENSOR: ent.entity_id}
+        if valance := state.attributes.get("valance_cover"):
+            prefix = ent.unique_id.removesuffix("_clear_sky_extension")
+            if sensor := registry.async_get_entity_id(
+                "sensor", "sun_exposure", f"{prefix}_clear_sky_valance"
+            ):
+                found[CONF_VALANCE_SENSOR] = sensor
+                found[CONF_VALANCE_COVER] = valance
+        return found
+    return {}
 
 
 def _sun_exposure_windows(hass: HomeAssistant) -> dict[str, dict[str, str]]:
@@ -437,6 +485,8 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
     }
     names = _cover_names(hass, cover)
     area = _area_of(hass, cover)
+    if result[CONF_KIND] == KIND_AWNING:
+        result.update(_sun_exposure_awning(hass, {cover, *_public_ids(hass, cover)}))
     windows = _sun_exposure_windows(hass)
     match = _window_for(windows, names)
     if match is None and area is not None:
@@ -454,9 +504,15 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
             (CONF_OPEN_DELAY_ENABLE, "clear_sky_sun"),
             (CONF_PROFILE_SENSOR, "profile_angle"),
             (CONF_OPEN_LIMIT_SENSOR, "clear_sky_open_limit"),
+            (CONF_OPEN_LIMIT_AWNING_SENSOR, "open_limit_with_awning"),
         ):
             if suffix in match:
                 result[key] = match[suffix]
+        # Under an awning: the awnings' covers (sun_exposure names them)
+        if with_awning := match.get("open_limit_with_awning"):
+            state = hass.states.get(with_awning)
+            if state is not None and (covers := state.attributes.get("awning_covers")):
+                result[CONF_SHADED_BY] = list(covers)
         if CONF_SUN_SENSOR not in result and "clear_sky_sun" in match:
             result[CONF_SUN_SENSOR] = match["clear_sky_sun"]
         return result
@@ -1615,17 +1671,49 @@ class ShadeControlOptionsFlow(OptionsFlow):
         _ = self.options
         if take_edit_rules(self.hass, self.config_entry.entry_id):
             return await self.async_step_rules()
+        menu = ["settings", "shade_action", "override", "rules"]
+        # Awnings are an add-on: their menu only once there is one
+        if any(
+            s.data.get(CONF_KIND) == KIND_AWNING
+            for s in self.config_entry.subentries.values()
+        ):
+            menu.append("awnings")
         return self.async_show_menu(
-            step_id="init",
-            menu_options=[
-                "settings",
-                "shade_action",
-                "override",
-                "rules",
-                "add_blinds",
-                "test",
-                "save",
-            ],
+            step_id="init", menu_options=[*menu, "add_blinds", "test", "save"]
+        )
+
+    async def async_step_awnings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The awning strategy's rows (Auto), as YAML; empty: the default
+        rows."""
+        errors: dict[str, str] = {}
+        error = ""
+        if user_input is not None:
+            rows = user_input.get(CONF_STRATEGY_ROWS)
+            if rows in (None, "", [], {}):
+                self.options.pop(CONF_STRATEGY_ROWS, None)
+                return await self.async_step_init()
+            try:
+                STRATEGY_ROWS_SCHEMA(rows)
+            except vol.Invalid as err:
+                errors["base"] = "invalid_strategy_rows"
+                error = str(err)
+            else:
+                self.options[CONF_STRATEGY_ROWS] = rows
+                return await self.async_step_init()
+        current = strategy_rows(self.options.get(CONF_STRATEGY_ROWS))
+        return self.async_show_form(
+            step_id="awnings",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_STRATEGY_ROWS, description={"suggested_value": current}
+                    ): YAML
+                }
+            ),
+            errors=errors,
+            description_placeholders={"error": error},
         )
 
     # test mode
@@ -2126,6 +2214,19 @@ def _covers_taken(entry: ConfigEntry) -> set[str]:
 SECTION_BLOCK_SUN = "block_sun"
 SECTION_OPEN_LIMIT = "open_limit"
 SECTION_OVERRIDE = "override"
+SECTION_AWNING = "awning_section"
+# Awnings (docs/awnings.md): an awning's own settings, and a blind's
+# behind an awning. Per blind only; empty removes them.
+AWNING_KEYS = (
+    CONF_EXTENSION_SENSOR,
+    CONF_FURTHEST_OUT,
+    CONF_LEAST_OUT,
+    CONF_VALANCE_COVER,
+    CONF_VALANCE_SENSOR,
+    CONF_DRY_AFTER_RAIN,
+    CONF_STRATEGY_ROWS,
+)
+BEHIND_AWNING_KEYS = (CONF_OPEN_LIMIT_AWNING_SENSOR, CONF_SHADED_BY)
 BLIND_KEYS = (
     CONF_COVER,
     CONF_KIND,
@@ -2150,7 +2251,12 @@ LIMIT_KEYS = BLIND_KEYS[-5:]
 SLAT_KEYS = (CONF_TILT_STEPS, CONF_TILT_REHOME)
 # The sensors of block the sun and the open limit: per blind only, empty
 # removes them
-BLIND_OPTIONAL_KEYS = (CONF_PROFILE_SENSOR, CONF_OPEN_LIMIT_SENSOR)
+BLIND_OPTIONAL_KEYS = (
+    CONF_PROFILE_SENSOR,
+    CONF_OPEN_LIMIT_SENSOR,
+    *BEHIND_AWNING_KEYS,
+    *AWNING_KEYS,
+)
 RULE_KEYS = (CONF_RULES_REMOVED, CONF_RULES_ADDED, CONF_RULES_CHANGED)
 
 
@@ -2224,11 +2330,17 @@ def _block_sun_fields(
 
 
 def _open_limit_fields(
-    values: Mapping[str, Any], own: Mapping[str, Any] | None = None
+    values: Mapping[str, Any],
+    own: Mapping[str, Any] | None = None,
+    behind_awning: bool = False,
 ) -> dict[vol.Marker, Any]:
     """Lift that follows the open limit; for a blind (own given) with its
-    sensor."""
+    sensor, and behind an awning (behind_awning) the open limit with the
+    awning and the awnings in front."""
     sensor = {} if own is None else {_opt(CONF_OPEN_LIMIT_SENSOR, values): NUMERIC}
+    if own is not None and behind_awning:
+        sensor[_opt(CONF_OPEN_LIMIT_AWNING_SENSOR, values)] = NUMERIC
+        sensor[_opt(CONF_SHADED_BY, values)] = COVERS
     d = OPEN_LIMIT_DEFAULTS
     return {
         **sensor,
@@ -2241,6 +2353,36 @@ def _open_limit_fields(
         _value_marker(CONF_LIFT_CHANGE, values, d[CONF_LIFT_CHANGE], own): PERCENT,
         _value_marker(CONF_LIFT_INTERVAL, values, d[CONF_LIFT_INTERVAL], own): MINUTES,
     }
+
+
+def _awning_fields(
+    values: Mapping[str, Any], own: Mapping[str, Any] | None
+) -> dict[vol.Marker, Any]:
+    """An awning's own settings: what it follows, its limits, a motorised
+    valance, its strategy rows (empty: the controller's)."""
+    d = OPEN_LIMIT_DEFAULTS
+    rows = values.get(CONF_STRATEGY_ROWS)
+    return {
+        _opt(CONF_EXTENSION_SENSOR, values): NUMERIC,
+        _value_marker(CONF_LIFT_CHANGE, values, d[CONF_LIFT_CHANGE], own): PERCENT,
+        _value_marker(CONF_LIFT_INTERVAL, values, d[CONF_LIFT_INTERVAL], own): MINUTES,
+        _opt(CONF_FURTHEST_OUT, values): _number(1, 100, 1, "%"),
+        _opt(CONF_LEAST_OUT, values): _number(1, 100, 1, "%"),
+        _opt(CONF_VALANCE_COVER, values): COVER,
+        _opt(CONF_VALANCE_SENSOR, values): NUMERIC,
+        _opt(CONF_DRY_AFTER_RAIN, values): _number(1, 240, 1, "min"),
+        (
+            vol.Optional(CONF_STRATEGY_ROWS, description={"suggested_value": rows})
+            if rows is not None
+            else vol.Optional(CONF_STRATEGY_ROWS)
+        ): YAML,
+    }
+
+
+def _behind_awning(values: Mapping[str, Any]) -> bool:
+    """Whether a blind's form offers the awning fields: it has them, or
+    sun_exposure says its window is under an awning."""
+    return any(values.get(k) for k in BEHIND_AWNING_KEYS)
 
 
 def _shading_input(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -2593,10 +2735,16 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         fields = _position_fields(
             values, blinds=not awning, awnings=awning, own=self._own
         )
+        if awning:
+            fields[vol.Required(SECTION_AWNING)] = section(
+                vol.Schema(_awning_fields(values, self._own))
+            )
         if not awning:
             if _lifts(values) and values.get(CONF_LIFT_MODE) == LIFT_OPEN_LIMIT:
                 fields[vol.Required(SECTION_OPEN_LIMIT)] = section(
-                    vol.Schema(_open_limit_fields(values, self._own))
+                    vol.Schema(
+                        _open_limit_fields(values, self._own, _behind_awning(values))
+                    )
                 )
             if _tilts(values) and values.get(CONF_TILT_MODE) == TILT_BLOCK_SUN:
                 fields[vol.Required(SECTION_BLOCK_SUN)] = section(
@@ -2612,7 +2760,8 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         sensors: dict[str, Any] = {}
         for name, fields in (
             (SECTION_BLOCK_SUN, _block_sun_fields({}, {})),
-            (SECTION_OPEN_LIMIT, _open_limit_fields({}, {})),
+            (SECTION_OPEN_LIMIT, _open_limit_fields({}, {}, behind_awning=True)),
+            (SECTION_AWNING, _awning_fields({}, {})),
         ):
             if name not in user_input:
                 continue
@@ -2622,6 +2771,16 @@ class BlindSubentryFlow(ConfigSubentryFlow):
                     sensors[key] = (user_input[name] or {}).get(key)
                 else:
                     own_keys.append(key)
+        for key in (CONF_FURTHEST_OUT, CONF_LEAST_OUT):
+            if sensors.get(key) is not None:
+                sensors[key] = int(sensors[key])
+        if sensors.get(CONF_STRATEGY_ROWS) in ({}, [], ""):
+            sensors[CONF_STRATEGY_ROWS] = None
+        if sensors.get(CONF_STRATEGY_ROWS) is not None:
+            # Checked, stored as entered (as the rule list's YAML)
+            STRATEGY_ROWS_SCHEMA(sensors[CONF_STRATEGY_ROWS])
+        if sensors.get(CONF_SHADED_BY) == []:
+            sensors[CONF_SHADED_BY] = None
         flat = _shading_input(user_input)
         # An own value left empty follows the controller
         for key in own_keys:
@@ -2960,8 +3119,9 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         data = dict(self._basics)
         data.update({k: v for k, v in self._diffs.items() if v})
         data.update(self._own)
+        other = BEHIND_AWNING_KEYS if self._is_awning else AWNING_KEYS
         for key in BLIND_OPTIONAL_KEYS:
-            if self._values.get(key) not in (None, ""):
+            if key not in other and self._values.get(key) not in (None, "", []):
                 data[key] = self._values[key]
         cover = data[CONF_COVER]
         if self._subentry is None:

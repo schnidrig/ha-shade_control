@@ -19,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     ACTION_CLOSE,
     ACTION_FAVOURITE,
+    ACTION_FOLLOW_EXTENSION,
     ACTION_OPEN,
     ACTION_POSITION,
     ACTION_TILT,
@@ -89,6 +90,8 @@ from .const import (
     RULE_TARGETS,
     RULE_WAIT,
     RULE_WAIT_WHILE,
+    STRATEGIES,
+    STRATEGY_CONDITIONS,
     TILT_BLOCK_SUN,
     TILT_FIXED,
 )
@@ -214,6 +217,27 @@ RULE_SCHEMA = vol.All(
 RULES_SCHEMA = vol.All(cv.ensure_list, [RULE_SCHEMA])
 
 
+def _no_strategy_conditions(value: list[str]) -> list[str]:
+    if found := [c for c in value if c in STRATEGY_CONDITIONS]:
+        raise vol.Invalid(f"a strategy row can't depend on the strategy: {found}")
+    return value
+
+
+# Auto, the awning strategy: rows like the rule list's, the target a strategy
+STRATEGY_ROW_SCHEMA = vol.Schema(
+    {
+        vol.Optional(RULE_ID): cv.string,
+        vol.Optional(RULE_NAME, default=""): cv.string,
+        vol.Optional(RULE_BLIND_CONDITIONS, default=list): vol.All(
+            validate_blind_conditions, _no_strategy_conditions
+        ),
+        vol.Optional(RULE_CONDITIONS, default=list): _conditions,
+        vol.Required(RULE_TARGET): vol.In(STRATEGIES),
+    }
+)
+STRATEGY_ROWS_SCHEMA = vol.All(cv.ensure_list, [STRATEGY_ROW_SCHEMA])
+
+
 def controller_options(options: Mapping[str, Any]) -> dict[str, Any]:
     """The controller's settings with defaults filled in."""
     return {
@@ -269,9 +293,12 @@ class ShadeAction:
     def key(self) -> tuple[Any, ...]:
         """For the dedup: the computed tilt or lift of the sun-following
         variants isn't part of it (those update on their own)."""
+        follows = (
+            self.lift_mode == LIFT_OPEN_LIMIT or self.action == ACTION_FOLLOW_EXTENSION
+        )
         return (
             self.action,
-            None if self.lift_mode == LIFT_OPEN_LIMIT else self.position,
+            None if follows else self.position,
             None if self.tilt_mode == TILT_BLOCK_SUN else self.tilt,
             self.tilt_mode,
             self.lift_mode,

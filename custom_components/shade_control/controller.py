@@ -57,6 +57,7 @@ from .const import (
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
     DOMAIN,
+    KIND_AWNING,
     SERVICE_TIMEOUT,
     SUBENTRY_BLIND,
     TICK_INTERVAL,
@@ -121,6 +122,8 @@ class Command:
     to come to rest). seq: the blind's sequence number when it was made; a
     newer command cancels the rest of an older sequence. manual: the cause
     (user, automation) of a paced cover's command; None for the rules'.
+    entity: another cover of the blind (an awning's motorised valance):
+    queued apart from the blind's own commands, not watched for hand moves.
     """
 
     blind: Blind
@@ -132,6 +135,14 @@ class Command:
     seq: int = 0
     manual: str | None = None
     settle_tilt: int | None = None  # then waits until the cover reports it
+    entity: str | None = None  # another cover than the blind's
+
+    @property
+    def slot(self) -> str:
+        """Its place in the queue: one per blind and cover."""
+        return (
+            self.blind.id if self.entity is None else f"{self.blind.id}|{self.entity}"
+        )
 
 
 class CommandQueue:
@@ -169,8 +180,8 @@ class CommandQueue:
 
     def submit(self, command: Command) -> None:
         """Queue a command, replacing one still pending for the same blind."""
-        self.pending.pop(command.blind.id, None)
-        self.pending[command.blind.id] = command
+        self.pending.pop(command.slot, None)
+        self.pending[command.slot] = command
         self._wakeup.set()
 
     def cancel(self, blind_id: str) -> None:
@@ -181,7 +192,7 @@ class CommandQueue:
         """Send a command at once, past the queue (a stop that waits behind
         other blinds' commands is no use). The next queued command still
         waits the gap after it."""
-        self.pending.pop(command.blind.id, None)
+        self.pending.pop(command.slot, None)
         self._last_sent = asyncio.get_running_loop().time()
         self.controller.entry.async_create_background_task(
             self.hass, self._send(command), f"{DOMAIN} send now"
@@ -209,12 +220,18 @@ class CommandQueue:
     async def _send_next(self) -> bool:
         """Send the first pending command. True if sent."""
         first = next(iter(self.pending.values()))
-        self.pending.pop(first.blind.id, None)
+        self.pending.pop(first.slot, None)
         return await self._send(first)
 
     async def _send(self, first: Command) -> bool:
         """Send one command. True if sent."""
         blind = first.blind
+        if first.entity is not None:
+            state = self.hass.states.get(first.entity)
+            if state is None or state.state == STATE_UNAVAILABLE:
+                return False
+            await self._call(first.entity, first.service, first.data, Context())
+            return True
         if not blind.cover_available():
             blind.on_unavailable(first)
             return False
@@ -353,6 +370,11 @@ class ShadeController:
             blind = Blind(self, subentry, saved_blinds.get(subentry.subentry_id))
             await blind.async_setup()
             self.blinds[subentry.subentry_id] = blind
+        # Awnings decide first: a blind behind one then sees its command
+        # waiting and holds its lift until it has moved
+        self.blinds = dict(
+            sorted(self.blinds.items(), key=lambda item: item[1].kind != KIND_AWNING)
+        )
         self._update_season()
         self._update_protection(WIND, dt_util.utcnow())
         self._update_protection(RAIN, dt_util.utcnow())
@@ -528,6 +550,16 @@ class ShadeController:
             if on and blind.test is None:
                 blind.override.end()
             blind.refresh(force=on, immediate=on)
+
+    @callback
+    def awning_changed(self, awning: Blind) -> None:
+        """An awning's strategy changed: the blinds behind it follow the
+        open limit it now asks for, at once."""
+        covers = {awning.cover, awning.public_cover}
+        for blind in self.blinds.values():
+            if covers & set(blind.shaded_by):
+                blind.follower.moved_at = None
+                blind.refresh()
 
     @callback
     def resend_all(self) -> None:

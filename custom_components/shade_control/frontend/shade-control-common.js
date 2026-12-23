@@ -107,6 +107,9 @@ export const TEXT = {
       showView: "View out of the window",
       enlargeView: "Enlarge the view",
       tomorrow: "tomorrow",
+      strategy: "Awning strategy",
+      strategyAuto: (strategy, row) =>
+        `Auto chose ${strategy}${row ? ` (row “${row}”)` : ""}`,
       overrideBy: (cause, until) => `Moved by hand (${cause}): manual override${until}`,
       overrideMove: (move, until) => `${move}. Manual override${until}`,
       untilTime: (time) => ` until ${time}`,
@@ -368,6 +371,9 @@ export const TEXT = {
       showView: "Aussicht aus dem Fenster",
       enlargeView: "Aussicht vergrössern",
       tomorrow: "morgen",
+      strategy: "Markisen-Strategie",
+      strategyAuto: (strategy, row) =>
+        `Automatik wählt ${strategy}${row ? ` (Zeile «${row}»)` : ""}`,
       overrideBy: (cause, until) => `Von Hand bewegt (${cause}): manuelle Übersteuerung${until}`,
       overrideMove: (move, until) => `${move}. Manuelle Übersteuerung${until}`,
       untilTime: (time) => ` bis ${time}`,
@@ -492,6 +498,7 @@ export function texts(hass) {
 export const BLIND_ROLES = {
   "select.mode": "mode",
   "select.awning_mode": "mode",
+  "select.awning_strategy": "strategy",
   "sensor.target": "target",
   "sensor.awning_target": "target",
   "binary_sensor.override": "override",

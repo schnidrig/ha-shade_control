@@ -63,7 +63,9 @@ that isn't valid.
 
 An awning's card looks the same, without slats: it reaches out instead
 of down, with retract, stop and extend, and its modes are *Manual*,
-*In*, *Out* and *Auto*.
+*In*, *Out* and *Auto*. Below them, its [awning
+strategy](awnings.md#awning-strategy) as buttons; on *Auto*, a line says
+which strategy Auto chose and by which row.
 
 ### Awnings
 

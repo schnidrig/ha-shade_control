@@ -24,3 +24,20 @@ resend:
     entity:
       integration: shade_control
       domain: select
+set_awning_strategy:
+  target:
+    entity:
+      integration: shade_control
+      domain: select
+  fields:
+    strategy:
+      required: true
+      selector:
+        select:
+          translation_key: awning_strategy
+          options:
+            - auto
+            - awnings_first
+            - blinds_only
+            - both
+            - by_hand

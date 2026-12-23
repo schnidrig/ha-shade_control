@@ -77,7 +77,7 @@ async def test_master_off_simulates(hass: HomeAssistant, covers, setup) -> None:
     state = hass.states.get("sensor.b_target")
     assert state.state == "open_simulation"
     assert state.attributes["simulation"] == "3. Master switch off"
-    assert state.attributes["rule"] == "9. Otherwise open"
+    assert state.attributes["rule"] == "12. Otherwise open"
     assert "3. Master switch off: active (simulation)" in state.attributes["trace"]
     # The rows behind the trace, in its order (without their ids)
     rows = state.attributes["rows"]
@@ -220,12 +220,12 @@ async def test_latch_released_by_hand_during_simulation(
     await wait_idle(hass, entry)
     sun(hass, -5)
     await wait_idle(hass, entry)
-    assert trace(hass, "7. Keep down") == "leaving until raised by hand"
+    assert trace(hass, "10. Keep down") == "leaving until raised by hand"
     assert target(hass).state == "hold_simulation"
     # Raised by hand: the latch ends, the rules decide (simulated)
     move(hass, 60)
     await wait_idle(hass, entry)
-    assert trace(hass, "7. Keep down") == "inactive"
+    assert trace(hass, "10. Keep down") == "inactive"
     assert target(hass).state == "open_simulation"
     assert covers.simple() == []
 

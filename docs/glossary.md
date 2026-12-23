@@ -14,6 +14,12 @@ target [shade](#target); *open* and *closed* both pull it *in*. Its mode
 buttons say *In* and *Out* ([Shade
 actions](shade-actions.md#shade-actions)).
 
+## Awning strategy
+
+Awnings only: how an awning and the blinds behind it work together:
+*Awnings first*, *Blinds only*, *Both*, *Awnings by hand*, or *Auto*,
+where the [strategy rows](#strategy-rows) choose ([Awnings](awnings.md#awning-strategy)).
+
 ## Blind
 
 A cover Shade Control looks after, with its own settings, [rule
@@ -62,6 +68,20 @@ value ([Controller defaults](shade-actions.md#controller-defaults)).
 The dashboard page that shows, per blind, why it has its target: every
 row and its state, its day and its log
 ([Dashboard](dashboard.md#decisions)).
+
+## Dry after rain
+
+An awning's setting: taken in wet by rain protection, it goes out for a
+while once rain and wind have stopped ([Awnings](awnings.md#dry-after-rain)).
+
+## Follow the extension sensor
+
+An awning's shade action: as far out as its extension sensor says,
+rounded up ([Awnings](awnings.md#follow-the-extension)).
+
+## Furthest out, least out
+
+An awning's position limits ([Awnings](awnings.md#settings-of-an-awning)).
 
 ## Gap between commands
 
@@ -152,6 +172,12 @@ the room than you allow; sun_exposure's *Clear-sky open limit* ([Lift
 that follows the open
 limit](shade-actions.md#lift-that-follows-the-open-limit)).
 
+## Open limit with awning
+
+A blind behind an awning: sun_exposure's open limit with the awning where
+it is now, followed while the [awning strategy](#awning-strategy) lets the
+awning shade ([Awnings](awnings.md#blinds-behind-an-awning)).
+
 ## Original cover
 
 The cover from your blind's own integration. With *Hide the original
@@ -233,6 +259,11 @@ What *shade* does with a blind: close (the default), its favourite
 position, a position, or *Lift and tilt* ([Shade
 actions](shade-actions.md#shade-actions)).
 
+## Shaded by
+
+The awnings in front of a blind's window: it takes their strategy and
+holds while one moves ([Awnings](awnings.md#blinds-behind-an-awning)).
+
 ## Shading season
 
 The part of the year when the blinds shade, from a temperature sensor
@@ -246,6 +277,11 @@ season](wind-and-season.md#shading-season)).
 Rules run, nothing is sent. The targets show *(simulation)* and are
 dashed on the dashboard. The master switch off makes one; so does a row
 with the target *simulation* ([Targets](rules.md#targets)).
+
+## Strategy rows
+
+The rows *Auto* uses to choose an [awning strategy](#awning-strategy)
+([Awnings](awnings.md#auto-the-strategy-rows)).
 
 ## Sun sensor
 
@@ -272,6 +308,11 @@ to closed ([Slats in steps](shade-actions.md#slats-in-steps)).
 The list of every row's state for a blind, in its target sensor's
 attributes and on the Decisions page ([Why did my blind do
 that?](rules.md#why-did-my-blind-do-that)).
+
+## Valance
+
+The vertical screen at an awning's front bar. A motorised one follows its
+own sensor ([Awnings](awnings.md#motorised-valance)).
 
 ## Wait, wait before
 

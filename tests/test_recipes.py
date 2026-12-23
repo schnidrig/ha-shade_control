@@ -44,7 +44,7 @@ async def test_night_presence(
     assert hass.states.get("sensor.b_target").state == "hold"
     assert (
         hass.states.get("sensor.b_target").attributes["rule"]
-        == "8. Night, someone home"
+        == "11. Night, someone home"
     )
     hass.states.async_set("binary_sensor.someone_home", "off")
     await wait_idle(hass, entry)
@@ -294,5 +294,5 @@ async def test_night_recipes(
     await wait_idle(hass, entry)
     target = hass.states.get("sensor.b_target")
     assert target.state == "hold"
-    assert "leaving until raised by hand" in target.attributes["trace"][8]
+    assert "leaving until raised by hand" in target.attributes["trace"][11]
     assert covers.simple() == []

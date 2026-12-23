@@ -12,6 +12,9 @@ A mode set by hand wins over your own rows (night, calendar, …). Set the
 blind back to `auto` to let the rules decide again. Setting a mode also
 ends a [manual override](manual-override.md).
 
+An awning also has a [strategy](awnings.md#awning-strategy), set the same
+way: how it and the blinds behind it work together.
+
 ## Three ways to change it
 
 - **Dashboard:** put the mode select on a card.

@@ -138,15 +138,21 @@ Works with no edits. Every row can be changed, moved or deleted.
 | 4 | Override active | hold |
 | 5 | Mode is one of: manual | hold |
 | 6 | Mode is one of: open, closed, shade | that mode |
+| 7 | Drying after rain (awnings only) | shade, fully out |
+| 8 | Awning strategy: blinds only (awnings only) | open (in) |
+| 9 | Awning strategy: awnings by hand (awnings only) | hold |
 | … | *your rows* | |
-| 7 | **Heat: close fully**: sun sensor on and in hot season | shade, fully closed (awnings fully out) |
-| 8 | **Sun: shade**: sun sensor on and in shading season | shade |
-| 9 | always | open |
+| 10 | **Heat: close fully**: sun sensor on and in hot season | shade, fully closed (awnings fully out) |
+| 11 | **Sun: shade**: sun sensor on and in shading season | shade |
+| 12 | always | open |
 
 - Wind and rain protection act even with the master switch off: they
   are above it.
 - Modes set by hand are above your rows, so a mode chosen on the
   dashboard isn't overruled by a night or calendar row.
+- Rows 7 to 9 are for awnings ([dry after rain](awnings.md#dry-after-rain),
+  [awning strategy](awnings.md#awning-strategy)); a blind never matches
+  them.
 - The heat and sun rows use the blind's **shade delay** and **open delay**
   (default 0 and 15 min), set on the controller or per blind.
 

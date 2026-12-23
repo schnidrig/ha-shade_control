@@ -316,6 +316,103 @@ send only tilts that fall on a step:
 - Trace: *not below the lowest position* / *not above the highest
   position* when a limit changed a command.
 
+## Awnings (`blind.py`, `shading.py`, `controller.py`, `select.py`)
+
+User docs: [Awnings](awnings.md). Nothing here applies to a blind without
+awning settings: it takes the same code path as before.
+
+**Follow the extension** (awning action `follow_extension`, setting
+`extension_sensor`):
+
+- `LiftFollower(safe_up=True)`: the safe side is further out. Out at any
+  change, in only by the minimum change (`lift_change`) or to 0 (in);
+  at most every `lift_interval`, a change that comes sooner made once it
+  has passed. `step_up` rounds up to a multiple of the step, 0 stays 0,
+  at most 100.
+- A new `shade` command takes the sensor's value; unknown: the fixed
+  `awning_position`. The key leaves the position out (as for the open
+  limit), so a new value is followed, not re-sent.
+- Limits (`furthest_out`, `least_out`; `_awning_within`): furthest caps
+  every shade position (also *Fully out*, which becomes that position)
+  and the paced cover's `open_cover` and positions; least raises a shade
+  position above 0. `open`, `closed` and protection retract whatever the
+  limits. A move beyond *furthest out* by anyone else is sent back, as a
+  blind's highest position; *least out* sends nothing back. The blinds'
+  `lowest_position`/`highest_position` stay blinds only.
+
+**Motorised valance** (`valance_cover`, `valance_sensor` in % down): a
+`Command` with `entity` set, queued in its own slot (`blind.id|entity`)
+so it doesn't replace the awning's command; not watched for hand moves.
+Position = 100 − the sensor rounded up to the step; down at any change,
+up only by a whole step or fully. While the target is `shade` with
+`follow_extension` it follows (after the awning's command); for any
+other target it goes to 100, queued before the awning's command (up
+before in). Sensor unknown: as it is. `valance_sent` isn't stored: after
+a restart the first value is sent.
+
+**Dry after rain** (`dry_after_rain` minutes, awnings only; stored:
+`wet`, `drying_until`): `_update_drying` at the start of every refresh.
+While rain protection applies to the awning, it becomes wet if its cover
+isn't fully in (position > 0, or without a position not `closed`), and
+any drying stops. Once rain protection has ended (its hold time already
+waited) and wind protection is off, `drying_until` = now + minutes; the
+blind's timer ends it, and `wet` clears. Blind conditions `drying` /
+`not_drying`; default row 7 (`dry_after_rain`, shade with *Fully out*)
+below the modes. Wind during drying: the wind row wins, the time runs on.
+
+**Awning strategy** (`select.<awning>_awning_strategy`, stored as
+`strategy`):
+
+- `strategy_choice`: `auto` or one of `awnings_first`, `blinds_only`,
+  `both`, `by_hand`. Choosing (select, `set_awning_strategy`) re-sends
+  the awning (`refresh(force, immediate)`) and the blinds behind it.
+- `update_strategy()` at the start of every refresh: the choice, or with
+  `auto` the first strategy row whose blind conditions and conditions are
+  all true (unknown doesn't apply); none: `awnings_first`. The rows:
+  `strategy_rows` of the awning (replaces the controller's), else the
+  controller's (`CONF_STRATEGY_ROWS`), else `DEFAULT_STRATEGY_ROWS` (hot
+  → both, not occupied → blinds only, always → awnings first). The
+  strategy conditions are dropped from strategy rows (and refused by the
+  schema). Their entities are watched.
+- Blind conditions `strategy_*`: true for an awning whose strategy is
+  that one, never for a blind. Default rows 8 and 9 (`awnings_blinds_only`
+  → open, `awnings_by_hand` → hold) sit below the mode rows; with
+  `awnings_first` and `both` the usual rows decide. Not re-added to an
+  edited list.
+- `is_awning` / `is_blind`: the kind, for rows meant for one of them
+  (the awning recipes).
+- `set_mode`, `resend` and `set_awning_strategy` target selects; each
+  select ignores the action that isn't its own, so a target by area or
+  label reaches both kinds.
+- Attributes of the select: `strategy` (the one that applies), with
+  `auto` also `row`.
+
+**Blinds behind an awning** (`open_limit_awning_sensor`, `shaded_by`
+covers):
+
+- `blind_strategy()`: the strategies of its `shaded_by` awnings of this
+  controller (matched by cover ID, also the paced cover's public ID);
+  an awning that isn't this controller's counts as `by_hand`. Of
+  several: `both`, then `blinds_only`, then the others. With only the
+  sensor and no `shaded_by`: `awnings_first`.
+- `awnings_first` and `by_hand` follow `open_limit_awning_sensor`; the
+  others, or while it's unknown, `open_limit_sensor`.
+- `awning_busy`: one of its awnings is `opening`/`closing`, or has a
+  command in the queue. Then a new `shade` command with the lift following
+  the open limit isn't sent (reason "waiting for the awning in front to
+  stop"), and the lift isn't followed. When it ends, `follower.moved_at`
+  is cleared: the lift follows at once, without the interval. A strategy
+  change does the same for the blinds behind (`awning_changed`).
+- The controller keeps awnings first in `blinds`, so in one refresh round
+  an awning queues its command before the blinds behind it decide.
+
+**Suggestions** (`config_flow.suggest`): for an awning, sun_exposure's
+`awning_*_clear_sky_extension` whose attribute `cover` is the cover (or
+its other ID), with `valance_cover` also the `…_clear_sky_valance`
+sensor. For a blind matched to a window: its `open_limit_with_awning`
+and that sensor's attribute `awning_covers` as *Shaded by*. The blind's
+form shows the two fields only if one of them is set.
+
 ## Manual override (`override.py`, `blind.py`)
 
 - shade_control records each command it sends: context, time, action and

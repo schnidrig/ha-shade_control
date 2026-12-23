@@ -11,8 +11,9 @@ Before the blinds start, wrapper.py hides (or shows again) the original
 covers as the blinds are set; a blind's cover follows renames of its
 entity. Removing the integration shows every hidden original again.
 
-The actions set_mode and resend are platform entity services on the
-blinds' mode selects, registered once in async_setup, as is the dashboard
+The actions set_mode, resend and set_awning_strategy are platform entity
+services on the blinds' mode selects and the awnings' strategy selects
+(each ignores the other's), registered once in async_setup, as is the dashboard
 (dashboard.py).
 """
 
@@ -35,11 +36,14 @@ from .const import (
     ACTION_FAVOURITE,
     ATTR_MODE,
     ATTR_SEND,
+    ATTR_STRATEGY,
     CONF_SHADE_ACTION,
     DOMAIN,
     MODES,
     SERVICE_RESEND,
+    SERVICE_SET_AWNING_STRATEGY,
     SERVICE_SET_MODE,
+    STRATEGY_CHOICES,
 )
 from .controller import ShadeController
 from .dashboard import async_register_strategy
@@ -80,6 +84,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         entity_domain=SELECT_DOMAIN,
         schema=None,
         func="async_resend_service",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_SET_AWNING_STRATEGY,
+        entity_domain=SELECT_DOMAIN,
+        schema={vol.Required(ATTR_STRATEGY): vol.In(STRATEGY_CHOICES)},
+        func="async_set_awning_strategy_service",
     )
     await async_register_strategy(hass)
     return True

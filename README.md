@@ -358,6 +358,12 @@ the queue.
 - **[Changing modes](docs/modes.md)**: from a dashboard, a script or an
   automation, [the action](docs/modes.md#the-action),
   [re-send](docs/modes.md#re-send)
+- **[Awnings](docs/awnings.md)** (optional):
+  [follow the extension](docs/awnings.md#follow-the-extension),
+  [motorised valance](docs/awnings.md#motorised-valance),
+  [dry after rain](docs/awnings.md#dry-after-rain),
+  [awning strategy](docs/awnings.md#awning-strategy),
+  [blinds behind an awning](docs/awnings.md#blinds-behind-an-awning)
 - **[Paced covers](docs/paced-covers.md)**:
   [hide the original cover](docs/paced-covers.md#hide-the-original-cover),
   [group covers](docs/paced-covers.md#group-covers)

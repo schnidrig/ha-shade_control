@@ -193,3 +193,31 @@ def test_should_retilt_in_steps() -> None:
     assert should_retilt(31, 23, None, T0, 5, tilt_steps=13)
     # Off-grid current tilt (after a restart): judged by its step
     assert not should_retilt(30, 31, None, T0, 1, tilt_steps=13)
+
+
+def test_step_up_for_awnings() -> None:
+    """An awning's safe side is further out."""
+    from custom_components.shade_control.shading import step_up
+
+    assert step_up(0, 5) == 0
+    assert step_up(0.1, 5) == 5
+    assert step_up(41, 5) == 45
+    assert step_up(45, 5) == 45
+    assert step_up(99, 5) == 100
+    assert step_up(37.4, None) == 37
+
+
+def test_follower_for_an_awning() -> None:
+    """Out at any change, in only by the minimum change or fully in."""
+    from datetime import UTC, datetime, timedelta
+
+    from custom_components.shade_control.shading import LiftFollower
+
+    now = datetime(2026, 7, 1, 12, tzinfo=UTC)
+    follower = LiftFollower(min_change=10, min_interval=timedelta(0), safe_up=True)
+    assert follower.update(now, 40) == 40
+    assert follower.update(now, 45) == 45  # out: any change
+    assert follower.update(now, 40) is None  # in by less than 10
+    assert follower.update(now, 30) == 30
+    assert follower.update(now, 25) is None
+    assert follower.update(now, 0) == 0  # fully in: always

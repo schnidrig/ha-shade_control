@@ -21,6 +21,10 @@ the side that keeps the sun out, rather than letting it in until the next
 step (when the sun sinks during the afternoon). Moves to the safe side are
 made from any change, moves the other way only from the minimum change.
 
+An awning that follows the clear-sky extension works the other way round:
+its safe side is further out, so it is rounded up and follows a change out
+at once, a change in only from the minimum change (or fully in).
+
 Slats that turn in whole motor steps (some blind controllers turn the
 slats by a number of steps, N from open to closed): only N + 1 tilts
 exist, 100 - 100 k / N for k steps closed. Block the sun rounds to the
@@ -60,6 +64,17 @@ def step_down(value: float, step: int | None) -> int:
     if step is None or step < 1:
         return round(value)
     return max(math.floor(value / step + 1e-9) * step, 0)
+
+
+def step_up(value: float, step: int | None) -> int:
+    """value (%) rounded to an awning's safe side: up (further out) to a
+    multiple of step, at most 100. 0 stays 0 (fully in is only asked for
+    when nothing needs shade). step None or below 1: rounded normally."""
+    if value <= 0:
+        return 0
+    if step is None or step < 1:
+        return min(round(value), 100)
+    return min(math.ceil(value / step - 1e-9) * step, 100)
 
 
 def tilt_steps_closed(tilt: float, steps: int) -> float:
@@ -243,6 +258,8 @@ class LiftFollower:
     position: int | None = None  # the last position sent
     moved_at: datetime | None = None
     pending: bool = False  # a change waits for the interval
+    # An awning: the safe side is up (further out), the free end 0 (in)
+    safe_up: bool = False
 
     def update(self, now: datetime, wanted: int | None) -> int | None:
         """The position to send now, or None (keep the current one).
@@ -255,9 +272,11 @@ class LiftFollower:
         if self.position is None:
             return self._move(now, wanted)
         change = abs(wanted - self.position)
-        if change == 0 or (
-            wanted > self.position and change < self.min_change and wanted < 100
-        ):
+        if self.safe_up:
+            unsafe = wanted < self.position and wanted > 0
+        else:
+            unsafe = wanted > self.position and wanted < 100
+        if change == 0 or (unsafe and change < self.min_change):
             self.pending = False
             return None
         if self.moved_at is not None and now - self.moved_at < self.min_interval:

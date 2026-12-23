@@ -63,7 +63,8 @@
           "rules": "Regelliste",
           "add_blinds": "Storen hinzufügen",
           "test": "Einen Store testen",
-          "save": "Speichern und schliessen"
+          "save": "Speichern und schliessen",
+          "awnings": "Markisen"
         }
       },
       "settings": {
@@ -439,12 +440,23 @@
             }
           }
         }
+      },
+      "awnings": {
+        "title": "Markisen-Strategie: die Zeilen der Automatik",
+        "description": "Steht die Strategie einer Markise auf Automatik, entscheidet die erste Zeile, die zutrifft, wie in der Regelliste (Storen-Bedingungen und Bedingungen; ohne Warten und Halten). Trifft keine zu: Markisen zuerst. Strategien: awnings_first, blinds_only, both, by_hand. Leeres Feld: die Standardzeilen. Eine Markise kann eigene Zeilen haben. {error}",
+        "data": {
+          "strategy_rows": "Strategie-Zeilen"
+        },
+        "data_description": {
+          "strategy_rows": "Eine Liste von Zeilen: name, blind_conditions, conditions, target (die Strategie)."
+        }
       }
     },
     "error": {
       "invalid_rule": "Die Regel ist ungültig: {error}",
       "test_rows_both": "Eine Zeile kann nicht zugleich als erfüllt und als nicht erfüllt gesetzt werden.",
-      "invalid_calibration": "Die Lamellen-Kalibrierung ist ungültig: {error}"
+      "invalid_calibration": "Die Lamellen-Kalibrierung ist ungültig: {error}",
+      "invalid_strategy_rows": "Die Strategie-Zeilen sind nicht gültig: {error}"
     },
     "abort": {
       "no_blinds": "Es sind keine Storen in Betrieb."
@@ -766,14 +778,18 @@
                 "position_glass_top": "Position mit der Kante oben am Glas",
                 "position_glass_bottom": "Position mit der Kante unten am Glas",
                 "lift_change": "Bewegen erst ab einer Änderung von mindestens",
-                "lift_interval": "Bewegen höchstens alle"
+                "lift_interval": "Bewegen höchstens alle",
+                "open_limit_awning_sensor": "Sensor Öffnungsgrenze mit Markise",
+                "shaded_by": "Beschattet von"
               },
               "data_description": {
                 "open_limit_sensor": "Wie viel vom Glas, von unten, frei bleiben darf, in % (z. B. Clear-sky open limit von sun_exposure).",
                 "position_glass_top": "100 % (und 0 % unten): Der Fahrweg des Stores entspricht dem Glas. Leer: der Wert der Steuerung, jetzt {position_glass_top_default} %.",
                 "position_glass_bottom": "0 % (und 100 % oben): Der Fahrweg des Stores entspricht dem Glas. Leer: der Wert der Steuerung, jetzt {position_glass_bottom_default} %.",
                 "lift_change": "Der Behang bewegt sich in Schritten dieser Grösse, nach unten gerundet, damit zwischen den Schritten keine Sonne hereinkommt (ganz offen immer). Leer: der Wert der Steuerung, jetzt {lift_change_default} %.",
-                "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter. Leer: der Wert der Steuerung, jetzt {lift_interval_default} min."
+                "lift_interval": "Mindestzeit seit der letzten Bewegung, bevor der Store einer neuen Öffnungsgrenze folgt, hinauf oder hinunter. Leer: der Wert der Steuerung, jetzt {lift_interval_default} min.",
+                "open_limit_awning_sensor": "Die Öffnungsgrenze mit der Markise, wo sie gerade ist (z. B. Open limit with awning von sun_exposure). Gilt, solange die Strategie der Markisen Markisen zuerst oder Markisen von Hand ist; unbekannt: der Sensor Öffnungsgrenze.",
+                "shaded_by": "Die Markisen vor diesem Fenster. Der Store übernimmt ihre Strategie und hält seine Höhe, solange eine davon fährt."
               }
             },
             "block_sun": {
@@ -814,6 +830,31 @@
                 "travel_time": "Änderungen innerhalb dieser Zeit nach dem eigenen Befehl, in Richtung Ziel, gelten nicht als manuell, bis der Behang dort angehalten hat. Leer: der Wert der Steuerung, zurzeit {travel_time_default} s.",
                 "override_minutes": "Leer: der Wert der Steuerung, zurzeit {override_minutes_default} min.",
                 "override_time": "Leer: der Wert der Steuerung, zurzeit {override_time_default}."
+              }
+            },
+            "awning_section": {
+              "name": "Markise",
+              "data": {
+                "extension_sensor": "Ausfahrsensor",
+                "lift_change": "Nur fahren ab einer Änderung von",
+                "lift_interval": "Höchstens fahren alle",
+                "furthest_out": "Höchstens so weit aus",
+                "least_out": "Mindestens so weit aus",
+                "valance_cover": "Volant-Antrieb",
+                "valance_sensor": "Volant-Sensor",
+                "strategy_rows": "Eigene Strategie-Zeilen",
+                "dry_after_rain": "Nach Regen trocknen"
+              },
+              "data_description": {
+                "extension_sensor": "Für die Beschattung Dem Ausfahrsensor folgen: wie weit aus, in % (z. B. Clear-sky extension von sun_exposure).",
+                "lift_change": "Die Markise folgt in Schritten dieser Grösse, aufgerundet, damit der Schatten bleibt (ganz ein immer). Leer: der Wert der Steuerung, jetzt {lift_change_default} %.",
+                "lift_interval": "Mindestzeit seit der letzten Fahrt, bevor die Markise einem neuen Wert folgt. Leer: der Wert der Steuerung, jetzt {lift_interval_default} min.",
+                "furthest_out": "Nie weiter aus (eine Pergola, Pflanzen), auch von Hand. Leer: keine Grenze.",
+                "least_out": "Beim Beschatten mindestens so weit aus. Leer: keine Grenze.",
+                "valance_cover": "Ein motorisierter Volant: der Antrieb, der ihn senkt.",
+                "valance_sensor": "Wie weit der Volant unten sein soll, in % (z. B. Clear-sky valance von sun_exposure). Er folgt, solange die Markise dem Ausfahrsensor folgt, und fährt sonst hoch.",
+                "strategy_rows": "Zeilen für die Automatik nur dieser Markise, als YAML. Leer: die der Steuerung.",
+                "dry_after_rain": "Hat der Regenschutz die Markise nass eingefahren: sobald der Regenschutz vorbei ist und kein Wind weht, so viele Minuten ausfahren zum Trocknen (gegen Stockflecken). Leer: aus."
               }
             }
           }
@@ -991,6 +1032,30 @@
           "shade": "Ausfahren",
           "auto": "Automatik"
         }
+      },
+      "awning_strategy": {
+        "name": "Markisen-Strategie",
+        "state": {
+          "auto": "Automatik",
+          "awnings_first": "Markisen zuerst",
+          "blinds_only": "Nur Storen",
+          "both": "Beide",
+          "by_hand": "Markisen von Hand"
+        },
+        "state_attributes": {
+          "strategy": {
+            "name": "Strategie",
+            "state": {
+              "awnings_first": "Markisen zuerst",
+              "blinds_only": "Nur Storen",
+              "both": "Beide",
+              "by_hand": "Markisen von Hand"
+            }
+          },
+          "row": {
+            "name": "Strategie-Zeile"
+          }
+        }
       }
     },
     "sensor": {
@@ -1134,7 +1199,8 @@
         "default": "Standard der Steuerung",
         "open": "Ganz ausfahren",
         "favourite": "Lieblingsposition (Stopp)",
-        "position": "Position"
+        "position": "Position",
+        "follow_extension": "Dem Ausfahrsensor folgen"
       }
     },
     "tilt_mode": {
@@ -1178,7 +1244,15 @@
         "master_on": "Hauptschalter ein",
         "master_off": "Hauptschalter aus",
         "cover_open": "Store ganz offen",
-        "cover_not_open": "Store nicht ganz offen"
+        "cover_not_open": "Store nicht ganz offen",
+        "strategy_awnings_first": "Markisen-Strategie: Markisen zuerst (nur Markisen)",
+        "strategy_blinds_only": "Markisen-Strategie: nur Storen (nur Markisen)",
+        "strategy_both": "Markisen-Strategie: beide (nur Markisen)",
+        "strategy_by_hand": "Markisen-Strategie: Markisen von Hand (nur Markisen)",
+        "is_awning": "Ist eine Markise",
+        "is_blind": "Ist ein Store (keine Markise)",
+        "drying": "Trocknet nach Regen (Markisen mit Nach Regen trocknen)",
+        "not_drying": "Trocknet nicht nach Regen"
       }
     },
     "target": {
@@ -1207,6 +1281,8 @@
         "door_lockout": "Türsperre: Fenster oder Tür offen → halten",
         "night_cooling": "Nachtauskühlung: Hitzesaison, Nacht, keine Sonne, Fenster offen → offen",
         "glare": "Blendung → beschatten",
+        "awning_not_needed": "Markise nicht nötig (sun_exposure) → einfahren (nur Markisen)",
+        "awning_frost": "Frost → Markise einfahren (nur Markisen)",
         "back": "← Zurück"
       }
     },
@@ -1230,7 +1306,9 @@
         "heat_home": "Hitze, jemand zuhause",
         "door_lockout": "Aussperrschutz Tür",
         "night_cooling": "Nachtauskühlung",
-        "glare": "Blendung"
+        "glare": "Blendung",
+        "awning_not_needed": "Markise nicht nötig: einfahren",
+        "awning_frost": "Frost: Markise einfahren"
       }
     },
     "recipe_example": {
@@ -1328,6 +1406,15 @@
         "lowest": "Tiefste Position {position} %: {state}.",
         "highest": "Höchste Position {position} %: {state}."
       }
+    },
+    "awning_strategy": {
+      "options": {
+        "auto": "Automatik",
+        "awnings_first": "Markisen zuerst",
+        "blinds_only": "Nur Storen",
+        "both": "Beide",
+        "by_hand": "Markisen von Hand"
+      }
     }
   },
   "services": {
@@ -1348,6 +1435,16 @@
     "resend": {
       "name": "Erneut senden",
       "description": "Sendet das aktuelle Ziel von Storen erneut und beendet eine manuelle Übersteuerung."
+    },
+    "set_awning_strategy": {
+      "name": "Markisen-Strategie setzen",
+      "description": "Setzt die Strategie von Markisen: wie sie und die Storen dahinter zusammenarbeiten. Automatik: die Strategie-Zeilen entscheiden. Sendet erneut, auch bei derselben Strategie.",
+      "fields": {
+        "strategy": {
+          "name": "Strategie",
+          "description": "Die neue Strategie."
+        }
+      }
     }
   }
 }

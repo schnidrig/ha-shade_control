@@ -49,6 +49,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ACTION_FOLLOW_EXTENSION,
     ACTION_POSITION,
     ACTION_TILT,
     BC_COVER_NOT_OPEN,
@@ -56,12 +57,16 @@ from .const import (
     BC_OVERRIDE,
     BLIND_CONDITIONS,
     CONF_COVER,
+    CONF_DRY_AFTER_RAIN,
+    CONF_EXTENSION_SENSOR,
     CONF_EXTRA_WIND_SENSORS,
+    CONF_FURTHEST_OUT,
     CONF_HIGHEST_POSITION,
     CONF_HIGHEST_PROTECT,
     CONF_HIGHEST_WHILE,
     CONF_IGNORE_SEASON,
     CONF_KIND,
+    CONF_LEAST_OUT,
     CONF_LIFT_CHANGE,
     CONF_LIFT_INTERVAL,
     CONF_LOWEST_POSITION,
@@ -70,6 +75,7 @@ from .const import (
     CONF_OCCUPANCY_SENSORS,
     CONF_OPEN_DELAY,
     CONF_OPEN_DELAY_ENABLE,
+    CONF_OPEN_LIMIT_AWNING_SENSOR,
     CONF_OPEN_LIMIT_SENSOR,
     CONF_OVERRIDE_ENABLED,
     CONF_OVERRIDE_END,
@@ -85,14 +91,18 @@ from .const import (
     CONF_RETILT_INTERVAL,
     CONF_SHADE_DELAY,
     CONF_SHADE_DELAY_ENABLE,
+    CONF_SHADED_BY,
     CONF_SLAT_SPACING,
     CONF_SLAT_WIDTH,
+    CONF_STRATEGY_ROWS,
     CONF_SUN_SENSOR,
     CONF_TILT_CALIBRATION,
     CONF_TILT_MARGIN,
     CONF_TILT_REHOME,
     CONF_TILT_STEPS,
     CONF_TRAVEL_TIME,
+    CONF_VALANCE_COVER,
+    CONF_VALANCE_SENSOR,
     CONF_WINDOW_SENSORS,
     DEFAULT_TILT_REHOME,
     END_TARGET_CHANGE,
@@ -113,6 +123,12 @@ from .const import (
     RULE_TARGET,
     RULE_WAIT,
     RULE_WAIT_WHILE,
+    STRATEGY_AUTO,
+    STRATEGY_AWNINGS_FIRST,
+    STRATEGY_BY_HAND,
+    STRATEGY_CHOICES,
+    STRATEGY_CONDITIONS,
+    STRATEGY_RANK,
     TARGET_CLOSED,
     TARGET_HOLD,
     TARGET_MODE,
@@ -153,7 +169,7 @@ from .override import (
     changed,
     raised,
 )
-from .rules import blind_rules
+from .rules import blind_rules, strategy_rows
 from .schema import ShadeAction, blind_settings, shade_action
 from .shading import (
     LiftFollower,
@@ -162,6 +178,7 @@ from .shading import (
     open_limit_to_position,
     parse_calibration,
     should_retilt,
+    step_up,
     tilt_to_step,
 )
 from .testing import (
@@ -202,7 +219,12 @@ ENTITY_SETTINGS = (
     CONF_OPEN_LIMIT_SENSOR,
     CONF_LOWEST_WHILE,
     CONF_HIGHEST_WHILE,
+    CONF_EXTENSION_SENSOR,
+    CONF_OPEN_LIMIT_AWNING_SENSOR,
+    CONF_VALANCE_SENSOR,
 )
+# A cover that is moving
+MOVING_STATES = ("opening", "closing")
 
 
 def kleene_and(values: Sequence[bool | None]) -> bool | None:
@@ -246,6 +268,8 @@ class Blind:
         self.object_id = split_entity_id(
             public_id(controller.entry, self.id, self.cover)
         )[1]
+        # The ID people know the cover by (a hidden original's old one)
+        self.public_cover = f"cover.{self.object_id}"
         self.kind: str = self.settings[CONF_KIND]
         self.rules = blind_rules(controller.rules, subentry.data)
         self.machines = [RuleMachine() for _ in self.rules]
@@ -315,6 +339,37 @@ class Blind:
         self.follower = LiftFollower(
             min_change=float(self.settings[CONF_LIFT_CHANGE]),
             min_interval=_minutes(self.settings[CONF_LIFT_INTERVAL]),
+            safe_up=self.kind == KIND_AWNING,
+        )
+        # Awnings (docs/awnings.md): the strategy chosen (auto or one of
+        # them), the one that applies, and the strategy row that chose it
+        self.strategy_choice: str = (
+            stored.get("strategy")
+            if stored.get("strategy") in STRATEGY_CHOICES
+            else STRATEGY_AUTO
+        )
+        own_rows = self.settings.get(CONF_STRATEGY_ROWS)
+        self.strategy_rows = strategy_rows(
+            own_rows
+            if own_rows is not None
+            else controller.options.get(CONF_STRATEGY_ROWS)
+        )
+        self._strategy_checkers: list[Checker | None] = []
+        self.strategy: str = STRATEGY_AWNINGS_FIRST
+        self.strategy_row: str | None = None
+        self.valance_cover: str | None = self.settings.get(CONF_VALANCE_COVER)
+        self.valance_sent: int | None = None
+        # Blinds behind awnings: the awnings' covers, and whether one of
+        # them was moving (or had a command waiting) at the last refresh
+        self.shaded_by: list[str] = list(self.settings.get(CONF_SHADED_BY) or [])
+        self.awning_busy = False
+        # Dry after rain: taken in wet by rain protection, and once dry and
+        # calm out until drying_until
+        self.wet: bool = bool(stored.get("wet"))
+        self.drying_until: datetime | None = (
+            dt_util.parse_datetime(stored["drying_until"])
+            if stored.get("drying_until")
+            else None
         )
         self.watched: set[str] = set()
         # The entities each row looks at: entity → row names, in row order
@@ -342,7 +397,17 @@ class Blind:
             *self.wind_sensors,
             *self.window_sensors,
             *self.occupancy_sensors,
+            *self.shaded_by,
         }
+        if self.kind == KIND_AWNING:
+            for i, row in enumerate(self.strategy_rows):
+                label = f"{self.name}: strategy row {i + 1}"
+                self._strategy_checkers.append(
+                    await self._compile(row.get(RULE_CONDITIONS), label, watched)
+                )
+                watched |= self._blind_condition_entities(
+                    row.get(RULE_BLIND_CONDITIONS, [])
+                )
         for key in ENTITY_SETTINGS:
             if entity_id := self.settings.get(key):
                 watched.add(entity_id)
@@ -468,6 +533,11 @@ class Blind:
         """What survives a restart."""
         return {
             "mode": self.mode,
+            "strategy": self.strategy_choice,
+            "wet": self.wet,
+            "drying_until": self.drying_until.isoformat()
+            if self.drying_until
+            else None,
             "last_command": self.last_command,
             "last_command_at": self.last_command_at.isoformat()
             if self.last_command_at
@@ -697,6 +767,21 @@ class Blind:
             case "cover_not_open":
                 cover_open = self.cover_open()
                 return None if cover_open is None else not cover_open
+        if name == "drying":
+            return self.drying()
+        if name == "not_drying":
+            return not self.drying()
+        if name == "is_awning":
+            return self.kind == KIND_AWNING
+        if name == "is_blind":
+            return self.kind != KIND_AWNING
+        if name in STRATEGY_CONDITIONS:
+            # Awnings only: a blind follows its awnings' strategy by its
+            # open limit, not by rows
+            return (
+                self.kind == KIND_AWNING
+                and self.strategy == (STRATEGY_CONDITIONS[name])
+            )
         return False  # pragma: no cover
 
     def cover_open(self) -> bool | None:
@@ -711,6 +796,180 @@ class Blind:
         if position is not None:
             return position >= 100
         return state.state == "open"
+
+    # --- awnings (docs/awnings.md) ----------------------------------------
+
+    def update_strategy(self) -> bool:
+        """An awning's strategy: the one chosen, or with Auto the first
+        strategy row that applies (none: awnings first). An unknown row
+        doesn't apply. True if it changed."""
+        before = self.strategy
+        if self.kind != KIND_AWNING:
+            return False
+        if self.strategy_choice != STRATEGY_AUTO:
+            self.strategy, self.strategy_row = self.strategy_choice, None
+            return self.strategy != before
+        self.strategy, self.strategy_row = STRATEGY_AWNINGS_FIRST, None
+        for row, checker in zip(
+            self.strategy_rows, self._strategy_checkers, strict=False
+        ):
+            values = [
+                self._blind_condition(c) for c in row.get(RULE_BLIND_CONDITIONS, [])
+            ]
+            if checker is not None:
+                values.append(self._check(checker))
+            if kleene_and(values) is True:
+                self.strategy = row[RULE_TARGET]
+                self.strategy_row = row.get(RULE_NAME) or row[RULE_ID]
+                break
+        return self.strategy != before
+
+    @callback
+    def set_strategy(self, choice: str) -> None:
+        """Choose an awning's strategy (auto: the strategy rows). Like a
+        mode, choosing re-sends, even the same one; the blinds behind it
+        follow at once."""
+        if self.kind != KIND_AWNING or choice not in STRATEGY_CHOICES:
+            return
+        self.strategy_choice = choice
+        self.update_strategy()
+        self.refresh(force=True, immediate=True)
+        self.controller.awning_changed(self)
+
+    def drying(self) -> bool:
+        """Whether the awning is out to dry after rain now."""
+        return self.drying_until is not None and dt_util.utcnow() < self.drying_until
+
+    def _update_drying(self, now: datetime) -> None:
+        """Dry after rain (awnings with the setting): rain protection taking
+        the awning in while it's out leaves it wet. Once rain protection has
+        ended (its hold time: dry for a while) and there is no wind, it goes
+        out for the minutes set; rain again starts over."""
+        minutes = self.settings.get(CONF_DRY_AFTER_RAIN)
+        if self.kind != KIND_AWNING or not minutes:
+            self.wet, self.drying_until = False, None
+            return
+        if self.rain_protect and self.rain_active():
+            state = self.cover_state()
+            if not self.wet and state is not None and self.cover_available():
+                # Out (not fully in) when the rain came
+                position = state.attributes.get("current_position")
+                self.wet = (
+                    position > 0 if position is not None else state.state != "closed"
+                )
+            self.drying_until = None
+            return
+        if not self.wet:
+            return
+        if self.drying_until is None:
+            if not self.wind_active():
+                self.drying_until = now + timedelta(minutes=float(minutes))
+        elif now >= self.drying_until:
+            self.wet, self.drying_until = False, None
+
+    def _awnings(self) -> list[Blind]:
+        """The awnings of this controller the blind is shaded by."""
+        by_cover = {}
+        for blind in self.controller.blinds.values():
+            by_cover[blind.cover] = by_cover[blind.public_cover] = blind
+        return [
+            b
+            for c in self.shaded_by
+            if (b := by_cover.get(c)) is not None and b.kind == KIND_AWNING
+        ]
+
+    def blind_strategy(self) -> str | None:
+        """The strategy of a blind behind awnings: its awnings' (an awning
+        that isn't this controller's is moved by hand); of several, the
+        one that shades more. None: no awning in front."""
+        if self.kind == KIND_AWNING or not (
+            self.shaded_by or self.settings.get(CONF_OPEN_LIMIT_AWNING_SENSOR)
+        ):
+            return None
+        managed = {}
+        for awning in self._awnings():
+            managed[awning.cover] = managed[awning.public_cover] = awning.strategy
+        found = {managed.get(c, STRATEGY_BY_HAND) for c in self.shaded_by}
+        for strategy in STRATEGY_RANK:
+            if strategy in found:
+                return strategy
+        return STRATEGY_BY_HAND if found else STRATEGY_AWNINGS_FIRST
+
+    def _uses_awning_limit(self) -> bool:
+        """Whether the blind follows the open limit with its awnings."""
+        return self.blind_strategy() in (STRATEGY_AWNINGS_FIRST, STRATEGY_BY_HAND)
+
+    def _awnings_busy(self) -> bool:
+        """Whether an awning in front is moving or has a command waiting:
+        the blind then holds its lift until it has stopped."""
+        if not self._uses_awning_limit():
+            return False
+        queued = self.controller.queue.pending
+        for cover in self.shaded_by:
+            state = self.hass.states.get(cover)
+            if state is not None and state.state in MOVING_STATES:
+                return True
+        return any(b.id in queued for b in self._awnings())
+
+    def _extension_position(self) -> int | None:
+        """An awning's position from its extension sensor: rounded up
+        (further out), within its limits. None: unknown."""
+        value = state_float(
+            self.hass.states.get(self.settings.get(CONF_EXTENSION_SENSOR) or "")
+        )
+        if value is None:
+            return None
+        return self._awning_within(step_up(value, int(self.settings[CONF_LIFT_CHANGE])))
+
+    def _awning_within(self, position: int) -> int:
+        """An awning's shade position within its limits: not further out
+        than *furthest out*, not less than *least out* (a position 0, in,
+        stays in). The furthest wins if they cross."""
+        least = self.settings.get(CONF_LEAST_OUT)
+        if least not in (None, "") and position > 0:
+            position = max(position, int(least))
+        furthest = self.settings.get(CONF_FURTHEST_OUT)
+        if furthest not in (None, ""):
+            position = min(position, int(furthest))
+        return position
+
+    def _valance(self, target: str, action: ShadeAction | None) -> None:
+        """A motorised valance: follows its sensor (% down) while the
+        awning follows the extension; up for everything else (before the
+        awning comes in: it's queued first)."""
+        if not self.valance_cover:
+            return
+        position = 100
+        if (
+            target == TARGET_SHADE
+            and action is not None
+            and action.action == ACTION_FOLLOW_EXTENSION
+        ):
+            down = state_float(
+                self.hass.states.get(self.settings.get(CONF_VALANCE_SENSOR) or "")
+            )
+            if down is None:
+                return  # unknown: as it is
+            step = int(self.settings[CONF_LIFT_CHANGE])
+            position = 100 - step_up(down, step)
+            if (
+                self.valance_sent is not None
+                and self.valance_sent < position < 100
+                and position - self.valance_sent < step
+            ):
+                return  # up (less shade) only by the minimum change
+        if position == self.valance_sent:
+            return
+        self.valance_sent = position
+        command = Command(
+            self,
+            "set_cover_position",
+            {"position": position},
+            expected="any",
+            seq=self.seq,
+            entity=self.valance_cover,
+        )
+        self.controller.queue.submit(command)
 
     def _check(self, checker: Checker | None) -> bool:
         if checker is None:
@@ -798,6 +1057,14 @@ class Blind:
             self.wind.update(
                 now, {e: state_on(self.hass.states.get(e)) for e in self.wind_sensors}
             )
+        self._update_drying(now)
+        if self.update_strategy():
+            self.controller.awning_changed(self)
+        busy = self._awnings_busy()
+        if self.awning_busy and not busy:
+            # The awning has stopped: follow where it is now, at once
+            self.follower.moved_at = None
+        self.awning_busy = busy
         sim_ended = False
         for _ in range(3):
             self.conds = self._conditions()
@@ -947,12 +1214,24 @@ class Blind:
             self.catch_up = False
             self.reason = "mode set without sending: blind taken as it is"
             return
+        if (
+            self.awning_busy
+            and step == "send"
+            and action is not None
+            and action.lift_mode == LIFT_OPEN_LIMIT
+        ):
+            # Decided again once the awning in front has stopped
+            self.reason = "waiting for the awning in front to stop"
+            return
         match step:
             case "unavailable":
                 self.catch_up = True
             case "unchanged":
                 if action is not None and self.pending_key is None:
-                    self._follow_sun(action, now)
+                    if self.kind == KIND_AWNING:
+                        self._valance(target, action)
+                    if not self.awning_busy:
+                        self._follow_sun(action, now)
             case "send":
                 assert key is not None
                 self._send(target, action, key, now)
@@ -970,7 +1249,12 @@ class Blind:
             self._waiter = None
         command = self._command_for(target, action, key, now)
         self.pending_key = key
+        extends = target == TARGET_SHADE
+        if self.kind == KIND_AWNING and not extends:
+            self._valance(target, action)  # up first, then in
         self._submit(command)
+        if self.kind == KIND_AWNING and extends:
+            self._valance(target, action)
 
     def _submit(self, command: Command) -> None:
         self.submitted = command
@@ -1017,9 +1301,18 @@ class Blind:
         if awning:
             match action.action:
                 case "open":
+                    if self.settings.get(CONF_FURTHEST_OUT) not in (None, ""):
+                        return self._position(self._awning_within(100), key)
                     return self._cmd("open_cover", key, "open")
                 case "position":
-                    return self._position(action.position, key)
+                    return self._position(self._awning_within(action.position), key)
+                case "follow_extension":
+                    wanted = self._extension_position()
+                    if wanted is None:  # unknown: the fixed position
+                        wanted = self._awning_within(action.position)
+                    self.follower.position, self.follower.moved_at = wanted, now
+                    self.follower.pending = False
+                    return self._position(wanted, key)
             return self._cmd("stop_cover", key, "any")
         if lowest is not None and action.action not in ("position", "tilt"):
             # Close, and a favourite position nobody can check: the limit
@@ -1081,9 +1374,20 @@ class Blind:
         if self.test is not None and self.test.has(IN_OPEN_LIMIT):
             value: float | None = self.test.get(IN_OPEN_LIMIT)
         else:
-            value = state_float(
-                self.hass.states.get(self.settings.get(CONF_OPEN_LIMIT_SENSOR) or "")
-            )
+            value = None
+            if self._uses_awning_limit():
+                # Unknown: the open limit without the awning (safe side)
+                value = state_float(
+                    self.hass.states.get(
+                        self.settings.get(CONF_OPEN_LIMIT_AWNING_SENSOR) or ""
+                    )
+                )
+            if value is None:
+                value = state_float(
+                    self.hass.states.get(
+                        self.settings.get(CONF_OPEN_LIMIT_SENSOR) or ""
+                    )
+                )
         if value is None:
             return None
         return self._within(
@@ -1159,14 +1463,22 @@ class Blind:
 
     def _follow_sun(self, action: ShadeAction, now: datetime) -> None:
         """While the blind stays in shade: lift and tilt updates."""
-        if (
-            action.action not in (ACTION_POSITION, ACTION_TILT)
-            or self.kind == KIND_AWNING
-        ):
-            return
         # An executed test with "skip waits and keeps" doesn't wait out the
         # lift and re-tilt intervals either
         skip = self.test is not None and self.test.skip_delays
+        if self.kind == KIND_AWNING:
+            if action.action != ACTION_FOLLOW_EXTENSION:
+                return
+            self.follower.min_interval = (
+                timedelta(0) if skip else _minutes(self.settings[CONF_LIFT_INTERVAL])
+            )
+            position = self.follower.update(now, self._extension_position())
+            if position is not None:
+                self.seq += 1
+                self._submit(self._position(position, None))
+            return
+        if action.action not in (ACTION_POSITION, ACTION_TILT):
+            return
         self.follower.min_interval = (
             timedelta(0) if skip else _minutes(self.settings[CONF_LIFT_INTERVAL])
         )
@@ -1241,7 +1553,13 @@ class Blind:
             or (position := state.attributes.get("current_position")) is None
         ):
             return False
-        wanted = self._within(int(position), self.target)
+        if self.kind == KIND_AWNING:
+            furthest = self.settings.get(CONF_FURTHEST_OUT)
+            if furthest in (None, ""):
+                return False
+            wanted = min(int(position), int(furthest))
+        else:
+            wanted = self._within(int(position), self.target)
         if wanted == int(position):
             return False
         _LOGGER.info(
@@ -1605,12 +1923,16 @@ class Blind:
                     return self._position(lowest, None)
                 return self._cmd("close_cover", None, "closed")
             case "open_cover":
+                if awning and self.settings.get(CONF_FURTHEST_OUT) not in (None, ""):
+                    return self._position(int(self.settings[CONF_FURTHEST_OUT]), None)
                 highest = None if awning else self.highest_position()
                 if highest is not None:
                     return self._position(self._within(100), None)
                 return self._cmd("open_cover", None, "open")
             case "set_cover_position":
                 position = int(data["position"])
+                if awning and self.settings.get(CONF_FURTHEST_OUT) not in (None, ""):
+                    position = min(position, int(self.settings[CONF_FURTHEST_OUT]))
                 return self._position(
                     position if awning else self._within(position), None
                 )
@@ -1664,6 +1986,7 @@ class Blind:
                 self.override.until if self.override.active else None,
                 self.follower.next_check(),
                 self.wind.until if self.wind else None,
+                self.drying_until,
             )
             if t is not None
         ]

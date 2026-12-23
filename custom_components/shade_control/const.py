@@ -76,7 +76,14 @@ ACTION_OPEN: Final = "open"
 ACTION_POSITION: Final = "position"
 ACTION_TILT: Final = "tilt"
 BLIND_ACTIONS: Final = [ACTION_FAVOURITE, ACTION_CLOSE, ACTION_POSITION, ACTION_TILT]
-AWNING_ACTIONS: Final = [ACTION_OPEN, ACTION_FAVOURITE, ACTION_POSITION]
+# Awnings: follow sun_exposure's clear-sky extension (or any sensor in %)
+ACTION_FOLLOW_EXTENSION: Final = "follow_extension"
+AWNING_ACTIONS: Final = [
+    ACTION_OPEN,
+    ACTION_FAVOURITE,
+    ACTION_POSITION,
+    ACTION_FOLLOW_EXTENSION,
+]
 
 TILT_FIXED: Final = "fixed"
 TILT_BLOCK_SUN: Final = "block_sun"
@@ -144,6 +151,34 @@ CONF_POSITION_GLASS_BOTTOM: Final = "position_glass_bottom"
 CONF_LIFT_CHANGE: Final = "lift_change"
 CONF_LIFT_INTERVAL: Final = "lift_interval"
 
+# Awnings (docs/awnings.md), per awning
+CONF_EXTENSION_SENSOR: Final = "extension_sensor"
+CONF_FURTHEST_OUT: Final = "furthest_out"  # absent: no limit
+CONF_LEAST_OUT: Final = "least_out"  # while shading; absent: no limit
+CONF_VALANCE_COVER: Final = "valance_cover"
+CONF_VALANCE_SENSOR: Final = "valance_sensor"  # % down
+CONF_STRATEGY_ROWS: Final = "strategy_rows"  # controller; per awning replaces
+CONF_DRY_AFTER_RAIN: Final = "dry_after_rain"  # minutes out; absent: off
+# Blinds behind an awning, per blind
+CONF_OPEN_LIMIT_AWNING_SENSOR: Final = "open_limit_awning_sensor"
+CONF_SHADED_BY: Final = "shaded_by"  # the awnings' covers
+
+# Awning strategies: how awnings and the blinds behind them work together
+STRATEGY_AUTO: Final = "auto"
+STRATEGY_AWNINGS_FIRST: Final = "awnings_first"
+STRATEGY_BLINDS_ONLY: Final = "blinds_only"
+STRATEGY_BOTH: Final = "both"
+STRATEGY_BY_HAND: Final = "by_hand"
+STRATEGIES: Final = [
+    STRATEGY_AWNINGS_FIRST,
+    STRATEGY_BLINDS_ONLY,
+    STRATEGY_BOTH,
+    STRATEGY_BY_HAND,
+]
+STRATEGY_CHOICES: Final = [STRATEGY_AUTO, *STRATEGIES]
+# Blinds behind awnings of different strategies: the one that shades more
+STRATEGY_RANK: Final = [STRATEGY_BOTH, STRATEGY_BLINDS_ONLY, STRATEGY_AWNINGS_FIRST]
+
 # Rule fields
 RULE_ID: Final = "id"
 RULE_NAME: Final = "name"
@@ -181,6 +216,24 @@ BC_MASTER_ON: Final = "master_on"
 BC_MASTER_OFF: Final = "master_off"
 BC_COVER_OPEN: Final = "cover_open"  # fully open
 BC_COVER_NOT_OPEN: Final = "cover_not_open"
+# Awnings with "dry after rain": taken in wet by rain protection, now dry
+# and calm, out to dry for a while
+BC_DRYING: Final = "drying"
+BC_NOT_DRYING: Final = "not_drying"
+# The kind of cover
+BC_AWNING: Final = "is_awning"
+BC_BLIND: Final = "is_blind"
+# An awning's strategy is ... (never true for a blind)
+BC_STRATEGY_AWNINGS_FIRST: Final = "strategy_awnings_first"
+BC_STRATEGY_BLINDS_ONLY: Final = "strategy_blinds_only"
+BC_STRATEGY_BOTH: Final = "strategy_both"
+BC_STRATEGY_BY_HAND: Final = "strategy_by_hand"
+STRATEGY_CONDITIONS: Final = {
+    BC_STRATEGY_AWNINGS_FIRST: STRATEGY_AWNINGS_FIRST,
+    BC_STRATEGY_BLINDS_ONLY: STRATEGY_BLINDS_ONLY,
+    BC_STRATEGY_BOTH: STRATEGY_BOTH,
+    BC_STRATEGY_BY_HAND: STRATEGY_BY_HAND,
+}
 BLIND_CONDITIONS: Final = [
     BC_SUN,
     BC_NOT_SUN,
@@ -201,6 +254,11 @@ BLIND_CONDITIONS: Final = [
     BC_MASTER_OFF,
     BC_COVER_OPEN,
     BC_COVER_NOT_OPEN,
+    BC_DRYING,
+    BC_NOT_DRYING,
+    BC_AWNING,
+    BC_BLIND,
+    *STRATEGY_CONDITIONS,
 ]
 # The two forms of a fact: a row with both never applies
 BLIND_CONDITION_PAIRS: Final = [
@@ -213,6 +271,8 @@ BLIND_CONDITION_PAIRS: Final = [
     (BC_OCCUPIED, BC_NOT_OCCUPIED),
     (BC_MASTER_ON, BC_MASTER_OFF),
     (BC_COVER_OPEN, BC_COVER_NOT_OPEN),
+    (BC_DRYING, BC_NOT_DRYING),
+    (BC_AWNING, BC_BLIND),
 ]
 # Older blind conditions, now the row's modes (converted when read)
 LEGACY_MODE_CONDITIONS: Final = {
@@ -227,6 +287,9 @@ RULE_MASTER: Final = "master_off"
 RULE_OVERRIDE: Final = "override"
 RULE_MODE_MANUAL: Final = "mode_manual"
 RULE_MODE_SET: Final = "mode_set"
+RULE_DRY: Final = "dry_after_rain"
+RULE_AWNINGS_IN: Final = "awnings_blinds_only"
+RULE_AWNINGS_BY_HAND: Final = "awnings_by_hand"
 RULE_HEAT: Final = "heat"
 RULE_SUN: Final = "sun"
 RULE_DEFAULT: Final = "default"
@@ -238,5 +301,7 @@ SERVICE_TIMEOUT: Final = 15  # seconds, for one cover action
 
 SERVICE_SET_MODE: Final = "set_mode"
 SERVICE_RESEND: Final = "resend"
+SERVICE_SET_AWNING_STRATEGY: Final = "set_awning_strategy"
+ATTR_STRATEGY: Final = "strategy"
 ATTR_MODE: Final = "mode"
 ATTR_SEND: Final = "send"

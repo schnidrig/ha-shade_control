@@ -40,7 +40,8 @@ instead, because nobody can check where the favourite one is.
 Set the blind's kind to *Awning*. Shade Control expects what Home
 Assistant expects of an awning: *open* means out, *closed* means in. So
 `open` and `closed` both send `close_cover` (in), and only `shade` sends
-the awning out. Position limits are for blinds only.
+the awning out. Position limits are for blinds only; an awning has
+*Furthest out* and *Least out* instead ([Awnings](awnings.md)).
 
 ## Covers that don't report back
 
