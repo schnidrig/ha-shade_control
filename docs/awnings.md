@@ -112,6 +112,11 @@ A blind with an **Open-limit sensor with awning** follows it: it stays
 open longer while the awning shades its window, wherever the awning is,
 whether Shade Control or you moved it.
 
+A narrow strip of sun, through the gap between two awnings for example,
+would bring the blind down anyway. sun_exposure's
+[*Sun allowed on the glass*](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/awnings.md#a-window-under-an-awning)
+on the window lets such a strip be.
+
 It follows the plain open-limit sensor instead (shades as if there were
 no awning):
 
