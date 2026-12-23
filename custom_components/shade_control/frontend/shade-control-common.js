@@ -584,6 +584,19 @@ export function collect(entities, hass, windowEntities) {
     if (cover?.attributes?.device_class === "awning") blind.awning = true;
     const inputs = hass.states?.[blind.target]?.attributes?.inputs || {};
     blind.sun = inputs.sun_sensor || null;
+    // Its sun_exposure awning (awnings add-on): the Clear-sky extension it
+    // follows, for sun_exposure's awning card
+    const extension = inputs.extension_sensor;
+    blind.sunAwning =
+      (typeof extension === "string" &&
+        entities.some(
+          (e) =>
+            e.entity_id === extension &&
+            e.platform === "sun_exposure" &&
+            e.unique_id?.startsWith("awning_")
+        ) &&
+        extension) ||
+      null;
     // The window: from the sun sensor, else from the other inputs that can
     // be a window's (a blind may have a sun sensor of its own, such as a
     // lux sensor, and still use its window's profile angle or open limit)

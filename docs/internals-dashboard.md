@@ -243,7 +243,11 @@ flow takes the stored values as the first three steps would unchanged
   (`## …`, text only, full width) above their blinds, so they stand out
   from the blinds' names.
 - Awnings page (only with awnings): the status card (`awnings: true`),
-  the groups card with all awnings, and per awning the blind card.
+  the groups card with all awnings, and per awning a section with the
+  blind card and, if its target sensor's input `extension_sensor` is a
+  sun_exposure awning's entity (unique ID `awning_…`) and sun_exposure's
+  `sun-exposure-awning-card` is defined, that card below it (`awning:` the
+  extension sensor).
 - Decisions page: the status card; the sensors card and the inputs card
   (all inputs, with their rows), each across all columns; then per blind
   (blinds first, then awnings) the why card, the timeline card and the
@@ -256,7 +260,8 @@ flow takes the stored values as the first three steps would unchanged
   can't scroll to a section).
 - Sun pages: if sun_exposure's strategy is there (the same wait as for
   `windowEntities`), its `generate` with the option `sun` (its `columns`,
-  `group_by`, `order`), its pages appended unchanged but without icons,
+  `group_by`, `order`) and `awnings: false` (its Awnings page left out:
+  ours has its awning cards), its pages appended unchanged but without icons,
   so all tabs show names. If it throws, the dashboard has no sun pages
   instead of failing.
 - Labels in English and German (by the user's language); entity states

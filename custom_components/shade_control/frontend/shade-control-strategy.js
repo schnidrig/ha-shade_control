@@ -327,6 +327,9 @@ function blindsView(found, hass, t, config, decisionsPath) {
   };
 }
 
+// sun_exposure's awning card (an interface between the two repositories)
+const SUN_AWNING_CARD = "sun-exposure-awning-card";
+
 function awningsView(found, hass, t, config, decisionsPath) {
   const columns = config.columns || DEFAULT_COLUMNS;
   const awnings = sortBlinds(
@@ -352,11 +355,23 @@ function awningsView(found, hass, t, config, decisionsPath) {
           },
         ],
       },
-      {
+      // Each awning with sun_exposure's awning card below its own (its
+      // preview, extension and targets), if it follows one of its awnings
+      ...awnings.map((awning) => ({
         type: "grid",
-        column_span: Math.min(awnings.length, columns),
-        cards: awnings.map((awning) => blindCard(awning, decisionsPath)),
-      },
+        cards: [
+          blindCard(awning, decisionsPath),
+          ...(awning.sunAwning && customElements.get(SUN_AWNING_CARD)
+            ? [
+                {
+                  type: `custom:${SUN_AWNING_CARD}`,
+                  awning: awning.sunAwning,
+                  grid_options: { columns: 12 },
+                },
+              ]
+            : []),
+        ],
+      })),
     ],
   };
 }
@@ -428,12 +443,13 @@ function decisionsViews(found, hass, t, config) {
 /**
  * sun_exposure's pages, from its strategy's generate (an interface between
  * the two repositories), with the sun: options. Without icons, so their
- * tabs show names as ours do. None if sun_exposure isn't there or fails.
+ * tabs show names as ours do. Without its Awnings page (awnings: false):
+ * its awning cards are on ours. None if sun_exposure isn't there or fails.
  */
 async function sunViews(sun, config, hass) {
   if (!sun?.generate) return [];
   try {
-    const { views } = await sun.generate(config.sun ?? {}, hass);
+    const { views } = await sun.generate({ ...(config.sun ?? {}), awnings: false }, hass);
     return (views ?? []).map(({ icon, ...view }) => view);
   } catch (err) {
     console.error("shade-control: sun_exposure's pages failed", err);

@@ -22,6 +22,9 @@ notice. Changes to the docs alone are at the end of each day.
 - A row's own shade action can say **Ignore the awning**.
 - New blind conditions: *Is an awning*, *Is a blind*, *Drying after
   rain*. New recipes: *Awning not needed: in*, *Frost: awning in*.
+- On the dashboard's *Awnings* page, an awning that follows sun_exposure's
+  *Clear-sky extension* also gets sun_exposure's awning card: its
+  preview, how far out it should be, and what its windows and areas need.
 
 ## 2026-12-21
 

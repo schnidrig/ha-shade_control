@@ -71,7 +71,11 @@ its modes.
 
 If you have awnings: the same house card (its banner says when wind or
 rain protection keeps them in), retract, stop and extend for all awnings,
-and a card per awning.
+and a card per awning. An awning that follows sun_exposure's *Clear-sky
+extension* also gets sun_exposure's
+[awning card](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/awnings.md#the-awning-card)
+below its own: its preview, how far out it should be, and what each window
+and area behind it needs.
 
 ### Decisions
 

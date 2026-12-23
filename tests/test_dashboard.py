@@ -58,7 +58,7 @@ async def test_serves_the_dashboard_strategy(hass: HomeAssistant, hass_client) -
     # sun_exposure's dashboard: its windows (for the facades) and its pages
     assert "ll-strategy-dashboard-sun-exposure" in common
     assert "windowEntities" in common
-    assert "sun.generate(config.sun" in strategy
+    assert "sun.generate({ ...(config.sun ?? {}), awnings: false }" in strategy
     # The cards are defined and offered in the card picker
     for text, card_type in (
         (card, "blind"),
