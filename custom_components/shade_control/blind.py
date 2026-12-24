@@ -856,7 +856,24 @@ class Blind:
             state = self.hass.states.get(cover)
             if state is not None and state.state in MOVING_STATES:
                 return True
-        return any(b.id in queued for b in self._awnings())
+        return any(
+            b.id in queued and b.would_move(queued[b.id]) for b in self._awnings()
+        )
+
+    def would_move(self, command: Command) -> bool:
+        """Whether a command of this blind's would move its cover: not one
+        that sends it where it already is (an awning in, sent in again,
+        doesn't move, and nobody would tell the blinds behind it)."""
+        state = self.cover_state()
+        if state is None or state.state in MOVING_STATES:
+            return True
+        position = state.attributes.get("current_position")
+        if position is None:
+            return True
+        target = {"close_cover": 0, "open_cover": 100}.get(
+            command.service, command.data.get("position")
+        )
+        return command.then is not None or target is None or target != position
 
     def _extension_position(self) -> int | None:
         """An awning's position from its extension sensor: rounded up

@@ -144,8 +144,8 @@ target:
     - switch.kitchen_ignore_awning
 ```
 
-While one of its awnings is moving or has a command waiting, the blind
-holds its lift; once the awning has stopped, it follows the open limit at
+While one of its awnings is moving or has a command waiting that will move
+it, the blind holds its lift; once the awning has stopped, it follows the open limit at
 once. So the awning goes out before the blind would come down, and when
 the awning comes in (wind, nobody home), the blind follows straight away.
 

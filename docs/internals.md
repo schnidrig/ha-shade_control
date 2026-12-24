@@ -383,7 +383,9 @@ covers):
   with `open_limit_awning_sensor`. Turning it clears `follower.moved_at`
   and refreshes at once: the lift follows without the interval.
 - `awning_busy`: one of its awnings is `opening`/`closing`, or has a
-  command in the queue. Then a new `shade` command with the lift following
+  command in the queue that will move it (`would_move`: not one that
+  sends it where it already is, such as in while in, which no state change
+  would end). Then a new `shade` command with the lift following
   the open limit isn't sent (reason "waiting for the awning in front to
   stop"), and the lift isn't followed. When it ends, `follower.moved_at`
   is cleared: the lift follows at once, without the interval. An awning's

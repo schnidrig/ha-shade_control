@@ -155,16 +155,14 @@ async def test_valance_follows_and_comes_up_first(
     assert positions(covers, "cover.valance") == [100]
 
 
-async def test_the_valance_alone(
-    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
-) -> None:
+async def test_the_valance_alone(hass: HomeAssistant, covers, setup) -> None:
     """Low sun from the side: the extension 0, the valance fully down. The
     awning stays in, the valance comes down, and the blind behind it counts
-    the awning's shade (once the awning's command is through)."""
+    the awning's shade, at once."""
     inputs(hass, extension="0")
     add_cover(hass, "cover.valance", "open", device_class="awning")
     hass.states.async_set("sensor.valance", "100")
-    entry = await setup(
+    await setup(
         {"lift_change": 5},
         [
             awning(valance_cover="cover.valance", valance_sensor="sensor.valance"),
@@ -175,9 +173,7 @@ async def test_the_valance_alone(
     assert positions(covers, "cover.valance") == [0]
     assert all(p == 0 for p in positions(covers, "cover.awning"))
     assert ("open_cover", "cover.awning") not in covers.simple()
-    freezer.tick(timedelta(minutes=1))
-    async_fire_time_changed(hass)
-    await wait_idle(hass, entry)
+    # At once: the awning, sent in while in, doesn't move
     assert positions(covers, "cover.b") == [80]
 
 
