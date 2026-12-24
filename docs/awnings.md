@@ -60,6 +60,11 @@ A valance with its own motor follows its sensor (sun_exposure's
 For everything else (in, wind, rain, another shade action) it comes up,
 before the awning comes in.
 
+With low sun from the side, sun_exposure may ask for the valance alone
+(extension 0, valance down): further out, the sun would get past its end.
+The awning then stays in with the valance down, and the blinds behind it
+count its shade.
+
 ## Dry after rain
 
 Fabric rolled up wet gets mildew. With **Dry after rain** set, an awning
