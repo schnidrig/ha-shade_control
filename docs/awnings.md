@@ -162,4 +162,5 @@ that follows the extension comes in by itself once the sun is off its
 windows and areas. It also helps one that follows the extension: sun_exposure
 turns *Needed* off when the awning, fully out, would shade only a sliver
 (low winter sun from the side, under the awning), while the extension still
-says 100. With the recipe, the awning stays in then.
+says 100. With the recipe, the awning stays in then. How big a sliver is
+the awning's setting *Least shade worth extending* in sun_exposure.
