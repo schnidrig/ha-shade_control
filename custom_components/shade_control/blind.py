@@ -900,10 +900,11 @@ class Blind:
     def _valance(self, target: str, action: ShadeAction | None) -> None:
         """A motorised valance: follows its sensor (% down) while the
         awning follows the extension; up for everything else (before the
-        awning comes in: it's queued first)."""
+        awning comes in: it's queued first). Its cover counts like an
+        awning's: 0 up (in), 100 fully down (out)."""
         if not self.valance_cover:
             return
-        position = 100
+        position = 0  # up: in, as an awning's cover counts
         if (
             target == TARGET_SHADE
             and action is not None
@@ -915,11 +916,11 @@ class Blind:
             if down is None:
                 return  # unknown: as it is
             step = int(self.settings[CONF_LIFT_CHANGE])
-            position = 100 - step_up(down, step)
+            position = step_up(down, step)
             if (
                 self.valance_sent is not None
-                and self.valance_sent < position < 100
-                and position - self.valance_sent < step
+                and 0 < position < self.valance_sent
+                and self.valance_sent - position < step
             ):
                 return  # up (less shade) only by the minimum change
         if position == self.valance_sent:

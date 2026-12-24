@@ -343,10 +343,11 @@ awning settings: it takes the same code path as before.
 **Motorised valance** (`valance_cover`, `valance_sensor` in % down): a
 `Command` with `entity` set, queued in its own slot (`blind.id|entity`)
 so it doesn't replace the awning's command; not watched for hand moves.
-Position = 100 − the sensor rounded up to the step; down at any change,
+Its cover counts like an awning's: 0 up (in), 100 fully down (out).
+Position = the sensor rounded up to the step; down at any change,
 up only by a whole step or fully. While the target is `shade` with
 `follow_extension` it follows (after the awning's command); for any
-other target it goes to 100, queued before the awning's command (up
+other target it goes to 0, queued before the awning's command (up
 before in). Sensor unknown: as it is. `valance_sent` isn't stored: after
 a restart the first value is sent.
 

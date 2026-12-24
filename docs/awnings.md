@@ -57,6 +57,7 @@ Wind and rain protection always bring the awning in, whatever the limits.
 
 A valance with its own motor follows its sensor (sun_exposure's
 *Clear-sky valance*, in % down) while the awning follows the extension.
+Its cover counts like an awning's: 0 % is up (in), 100 % fully down.
 For everything else (in, wind, rain, another shade action) it comes up,
 before the awning comes in.
 

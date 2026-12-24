@@ -132,12 +132,12 @@ async def test_valance_follows_and_comes_up_first(
         {"lift_change": 5},
         [awning(valance_cover="cover.valance", valance_sensor="sensor.valance")],
     )
-    # Out first, then the valance 30 % down (position 70)
+    # Out first, then the valance 30 % down (position 30, as an awning counts)
     assert covers.simple() == [
         ("set_cover_position", "cover.awning"),
         ("set_cover_position", "cover.valance"),
     ]
-    assert positions(covers, "cover.valance") == [70]
+    assert positions(covers, "cover.valance") == [30]
     covers.clear()
     hass.states.async_set("sensor.valance", "50")
     await wait_idle(hass, entry)
@@ -147,12 +147,12 @@ async def test_valance_follows_and_comes_up_first(
     freezer.tick(timedelta(minutes=16))
     async_fire_time_changed(hass)
     await wait_idle(hass, entry)
-    # Up before the awning comes in
+    # Up (0) before the awning comes in
     assert covers.simple() == [
         ("set_cover_position", "cover.valance"),
         ("close_cover", "cover.awning"),
     ]
-    assert positions(covers, "cover.valance") == [100]
+    assert positions(covers, "cover.valance") == [0]
 
 
 async def test_the_valance_alone(hass: HomeAssistant, covers, setup) -> None:
@@ -170,7 +170,7 @@ async def test_the_valance_alone(hass: HomeAssistant, covers, setup) -> None:
         ],
     )
     assert hass.states.get("sensor.awning_target").state == "shade"
-    assert positions(covers, "cover.valance") == [0]
+    assert positions(covers, "cover.valance") == [100]
     assert all(p == 0 for p in positions(covers, "cover.awning"))
     assert ("open_cover", "cover.awning") not in covers.simple()
     # At once: the awning, sent in while in, doesn't move
