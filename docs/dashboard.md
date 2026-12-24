@@ -143,7 +143,9 @@ strategy:
   [the options of its dashboard](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/dashboard.md).
 
 The blinds are in the order the sun goes round the house when they have a
-sun_exposure window, else by name.
+sun_exposure window, else by name. Windows placed on a facade (for
+[awnings](awnings.md)) are in their order along it, as on sun_exposure's
+pages.
 
 ## Cards on your own dashboards
 

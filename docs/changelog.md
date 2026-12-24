@@ -8,8 +8,10 @@ notice. Changes to the docs alone are at the end of each day.
 - **[Awnings](awnings.md)** (optional): an awning can follow
   sun_exposure's *Clear-sky extension*, going out just as far as needed;
   *Furthest out* and *Least out* limits; a motorised valance that follows
-  its own sensor.
+  its own sensor (its cover counts like an awning's: 0 % up).
 - An awning's mode *Manual* is now labelled *By hand*.
+- On the dashboard, blinds whose windows sun_exposure places on a facade
+  are in their order along it, as on sun_exposure's pages.
 - **Blinds behind an awning** follow sun_exposure's *Open limit with
   awning*, wherever the awning is (also moved by hand), and hold while it
   moves. Their new switch **Ignore the awning** makes them shade as if

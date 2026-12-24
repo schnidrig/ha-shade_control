@@ -639,6 +639,10 @@ export function collect(entities, hass, windowEntities, awningEntities = null) {
       window = windowEntities(inputs[key], entities, hass);
     }
     blind.orientation = window?.orientation ?? null;
+    // Placed on a facade (sun_exposure's awnings add-on): the facade's
+    // orientation and how far along the house, for the order
+    blind.facing = window?.facing ?? null;
+    blind.along = window?.along ?? null;
     blind.clearSky = window?.clearSky ?? null;
     blind.sunshine = window?.sunshine ?? null;
     blind.sunUntil = window?.until ?? null;

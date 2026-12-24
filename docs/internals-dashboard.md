@@ -230,7 +230,10 @@ flow takes the stored values as the first three steps would unchanged
   (from the sun sensor, else from the profile angle or the open limit
   input, so a blind with a sun sensor of its own still has its window):
   its clear-sky sensors and its orientation (waiting up to 3 s for its
-  file): blinds are ordered the way the sun goes round, and grouped into
+  file): blinds are ordered the way the sun goes round (a window placed on
+  a facade by the facade's orientation, `facing`; facing the same way,
+  placed ones first, by `along`, reversed in the southern hemisphere, then
+  by name, as in sun_exposure's `windows()`), and grouped into
   facades (within 45° of north, east, south, west; only facades with
   blinds). A blind without an orientation gets its facade from `facades`:
   a label on its paced cover or its device.

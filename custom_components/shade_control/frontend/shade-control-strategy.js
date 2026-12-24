@@ -119,12 +119,27 @@ function byName(a, b) {
   return a.name.localeCompare(b.name);
 }
 
-/** The blinds the way the sun goes round, then by name; without one, last. */
+/**
+ * The blinds the way the sun goes round (by their window's facade if it's
+ * placed on one, as in sun_exposure), then on a facade along the house the
+ * way the sun goes, then by name; without an orientation, last.
+ */
 function sortBlinds(blinds, hass) {
   const latitude = hass.config?.latitude ?? 0;
-  const position = (b) =>
-    b.orientation === null ? Infinity : sunOrder(b.orientation, latitude);
-  return [...blinds].sort((a, b) => position(a) - position(b) || byName(a, b));
+  const placed = (b) => b.facing !== null && b.facing !== undefined && typeof b.along === "number";
+  const position = (b) => {
+    const facing = placed(b) ? b.facing : b.orientation;
+    return facing === null || facing === undefined ? Infinity : sunOrder(facing, latitude);
+  };
+  // Facing the same way: placed ones first, along the house, then the others
+  const along = (a, b) => {
+    if (placed(a) !== placed(b)) return placed(a) ? -1 : 1;
+    if (!placed(a)) return 0;
+    return (a.along - b.along) * (latitude < 0 ? -1 : 1);
+  };
+  return [...blinds].sort(
+    (a, b) => position(a) - position(b) || along(a, b) || byName(a, b)
+  );
 }
 
 /** floor if any blind's area has one, else area if any has one, else none. */
