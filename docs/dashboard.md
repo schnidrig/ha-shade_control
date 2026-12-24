@@ -41,7 +41,9 @@ For everyone in the house:
    (*Sun now, until 13:25*) or when it comes next (*Next sun 14:00*).
 4. **The view out of the window**, with sun_exposure: today's sun path
    and where the sun is now. Tap it to see it larger. On a phone it's
-   folded away behind *View out of the window*.
+   folded away behind *View out of the window*. An awning that follows
+   sun_exposure has none; its sun line and bar of today count the sun on
+   any of its windows and areas ([Awnings](awnings.md)).
 5. **Today**, with sun_exposure: amber where the sun shone in, pale where
    it could have but clouds kept it out, hatched where the clear-sky sun
    is still to come. The line is now.

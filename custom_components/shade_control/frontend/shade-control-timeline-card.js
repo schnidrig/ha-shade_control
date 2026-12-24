@@ -14,7 +14,9 @@
  * while its sun_exposure window's clear-sky sun was on, and ahead of now
  * today's periods (the forecast: the clear-sky sensor's periods_today,
  * else the window's clear-sky calendar, which sun_exposure leaves
- * disabled), each with its times. A line marks now.
+ * disabled), each with its times. For an awning that follows a
+ * sun_exposure awning, the clear-sky sun on any of the windows and areas
+ * it shades (their histories and periods_today merged). A line marks now.
  *
  * ‹ day › in the head goes back to earlier days (the date opens a date
  * picker): the whole day from the history, no forecast. The log card of
@@ -34,6 +36,8 @@ const {
   findBlind,
   formatTime,
   handleDayNav,
+  mergeIntervals,
+  mergedPeriods,
   nextDay,
   onDayChange,
   periods,
@@ -148,7 +152,16 @@ class ShadeControlTimelineCard extends HTMLElement {
 
   _entities() {
     const b = this._blind;
-    return b ? [b.target, b.sun, b.clearSky, b.cover, b.override].filter(Boolean) : [];
+    return b ? [b.target, b.sun, ...this._clearSky(), b.cover, b.override].filter(Boolean) : [];
+  }
+
+  /**
+   * The Clear-sky sun sensors of the lane: the window's, or for an awning
+   * that follows a sun_exposure awning, those of all its windows and areas.
+   */
+  _clearSky() {
+    const b = this._blind;
+    return b?.targets ?? (b?.clearSky ? [b.clearSky] : []);
   }
 
   /** The entities whose attributes the card needs (position, hand moves). */
@@ -159,6 +172,12 @@ class ShadeControlTimelineCard extends HTMLElement {
 
   /** Today's clear-sky periods from the clear-sky sensor, if it has them. */
   _periodsToday() {
+    if (this._blind?.targets) {
+      return mergedPeriods(this._hass, this._blind.targets).map((p) => ({
+        start: { dateTime: new Date(p.from).toISOString() },
+        end: { dateTime: new Date(p.to).toISOString() },
+      }));
+    }
     const periods = this._hass.states[this._blind?.clearSky]?.attributes?.periods_today;
     if (!Array.isArray(periods)) return null;
     return periods.map((p) => ({ start: { dateTime: p.start }, end: { dateTime: p.end } }));
@@ -197,7 +216,7 @@ class ShadeControlTimelineCard extends HTMLElement {
         attributed.length
           ? hass.callWS({ ...period, entity_ids: attributed, minimal_response: false, no_attributes: false })
           : Promise.resolve({}),
-        b.clearSkyCalendar && !(today && this._periodsToday())
+        b.clearSkyCalendar && !b.targets && !(today && this._periodsToday())
           ? hass
               .callApi(
                 "GET",
@@ -279,20 +298,21 @@ class ShadeControlTimelineCard extends HTMLElement {
     }
 
     // Clear-sky sun: so far from its history, ahead from the calendar
-    if (b.clearSky || b.clearSkyCalendar) {
+    const clearSky = this._clearSky();
+    if (clearSky.length || (!b.targets && b.clearSkyCalendar)) {
       const segs = [];
       const time = (ms) => formatTime(hass, new Date(ms));
-      if (b.clearSky) {
-        for (const p of periods(history[b.clearSky], from, until).filter((p) => p.state === "on")) {
-          segs.push(seg(p.from, p.to, SUN, `${time(p.from)}–${time(p.to)}`));
-        }
-      }
+      // So far: while it (any of them) was on
+      const shone = mergeIntervals(
+        clearSky.flatMap((id) => periods(history[id], from, until).filter((p) => p.state === "on"))
+      );
+      for (const p of shone) segs.push(seg(p.from, p.to, SUN, `${time(p.from)}–${time(p.to)}`));
       for (const event of events ?? []) {
         const start = Date.parse(event.start?.dateTime ?? event.start?.date ?? "");
         const end = Date.parse(event.end?.dateTime ?? event.end?.date ?? "");
         if (Number.isNaN(start) || Number.isNaN(end)) continue;
         // Without the history, the calendar shows the whole day
-        const ahead = b.clearSky ? Math.max(start, until) : start;
+        const ahead = clearSky.length ? Math.max(start, until) : start;
         if (end > ahead) segs.push(seg(ahead, end, SUN, `${time(start)}–${time(end)}`, ahead >= until));
       }
       lanes.push([t.clearSky, segs.join("")]);

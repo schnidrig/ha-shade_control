@@ -80,7 +80,12 @@ flow takes the stored values as the first three steps would unchanged
   where clouds kept the sun out, hatched ahead of now, with a line for
   now (moved every minute; the history is loaded again when *Sunshine*
   changes, at most every 20 s, and every 5 minutes; without a *Sunshine*
-  the clear-sky sun counts as shone); a
+  the clear-sky sun counts as shone). An awning whose `extension_sensor`
+  is a sun_exposure awning's: sun_exposure's `awningEntities` gives its
+  targets' *Clear-sky sun* sensors; no view, and the sun line and the bar
+  take their `periods_today` (and `periods_tomorrow` for *Next sun*)
+  merged, sun on any target, with the awning's own sun sensor as the
+  sunshine; a
   drawing of the position
   (tap: the cover's dialog) with open, stop, close (an awning reaches
   out from the wall: retract, stop, extend); the slats where the cover
@@ -139,7 +144,9 @@ flow takes the stored values as the first three steps would unchanged
   lighter and striped: the forecast; from the sensor's `periods_today`,
   else the events of the window's clear-sky calendar (translation key
   `clear_sky_sun`; sun_exposure leaves it disabled); without the sensor
-  the calendar for the whole day), Position (the cover's
+  the calendar for the whole day; for an awning with sun_exposure
+  targets, their sensors' histories and `periods_today` merged, no
+  calendar), Position (the cover's
   `current_position`, else open 100 and closed 0, as a step line; a mark
   at the start of each hand move from the override sensor's `last_move`,
   its text as the title; a click on a mark shows it below the lanes, as

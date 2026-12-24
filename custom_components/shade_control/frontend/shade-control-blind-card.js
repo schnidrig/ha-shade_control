@@ -26,6 +26,9 @@
  *
  * The bar's clear-sky sun comes from the Clear-sky sun's periods_today, the
  * sunshine so far from the recorder's history of the window's Sunshine.
+ * An awning that follows a sun_exposure awning shows no window's view, and
+ * its line and bar take the clear-sky sun on any of its windows and areas
+ * together, the sunshine from its own sun sensor.
  */
 
 const VERSION = new URL(import.meta.url).search;
@@ -41,6 +44,7 @@ const {
   findBlind,
   fire,
   formatTime,
+  mergedPeriods,
   periods,
   startOfDay,
   targetColour,
@@ -202,7 +206,7 @@ class ShadeControlBlindCard extends HTMLElement {
   }
 
   set hass(hass) {
-    const sunshine = this._blind?.sunshine;
+    const sunshine = this._shoneFrom();
     const changed = this._hass && sunshine && hass.states[sunshine] !== this._hass.states[sunshine];
     this._hass = hass;
     if (this._blind === undefined && !this._finding) this._find();
@@ -248,11 +252,21 @@ class ShadeControlBlindCard extends HTMLElement {
     this._loadSunshine(true);
   }
 
+  /**
+   * What says where the sun shone today: the window's Sunshine; for a
+   * sun_exposure awning (several targets), its own sun sensor.
+   */
+  _shoneFrom() {
+    const b = this._blind;
+    return (b?.targets ? b.sun : b?.sunshine) || null;
+  }
+
   /** When the sun shone in today so far: the history of the window's Sunshine. */
   async _loadSunshine(force = false) {
     const hass = this._hass;
-    const { clearSky, sunshine } = this._blind ?? {};
-    if (!hass || !clearSky || !sunshine) return;
+    const b = this._blind ?? {};
+    const sunshine = this._shoneFrom();
+    if (!hass || !(b.clearSky || b.targets?.length) || !sunshine) return;
     const now = Date.now();
     if (!force && now - (this._loaded ?? 0) < THROTTLE) {
       // Too soon: with the next tick
@@ -280,7 +294,7 @@ class ShadeControlBlindCard extends HTMLElement {
       console.error(`${CARD}: loading the history of ${sunshine} failed`, err);
     }
     // Another blind was picked meanwhile
-    if (this._blind?.sunshine !== sunshine) return;
+    if (this._shoneFrom() !== sunshine) return;
     this._shone = shone;
     this._updateSunBar();
   }
@@ -297,7 +311,7 @@ class ShadeControlBlindCard extends HTMLElement {
     if (!b) return [];
     return [
       b.cover, b.target, b.mode, b.ignoreAwning, b.override, b.sun, b.clearSky, b.sunshine,
-      b.sunUntil, b.sunNext, b.view,
+      b.sunUntil, b.sunNext, b.view, ...(b.targets ?? []),
     ].map((entity) => (entity ? this._hass.states[entity] : null));
   }
 
@@ -451,7 +465,8 @@ class ShadeControlBlindCard extends HTMLElement {
 
   /**
    * The sun sensor (the icon) and, if it's a sun_exposure window, until when
-   * the clear-sky sun shines in or when it comes next.
+   * the clear-sky sun shines in or when it comes next; for a sun_exposure
+   * awning, on any of the windows and areas it shades.
    */
   _sunLine(t) {
     const hass = this._hass;
@@ -459,13 +474,24 @@ class ShadeControlBlindCard extends HTMLElement {
     const sensor = b.sun ? hass.states[b.sun] : null;
     if (!sensor) return "";
     const on = sensor.state === "on";
-    const now = hass.states[b.clearSky || b.sunshine];
-    const until = dateOf(hass.states[b.sunUntil]);
-    const next = dateOf(hass.states[b.sunNext]);
     let text;
-    if (now?.state === "on" && until) text = t.card.sunUntil(when(hass, until, t));
-    else if (now?.state !== "on" && next) text = t.card.sunNext(when(hass, next, t));
-    else text = on ? t.card.sunOn : t.card.sunOff;
+    if (b.targets) {
+      // An awning: the clear-sky sun on any of its windows and areas
+      const list = mergedPeriods(hass, b.targets, true);
+      const ms = Date.now();
+      const current = list.find((p) => p.from <= ms && ms < p.to);
+      const coming = list.find((p) => p.from > ms);
+      if (current) text = t.card.sunUntil(when(hass, new Date(current.to), t));
+      else if (coming) text = t.card.sunNext(when(hass, new Date(coming.from), t));
+      else text = on ? t.card.sunOn : t.card.sunOff;
+    } else {
+      const now = hass.states[b.clearSky || b.sunshine];
+      const until = dateOf(hass.states[b.sunUntil]);
+      const next = dateOf(hass.states[b.sunNext]);
+      if (now?.state === "on" && until) text = t.card.sunUntil(when(hass, until, t));
+      else if (now?.state !== "on" && next) text = t.card.sunNext(when(hass, next, t));
+      else text = on ? t.card.sunOn : t.card.sunOff;
+    }
     return `<div class="sun ${on ? "on" : ""}">
       <ha-icon icon="${on ? "mdi:white-balance-sunny" : "mdi:weather-cloudy"}"></ha-icon>
       <span>${escape(text)}</span></div>`;
@@ -479,11 +505,17 @@ class ShadeControlBlindCard extends HTMLElement {
   _sunBar(t) {
     const hass = this._hass;
     const b = this._blind;
-    const list = b.clearSky ? hass.states[b.clearSky]?.attributes?.periods_today : null;
-    if (!Array.isArray(list)) return "";
-    const today = list
-      .map((p) => ({ from: Date.parse(p.start), to: Date.parse(p.end) }))
-      .filter((p) => p.from < p.to);
+    let today;
+    if (b.targets) {
+      if (!b.targets.length) return "";
+      today = mergedPeriods(hass, b.targets);
+    } else {
+      const list = b.clearSky ? hass.states[b.clearSky]?.attributes?.periods_today : null;
+      if (!Array.isArray(list)) return "";
+      today = list
+        .map((p) => ({ from: Date.parse(p.start), to: Date.parse(p.end) }))
+        .filter((p) => p.from < p.to);
+    }
     const now = Date.now();
     const [from, to] = daylightToday(hass);
     const pct = (at) => ((Math.min(Math.max(at, from), to) - from) / (to - from)) * 100;
@@ -493,7 +525,7 @@ class ShadeControlBlindCard extends HTMLElement {
         : "";
     // Without a Sunshine, all that's known is the clear-sky sun
     let shone = today;
-    if (b.sunshine) shone = this._shone?.day === startOfDay(hass).getTime() ? this._shone.on : [];
+    if (this._shoneFrom()) shone = this._shone?.day === startOfDay(hass).getTime() ? this._shone.on : [];
     const parts = [];
     for (const p of today) {
       const past = Math.min(p.to, now);

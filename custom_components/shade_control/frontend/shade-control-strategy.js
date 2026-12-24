@@ -474,7 +474,8 @@ class ShadeControlDashboardStrategy extends HTMLElement {
       sunExposure(hass),
     ]);
     const windowEntities = sun?.windowEntities?.bind(sun) ?? null;
-    const found = collect(entities, hass, windowEntities);
+    const awningEntities = sun?.awningEntities?.bind(sun) ?? null;
+    const found = collect(entities, hass, windowEntities, awningEntities);
     const t = texts(hass);
     const path = decisionsPath();
     return {

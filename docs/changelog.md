@@ -25,6 +25,9 @@ notice. Changes to the docs alone are at the end of each day.
 - On the dashboard's *Awnings* page, an awning that follows sun_exposure's
   *Clear-sky extension* also gets sun_exposure's awning card: its
   preview, how far out it should be, and what its windows and areas need.
+  Its own card no longer shows one window's view, and its *Sun now,
+  until …* / *Next sun …*, its bar of today and the clear-sky sun lane
+  on its *Decisions* page count the sun on any of its windows and areas.
 
 ## 2026-12-21
 

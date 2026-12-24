@@ -536,13 +536,46 @@ export async function sunExposure(hass) {
 }
 
 /**
+ * The clear-sky periods of several Clear-sky sun sensors together (sun on
+ * any of them), from their periods_today and, with tomorrow, also
+ * periods_tomorrow: [{ from, to }] in ms, sorted, overlaps merged.
+ */
+export function mergedPeriods(hass, ids, tomorrow = false) {
+  const list = [];
+  for (const id of ids ?? []) {
+    const attributes = hass.states?.[id]?.attributes ?? {};
+    for (const key of tomorrow ? ["periods_today", "periods_tomorrow"] : ["periods_today"]) {
+      for (const p of Array.isArray(attributes[key]) ? attributes[key] : []) {
+        const from = Date.parse(p.start);
+        const to = Date.parse(p.end);
+        if (from < to) list.push({ from, to });
+      }
+    }
+  }
+  return mergeIntervals(list);
+}
+
+/** Intervals [{ from, to }] sorted, overlapping or touching ones joined. */
+export function mergeIntervals(list) {
+  const merged = [];
+  for (const p of [...list].sort((a, b) => a.from - b.from)) {
+    const last = merged[merged.length - 1];
+    if (last && p.from <= last.to) last.to = Math.max(last.to, p.to);
+    else merged.push({ from: p.from, to: p.to });
+  }
+  return merged;
+}
+
+/**
  * The controller's entities, and the blinds and awnings: each with its
  * name, kind, area and floor (its device's), its entities by role, its sun
  * sensor (from the target sensor's inputs) and, if one of the inputs is a
  * sun_exposure window's, the window's orientation, clear-sky sensors and
- * view. Only enabled entities.
+ * view; for an awning that follows a sun_exposure awning, no view but
+ * targets: the Clear-sky sun sensors of the windows and areas it shades
+ * (awningEntities). Only enabled entities.
  */
-export function collect(entities, hass, windowEntities) {
+export function collect(entities, hass, windowEntities, awningEntities = null) {
   const controller = {};
   const groupCovers = {};
   const blinds = new Map();
@@ -612,6 +645,15 @@ export function collect(entities, hass, windowEntities) {
     blind.sunNext = window?.next ?? null;
     // The view out of the window (its picture, an image entity)
     blind.view = window?.view || window?.wide || null;
+    // An awning that follows a sun_exposure awning shades several windows
+    // and areas: no one window's view (sun_exposure's awning card shows the
+    // awning), and the clear-sky sun of all its targets together
+    blind.targets = null;
+    const sunAwning = blind.sunAwning && awningEntities?.(blind.sunAwning, entities, hass);
+    if (sunAwning) {
+      blind.view = null;
+      blind.targets = sunAwning.clearSky;
+    }
     // The window's calendar of clear-sky sun (today's periods, ahead too)
     blind.clearSkyCalendar =
       (window?.entryId &&
@@ -659,7 +701,12 @@ export function findAll(hass) {
     foundCache = {
       list,
       found: Promise.all([list, sunExposure(hass)]).then(([entities, sun]) =>
-        collect(entities, hass, sun?.windowEntities?.bind(sun) ?? null)
+        collect(
+          entities,
+          hass,
+          sun?.windowEntities?.bind(sun) ?? null,
+          sun?.awningEntities?.bind(sun) ?? null
+        )
       ),
     };
   }
