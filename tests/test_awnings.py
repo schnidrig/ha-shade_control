@@ -340,6 +340,12 @@ async def test_suggestions_from_sun_exposure(hass: HomeAssistant) -> None:
     valance = reg.async_get_or_create(
         "sensor", "sun_exposure", "awning_abc_clear_sky_valance"
     ).entity_id
+    sunshine = reg.async_get_or_create(
+        "binary_sensor", "sun_exposure", "awning_abc_sunshine"
+    ).entity_id
+    needed = reg.async_get_or_create(
+        "binary_sensor", "sun_exposure", "awning_abc_clear_sky_awning_needed"
+    ).entity_id
     hass.states.async_set(
         extension, "40", {"cover": "cover.terrace", "valance_cover": "cover.valance"}
     )
@@ -347,6 +353,9 @@ async def test_suggestions_from_sun_exposure(hass: HomeAssistant) -> None:
     assert s["kind"] == "awning"
     assert s["extension_sensor"] == extension
     assert (s["valance_sensor"], s["valance_cover"]) == (valance, "cover.valance")
+    # Its own Sunshine and Clear-sky awning needed, not a window's
+    assert s["sun_sensor"] == sunshine
+    assert s["open_delay_enable"] == needed
 
     ent = reg.async_get_or_create("cover", "demo", "living_room_2")
     reg.async_update_entity(ent.entity_id, original_name="Living Room")

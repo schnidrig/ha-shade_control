@@ -14,8 +14,10 @@ as needed, or the blinds behind it to stay up while it shades.
    It gives the awning a *Clear-sky extension* and the windows under it an
    *Open limit with awning*.
 2. Add the awning as a blind, kind *Awning*. Shade Control fills in the
-   extension sensor from sun_exposure. Set the shade action to **Follow the
-   extension sensor**.
+   extension sensor from sun_exposure, and the awning's *Sunshine* as its
+   sun sensor (on while the awning is needed and the sun shines; give the
+   awning a *Sunshine sensor* in sun_exposure). Set the shade action to
+   **Follow the extension sensor**.
 3. Edit the blinds behind it. In *Lift that follows the open limit* they
    get the **Open-limit sensor with awning** and **Shaded by**, also
    filled in from sun_exposure.

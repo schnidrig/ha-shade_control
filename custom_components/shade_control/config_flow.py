@@ -367,8 +367,9 @@ def _public_ids(hass: HomeAssistant, cover: str) -> set[str]:
 
 def _sun_exposure_awning(hass: HomeAssistant, covers: set[str]) -> dict[str, str]:
     """sun_exposure's awning for a cover (its Clear-sky extension names the
-    cover): the extension sensor, and with a motorised valance its sensor
-    and cover. Empty if there is none."""
+    cover): the extension sensor, its Sunshine as the sun sensor and its
+    Clear-sky awning needed as the open-delay enable, and with a motorised
+    valance its sensor and cover. Empty if there is none."""
     registry = er.async_get(hass)
     for ent in registry.entities.values():
         if (
@@ -382,13 +383,24 @@ def _sun_exposure_awning(hass: HomeAssistant, covers: set[str]) -> dict[str, str
         if state is None or state.attributes.get("cover") not in covers:
             continue
         found = {CONF_EXTENSION_SENSOR: ent.entity_id}
-        if valance := state.attributes.get("valance_cover"):
-            prefix = ent.unique_id.removesuffix("_clear_sky_extension")
-            if sensor := registry.async_get_entity_id(
+        prefix = ent.unique_id.removesuffix("_clear_sky_extension")
+        for key, suffix in (
+            (CONF_SUN_SENSOR, "sunshine"),
+            (CONF_OPEN_DELAY_ENABLE, "clear_sky_awning_needed"),
+        ):
+            entity_id = registry.async_get_entity_id(
+                "binary_sensor", "sun_exposure", f"{prefix}_{suffix}"
+            )
+            if entity_id and not registry.async_get(entity_id).disabled:
+                found[key] = entity_id
+        valance = state.attributes.get("valance_cover")
+        if valance and (
+            sensor := registry.async_get_entity_id(
                 "sensor", "sun_exposure", f"{prefix}_clear_sky_valance"
-            ):
-                found[CONF_VALANCE_SENSOR] = sensor
-                found[CONF_VALANCE_COVER] = valance
+            )
+        ):
+            found[CONF_VALANCE_SENSOR] = sensor
+            found[CONF_VALANCE_COVER] = valance
         return found
     return {}
 
@@ -484,7 +496,11 @@ def suggest(hass: HomeAssistant, cover: str) -> dict[str, Any]:
     names = _cover_names(hass, cover)
     area = _area_of(hass, cover)
     if result[CONF_KIND] == KIND_AWNING:
-        result.update(_sun_exposure_awning(hass, {cover, *_public_ids(hass, cover)}))
+        awning = _sun_exposure_awning(hass, {cover, *_public_ids(hass, cover)})
+        result.update(awning)
+        if awning:
+            # It shades several windows and areas: not one window's sensors
+            return result
     windows = _sun_exposure_windows(hass)
     match = _window_for(windows, names)
     if match is None and area is not None:

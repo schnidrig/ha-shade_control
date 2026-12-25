@@ -11,9 +11,9 @@ shade_control:
 | *Profile angle* | **Profile angle sensor** (block the sun) |
 | *Clear-sky open limit* | **Open limit sensor** (follow the open limit) |
 
-Under an awning, sun_exposure also gives *Clear-sky extension* for the
-awning and *Open limit with awning* for the windows behind it: see
-[Awnings](awnings.md).
+Under an awning, sun_exposure also gives *Clear-sky extension* and
+*Sunshine* for the awning and *Open limit with awning* for the windows
+behind it: see [Awnings](awnings.md).
 
 The effect: when clouds come, the blind waits the open delay before
 opening, so passing clouds don't move it. When the sun leaves the window,

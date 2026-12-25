@@ -397,8 +397,10 @@ covers):
 
 **Suggestions** (`config_flow.suggest`): for an awning, sun_exposure's
 `awning_*_clear_sky_extension` whose attribute `cover` is the cover (or
-its other ID), with `valance_cover` also the `…_clear_sky_valance`
-sensor. For a blind matched to a window: its `open_limit_with_awning`
+its other ID), its `…_sunshine` as the sun sensor and
+`…_clear_sky_awning_needed` as the open-delay enable (if enabled), with
+`valance_cover` also the `…_clear_sky_valance` sensor; then no window's
+sensors. For a blind matched to a window: its `open_limit_with_awning`
 and that sensor's attribute `awning_covers` as *Shaded by*. The blind's
 form shows the two fields only if one of them is set. Editing a stored
 blind (`_with_awning_suggestions`) fills in these suggestions while none

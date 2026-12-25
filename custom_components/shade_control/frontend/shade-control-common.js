@@ -572,8 +572,9 @@ export function mergeIntervals(list) {
  * sensor (from the target sensor's inputs) and, if one of the inputs is a
  * sun_exposure window's, the window's orientation, clear-sky sensors and
  * view; for an awning that follows a sun_exposure awning, no view but
- * targets: the Clear-sky sun sensors of the windows and areas it shades
- * (awningEntities). Only enabled entities.
+ * targets: the Clear-sky sun sensors of the windows and areas it shades,
+ * and where the awning is along the house (awningEntities). Only enabled
+ * entities.
  */
 export function collect(entities, hass, windowEntities, awningEntities = null) {
   const controller = {};
@@ -657,6 +658,12 @@ export function collect(entities, hass, windowEntities, awningEntities = null) {
     if (sunAwning) {
       blind.view = null;
       blind.targets = sunAwning.clearSky;
+      // Where the awning itself is along the house (its facade), for the order
+      if (typeof sunAwning.facing === "number" && typeof sunAwning.along === "number") {
+        blind.facing = sunAwning.facing;
+        blind.along = sunAwning.along;
+        blind.orientation = blind.orientation ?? sunAwning.facing;
+      }
     }
     // The window's calendar of clear-sky sun (today's periods, ahead too)
     blind.clearSkyCalendar =

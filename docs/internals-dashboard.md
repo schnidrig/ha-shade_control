@@ -233,7 +233,9 @@ flow takes the stored values as the first three steps would unchanged
   file): blinds are ordered the way the sun goes round (a window placed on
   a facade by the facade's orientation, `facing`; facing the same way,
   placed ones first, by `along`, reversed in the southern hemisphere, then
-  by name, as in sun_exposure's `windows()`), and grouped into
+  by name, as in sun_exposure's `windows()`; an awning with a
+  sun_exposure awning by the awning's own `facing` and `along` from
+  `awningEntities`), and grouped into
   facades (within 45° of north, east, south, west; only facades with
   blinds). A blind without an orientation gets its facade from `facades`:
   a label on its paced cover or its device.

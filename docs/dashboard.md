@@ -145,7 +145,8 @@ strategy:
 The blinds are in the order the sun goes round the house when they have a
 sun_exposure window, else by name. Windows placed on a facade (for
 [awnings](awnings.md)) are in their order along it, as on sun_exposure's
-pages.
+pages, and so are the awnings that follow sun_exposure's *Clear-sky
+extension*, by where they hang.
 
 ## Cards on your own dashboards
 
