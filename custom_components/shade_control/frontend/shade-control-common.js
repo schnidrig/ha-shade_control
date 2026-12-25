@@ -632,8 +632,10 @@ export function collect(entities, hass, windowEntities, awningEntities = null) {
     // An awning's motorised valance, for its own controls on the card
     blind.valance = (blind.awning && inputs.valance_cover) || null;
     // Its sun_exposure awning (awnings add-on): the Clear-sky extension it
-    // follows, for sun_exposure's awning card
+    // follows, for sun_exposure's awning card. An awning with another shade
+    // action (a fixed position) follows none: then the one whose cover it is
     const extension = inputs.extension_sensor;
+    const own = [blind.cover, hass.states?.[blind.cover]?.attributes?.original];
     blind.sunAwning =
       (typeof extension === "string" &&
         entities.some(
@@ -643,6 +645,14 @@ export function collect(entities, hass, windowEntities, awningEntities = null) {
             e.unique_id?.startsWith("awning_")
         ) &&
         extension) ||
+      (blind.awning &&
+        entities.find(
+          (e) =>
+            e.platform === "sun_exposure" &&
+            e.unique_id?.startsWith("awning_") &&
+            e.translation_key === "clear_sky_extension" &&
+            own.includes(hass.states?.[e.entity_id]?.attributes?.cover)
+        )?.entity_id) ||
       null;
     // The window: from the sun sensor, else from the other inputs that can
     // be a window's (a blind may have a sun sensor of its own, such as a

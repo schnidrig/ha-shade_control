@@ -159,8 +159,9 @@ the awning comes in (wind, nobody home), the blind follows straight away.
 
 The [blind card](dashboard.md#the-blind-card) of a blind behind an
 awning has *Ignore the awning* as a button below its modes. The card of
-an awning that follows sun_exposure's *Clear-sky extension* shows no
-window's view (sun_exposure's awning card below it shows the awning), and
+an awning that sun_exposure describes (one that follows its *Clear-sky
+extension*, or whose cover a sun_exposure awning names, such as one with
+a fixed shade position) shows no window's view (sun_exposure's awning card below it shows the awning), and
 its sun line and bar of today, and the clear-sky sun lane on its
 *Decisions* page, count the clear-sky sun on any of the windows and areas
 the awning shades.

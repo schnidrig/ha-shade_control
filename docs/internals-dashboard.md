@@ -83,7 +83,10 @@ flow takes the stored values as the first three steps would unchanged
   now (moved every minute; the history is loaded again when *Sunshine*
   changes, at most every 20 s, and every 5 minutes; without a *Sunshine*
   the clear-sky sun counts as shone). An awning whose `extension_sensor`
-  is a sun_exposure awning's: sun_exposure's `awningEntities` gives its
+  is a sun_exposure awning's (else, for an awning with another shade
+  action, the sun_exposure awning whose *Clear-sky extension* has the
+  attribute `cover` equal to the awning's cover or its paced cover's
+  `original`): sun_exposure's `awningEntities` gives its
   targets' *Clear-sky sun* sensors; no view, and the sun line and the bar
   take their `periods_today` (and `periods_tomorrow` for *Next sun*)
   merged, sun on any target, with the awning's own sun sensor as the
@@ -262,10 +265,11 @@ flow takes the stored values as the first three steps would unchanged
   from the blinds' names.
 - Awnings page (only with awnings): the status card (`awnings: true`),
   the groups card with all awnings, and per awning a section with the
-  blind card and, if its target sensor's input `extension_sensor` is a
-  sun_exposure awning's entity (unique ID `awning_…`) and sun_exposure's
-  `sun-exposure-awning-card` is defined, that card below it (`awning:` the
-  extension sensor).
+  blind card and, if it has a sun_exposure awning (its target sensor's
+  input `extension_sensor` is a sun_exposure awning's entity, unique ID
+  `awning_…`, else the awning whose *Clear-sky extension* names its
+  cover) and sun_exposure's `sun-exposure-awning-card` is defined, that
+  card below it (`awning:` the extension sensor).
 - Decisions page: the status card; the sensors card and the inputs card
   (all inputs, with their rows), each across all columns; then per blind
   (blinds first, then awnings) the why card, the timeline card and the

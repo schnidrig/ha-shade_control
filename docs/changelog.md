@@ -10,6 +10,9 @@ notice. Changes to the docs alone are at the end of each day.
   *Furthest out* and *Least out* limits; a motorised valance that follows
   its own sensor (its cover counts like an awning's: 0 % up).
 - An awning's mode *Manual* is now labelled *By hand*.
+- On the dashboard, an awning with a fixed shade position that sun_exposure
+  describes is shown like one that follows the extension: sun_exposure's
+  awning card below it, no window's view, in its place along the house.
 - A new awning that follows sun_exposure gets its *Sunshine* as the sun
   sensor and its *Clear-sky awning needed* for the open delay. On the
   dashboard, such awnings are in their order along the house.
