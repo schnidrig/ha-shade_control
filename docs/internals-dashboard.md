@@ -61,7 +61,9 @@ flow takes the stored values as the first three steps would unchanged
   stub config (the first blind) and an editor (`ha-form`: blind, name).
   Plain custom element, shadow DOM, HA's theme variables; it renders
   again only when one of its entities' states changes (not while the
-  slat slider is dragged). It shows: the name (tap: `navigation_path`,
+  slat slider is dragged), and then changes only what differs
+  (`patch`: a moving cover reports its position every second or so,
+  and building the card anew each time made it flicker). It shows: the name (tap: `navigation_path`,
   else the target's dialog) and the target as a chip (coloured by
   target: open blue, closed and an awning's open grey, shade amber,
   protected violet, hold slate; dashed with the card while it's a

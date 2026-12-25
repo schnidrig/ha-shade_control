@@ -800,6 +800,41 @@ export function escape(text) {
   );
 }
 
+/**
+ * Put new HTML into `node` by changing only what differs from what it
+ * shows, so elements that stay (icons, buttons) aren't made again: a
+ * cover reports its position every second or so while it moves, and
+ * building the card anew each time makes it flicker.
+ */
+export function patch(node, html) {
+  const fresh = document.createElement("template");
+  fresh.innerHTML = html;
+  patchChildren(node, fresh.content);
+}
+
+function patchChildren(old, fresh) {
+  const wanted = [...fresh.childNodes];
+  wanted.forEach((want, i) => {
+    const have = old.childNodes[i];
+    if (!have) old.appendChild(want);
+    else if (have.nodeType !== want.nodeType || have.nodeName !== want.nodeName) old.replaceChild(want, have);
+    else if (have.nodeType !== Node.ELEMENT_NODE) {
+      if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue;
+    } else {
+      for (const { name } of [...have.attributes]) if (!want.hasAttribute(name)) have.removeAttribute(name);
+      for (const { name, value } of [...want.attributes]) {
+        if (have.getAttribute(name) !== value) have.setAttribute(name, value);
+      }
+      // A slider's value is a property once it has been moved
+      if (have instanceof HTMLInputElement && have.value !== want.value) have.value = want.value;
+      // Home Assistant's own elements (ha-icon) fill themselves: only their
+      // attributes, unless the new HTML puts something in them (ha-card)
+      if (!have.localName.includes("-") || want.hasChildNodes()) patchChildren(have, want);
+    }
+  });
+  while (old.childNodes.length > wanted.length) old.lastChild.remove();
+}
+
 /** An event for Home Assistant's frontend (hass-more-info, config-changed…). */
 export function fire(node, type, detail) {
   node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));

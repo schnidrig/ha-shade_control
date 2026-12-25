@@ -31,6 +31,7 @@ notice. Changes to the docs alone are at the end of each day.
 - The card of an awning with a motorised valance has a row for the
   valance, with up, stop and down. A valance moved by hand stays until
   its sensor asks for another position, or the awning comes in.
+- The blind card no longer flickers while its cover moves.
 - A row's own shade action can say **Ignore the awning**.
 - New blind conditions: *Is an awning*, *Is a blind*, *Drying after
   rain*. New recipes: *Awning not needed: in*, *Frost: awning in*.

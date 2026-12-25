@@ -43,6 +43,7 @@ const {
   daylightToday,
   describeMove,
   escape,
+  patch,
   findBlind,
   fire,
   formatTime,
@@ -362,8 +363,11 @@ class ShadeControlBlindCard extends HTMLElement {
     else if (!this._blind) body = `<div class="warning">${escape(t.card.notABlind)}</div>`;
     else body = this._body(t);
     const simulated = this._target()?.state?.endsWith("_simulation");
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <ha-card class="${simulated ? "simulated" : ""}">${body}</ha-card>`;
+    patch(
+      this.shadowRoot,
+      `<style>${STYLE}</style>
+      <ha-card class="${simulated ? "simulated" : ""}">${body}</ha-card>`
+    );
   }
 
   _target() {
