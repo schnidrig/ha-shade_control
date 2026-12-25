@@ -10,6 +10,10 @@ notice. Changes to the docs alone are at the end of each day.
   *Furthest out* and *Least out* limits; a motorised valance that follows
   its own sensor (its cover counts like an awning's: 0 % up).
 - An awning's mode *Manual* is now labelled *By hand*.
+- Editing a blind or awning added before its awning was described in
+  sun_exposure fills in sun_exposure's sensors: the extension (and
+  valance) of an awning, the *Open-limit sensor with awning* and *Shaded
+  by* of a blind behind one.
 - On the dashboard, blinds whose windows sun_exposure places on a facade
   are in their order along it, as on sun_exposure's pages.
 - **Blinds behind an awning** follow sun_exposure's *Open limit with

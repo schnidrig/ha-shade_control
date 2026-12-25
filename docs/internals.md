@@ -400,7 +400,11 @@ covers):
 its other ID), with `valance_cover` also the `…_clear_sky_valance`
 sensor. For a blind matched to a window: its `open_limit_with_awning`
 and that sensor's attribute `awning_covers` as *Shaded by*. The blind's
-form shows the two fields only if one of them is set.
+form shows the two fields only if one of them is set. Editing a stored
+blind (`_with_awning_suggestions`) fills in these suggestions while none
+of its group is stored (an awning: extension, valance cover and sensor; a
+blind: the two above), so a blind added before its awning gets them; a
+field cleared on purpose is suggested again at the next edit.
 
 ## Manual override (`override.py`, `blind.py`)
 

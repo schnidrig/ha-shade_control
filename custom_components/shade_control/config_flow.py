@@ -2338,8 +2338,29 @@ def _awning_fields(
 
 def _behind_awning(values: Mapping[str, Any]) -> bool:
     """Whether a blind's form offers the awning fields: it has them, or
-    sun_exposure says its window is under an awning."""
+    sun_exposure says its window is under an awning (the suggestions
+    filled in by _with_awning_suggestions)."""
     return any(values.get(k) for k in BEHIND_AWNING_KEYS)
+
+
+# What an edit fills in from sun_exposure while none of the group is set
+AWNING_SUGGESTED = (CONF_EXTENSION_SENSOR, CONF_VALANCE_COVER, CONF_VALANCE_SENSOR)
+
+
+def _with_awning_suggestions(
+    hass: HomeAssistant, values: dict[str, Any]
+) -> dict[str, Any]:
+    """A stored blind's values for its edit form, with sun_exposure's
+    awning suggestions where it has none of them yet: an awning's extension
+    and valance, a blind's open limit with awning and *Shaded by*. So a
+    blind added before its awning was described gets them by being edited."""
+    keys = (
+        AWNING_SUGGESTED if values.get(CONF_KIND) == KIND_AWNING else BEHIND_AWNING_KEYS
+    )
+    if any(values.get(k) for k in keys) or not values.get(CONF_COVER):
+        return values
+    found = suggest(hass, values[CONF_COVER])
+    return {**values, **{k: found[k] for k in keys if found.get(k)}}
 
 
 def _shading_input(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -2426,7 +2447,10 @@ class BlindSubentryFlow(ConfigSubentryFlow):
             self._take_basics(subentry, values, values)
             return await self.async_step_rules()
         return await self._basics_form(
-            "reconfigure", subentry, dict(subentry.data), user_input
+            "reconfigure",
+            subentry,
+            _with_awning_suggestions(self.hass, dict(subentry.data)),
+            user_input,
         )
 
     async def _basics_form(

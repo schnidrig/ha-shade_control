@@ -406,6 +406,95 @@ async def test_awning_form(hass: HomeAssistant, covers, setup) -> None:
     assert "shaded_by" not in data
 
 
+async def test_editing_fills_in_the_awning_suggestions(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """A blind and an awning added before sun_exposure described the awning:
+    editing them offers and saves sun_exposure's sensors; a blind that has
+    them keeps its own."""
+    from homeassistant.config_entries import SOURCE_RECONFIGURE
+    from homeassistant.helpers import entity_registry as er
+
+    from .conftest import nest
+
+    reg = er.async_get(hass)
+    inputs(hass)
+    extension = reg.async_get_or_create(
+        "sensor", "sun_exposure", "awning_abc_clear_sky_extension"
+    ).entity_id
+    hass.states.async_set(extension, "40", {"cover": "cover.awning"})
+    with_awning = reg.async_get_or_create(
+        "sensor", "sun_exposure", "sun_exposure_b_open_limit_with_awning"
+    ).entity_id
+    hass.states.async_set(with_awning, "80", {"awning_covers": ["cover.awning"]})
+    add_cover(hass, "cover.b", friendly_name="B")
+    plain = {
+        "cover": "cover.b",
+        "sun_sensor": SUN,
+        "shade_action": "position",
+        "lift_mode": "open_limit",
+    }
+    entry = await setup(
+        {},
+        [
+            blind("cover.awning", kind="awning", sun_sensor=SUN),
+            blind(**{**plain, "open_limit_sensor": LIMIT}),
+        ],
+    )
+
+    async def edit(cover: str) -> dict:
+        sub = next(s for s in entry.subentries.values() if s.data["cover"] == cover)
+        r = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, "blind"),
+            context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id},
+        )
+        keep = ("cover", "kind", "sun_sensor")
+        r = await hass.config_entries.subentries.async_configure(
+            r["flow_id"], nest(r, {k: v for k, v in sub.data.items() if k in keep})
+        )
+        r = await hass.config_entries.subentries.async_configure(r["flow_id"], {})
+        assert r["step_id"] == "values"
+        suggested = {
+            str(field): field.description["suggested_value"]
+            for name, value in r["data_schema"].schema.items()
+            if hasattr(value, "schema")
+            for field in value.schema.schema
+            if (field.description or {}).get("suggested_value") is not None
+        }
+        r = await hass.config_entries.subentries.async_configure(
+            r["flow_id"],
+            {
+                str(name): {
+                    str(f): suggested[str(f)]
+                    for f in value.schema.schema
+                    if str(f) in suggested
+                }
+                for name, value in r["data_schema"].schema.items()
+                if hasattr(value, "schema")
+            },
+        )
+        r = await hass.config_entries.subentries.async_configure(
+            r["flow_id"], {"next_step_id": "save"}
+        )
+        await wait_idle(hass, entry)
+        return next(
+            s.data for s in entry.subentries.values() if s.data["cover"] == cover
+        )
+
+    assert (await edit("cover.awning"))["extension_sensor"] == extension
+    data = await edit("cover.b")
+    assert data["open_limit_awning_sensor"] == with_awning
+    assert data["shaded_by"] == ["cover.awning"]
+    # Its own stay its own
+    hass.config_entries.async_update_subentry(
+        entry,
+        next(s for s in entry.subentries.values() if s.data["cover"] == "cover.b"),
+        data={**data, "open_limit_awning_sensor": WITH_AWNING},
+    )
+    data = await edit("cover.b")
+    assert data["open_limit_awning_sensor"] == WITH_AWNING
+
+
 async def test_row_shade_action_ignore_awning_form(hass: HomeAssistant) -> None:
     """A row's own shade action: "ignore the awning" is stored only when
     on, and named in the row's label."""
