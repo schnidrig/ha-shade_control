@@ -99,6 +99,12 @@ export const TEXT = {
       awningIn: "In",
       awningOut: "Out",
       awningAt: (pct) => `${pct} % out`,
+      // A motorised valance (its cover counts like an awning's: 0 up)
+      valanceUp: "Valance up",
+      valanceDown: "Valance down",
+      valanceAt: (pct) => `Valance ${pct} % down`,
+      raiseValance: "Raise the valance",
+      lowerValance: "Lower the valance",
       sunUntil: (time) => `Sun now, until ${time}`,
       sunNext: (time) => `Next sun ${time}`,
       sunOn: "Sun now",
@@ -363,6 +369,11 @@ export const TEXT = {
       awningIn: "Eingefahren",
       awningOut: "Ausgefahren",
       awningAt: (pct) => `${pct} % ausgefahren`,
+      valanceUp: "Volant oben",
+      valanceDown: "Volant unten",
+      valanceAt: (pct) => `Volant ${pct} % unten`,
+      raiseValance: "Volant hochfahren",
+      lowerValance: "Volant herunterfahren",
       sunUntil: (time) => `Sonne jetzt, bis ${time}`,
       sunNext: (time) => `Nächste Sonne ${time}`,
       sunOn: "Sonne jetzt",
@@ -618,6 +629,8 @@ export function collect(entities, hass, windowEntities, awningEntities = null) {
     if (cover?.attributes?.device_class === "awning") blind.awning = true;
     const inputs = hass.states?.[blind.target]?.attributes?.inputs || {};
     blind.sun = inputs.sun_sensor || null;
+    // An awning's motorised valance, for its own controls on the card
+    blind.valance = (blind.awning && inputs.valance_cover) || null;
     // Its sun_exposure awning (awnings add-on): the Clear-sky extension it
     // follows, for sun_exposure's awning card
     const extension = inputs.extension_sensor;

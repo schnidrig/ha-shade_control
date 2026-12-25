@@ -88,7 +88,11 @@ flow takes the stored values as the first three steps would unchanged
   sunshine; a
   drawing of the position
   (tap: the cover's dialog) with open, stop, close (an awning reaches
-  out from the wall: retract, stop, extend); the slats where the cover
+  out from the wall: retract, stop, extend; with a `valance_cover` in
+  the awning sensor's `inputs`, a row for it below: the valance hanging
+  down by its position (0 % up), tap: its dialog, with up
+  (`close_cover`), stop and down (`open_cover`), sent straight to the
+  valance cover, not through the send queue); the slats where the cover
   tilts (open, close, and a slider with *set tilt position*; a hint while
   `tilt_target` is set); the mode's options as buttons (an awning's
   `manual`, `closed`, `shade`, `auto`, `open` shown as `closed`); while

@@ -18,6 +18,8 @@
  * (where the cover tilts), the mode as buttons, the manual override after a move by
  * hand (with End) and any errors. An awning reaches out instead, with
  * extend, stop and retract, and offers the modes by hand, in, out and auto.
+ * An awning with a valance cover has a row for the valance below: its
+ * drop, with up, stop and down, and a tap for its own more-info.
  * A blind behind an awning has the toggle Ignore the awning below its modes.
  *
  * It finds the blind's other entities itself, from its device, as the
@@ -310,7 +312,7 @@ class ShadeControlBlindCard extends HTMLElement {
     const b = this._blind;
     if (!b) return [];
     return [
-      b.cover, b.target, b.mode, b.ignoreAwning, b.override, b.sun, b.clearSky, b.sunshine,
+      b.cover, b.valance, b.target, b.mode, b.ignoreAwning, b.override, b.sun, b.clearSky, b.sunshine,
       b.sunUntil, b.sunNext, b.view, ...(b.targets ?? []),
     ].map((entity) => (entity ? this._hass.states[entity] : null));
   }
@@ -408,6 +410,7 @@ class ShadeControlBlindCard extends HTMLElement {
 
     // Position
     parts.push(b.awning ? this._awning(cover, t) : this._blindRow(cover, t));
+    if (b.awning && b.valance) parts.push(this._valance(hass.states[b.valance], t));
 
     // Slats
     const supported = cover?.attributes?.supported_features ?? 0;
@@ -607,6 +610,32 @@ class ShadeControlBlindCard extends HTMLElement {
       </div>`;
   }
 
+  /**
+   * A motorised valance under the awning: how far down it is, and up, stop
+   * and down. Its cover counts like an awning's: 0 % up (close_cover), 100 %
+   * fully down (open_cover). A tap on the drawing opens its details, with
+   * the position slider.
+   */
+  _valance(cover, t) {
+    const position = this._position(cover);
+    const moving = ["opening", "closing"].includes(cover?.state);
+    let label;
+    if (moving || position === null) label = cover ? this._hass.formatEntityState(cover) : "–";
+    else if (position >= 100) label = t.card.valanceDown;
+    else if (position <= 0) label = t.card.valanceUp;
+    else label = t.card.valanceAt(position);
+    const down = position ?? 0;
+    return `<div class="row">
+      <button class="drawing" data-action="valance-info" aria-label="${escape(label)}">
+        <div class="hang" style="height: ${down}%"></div>
+        <span class="label">${escape(label)}</span>
+      </button>
+      <button class="icon" data-action="valance" data-service="close_cover" aria-label="${escape(t.card.raiseValance)}" title="${escape(t.card.raiseValance)}"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button class="icon" data-action="valance" data-service="stop_cover" aria-label="${escape(t.stop)}" title="${escape(t.stop)}"><ha-icon icon="mdi:stop"></ha-icon></button>
+      <button class="icon" data-action="valance" data-service="open_cover" aria-label="${escape(t.card.lowerValance)}" title="${escape(t.card.lowerValance)}"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+    </div>`;
+  }
+
   _slats(cover, target, supported, t) {
     const tilt = cover?.attributes?.current_tilt_position;
     const known = typeof tilt === "number";
@@ -650,6 +679,12 @@ class ShadeControlBlindCard extends HTMLElement {
         break;
       case "cover":
         hass.callService("cover", button.dataset.service, { entity_id: b.cover });
+        break;
+      case "valance":
+        if (b.valance) hass.callService("cover", button.dataset.service, { entity_id: b.valance });
+        break;
+      case "valance-info":
+        if (b.valance) fire(this, "hass-more-info", { entityId: b.valance });
         break;
       case "mode":
         hass.callService("select", "select_option", {

@@ -68,6 +68,11 @@ With low sun from the side, sun_exposure may ask for the valance alone
 The awning then stays in with the valance down, and the blinds behind it
 count its shade.
 
+The awning's card on the [dashboard](dashboard.md) has a row for the
+valance: how far down it is, with up, stop and down (tap the drawing for
+its slider). A valance moved by hand stays where it is until its sensor
+asks for another position, or the awning comes in.
+
 ## Dry after rain
 
 Fabric rolled up wet gets mildew. With **Dry after rain** set, an awning

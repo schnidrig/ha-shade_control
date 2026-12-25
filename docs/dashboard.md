@@ -67,7 +67,8 @@ An awning's card looks the same, without slats: it reaches out instead
 of down, with retract, stop and extend, and its [modes](awnings.md#the-awnings-modes)
 are *By hand*, *In*, *Out* and *Auto*. A blind behind an awning has the
 button [*Ignore the awning*](awnings.md#blinds-behind-an-awning) below
-its modes.
+its modes. An awning with a [motorised valance](awnings.md#motorised-valance)
+has a row for the valance, with up, stop and down.
 
 ### Awnings
 

@@ -1973,11 +1973,14 @@ class Blind:
 
     def inputs(self) -> dict[str, str | list[str]]:
         """The blind's input entities by setting, those that are set: the
-        house's occupancy sensors if the blind has none of its own. Rule
-        conditions aren't included."""
+        house's occupancy sensors if the blind has none of its own, and an
+        awning's valance cover (for its card). Rule conditions aren't
+        included."""
         found: dict[str, str | list[str]] = {
             key: self.settings[key] for key in ENTITY_SETTINGS if self.settings.get(key)
         }
+        if self.valance_cover:
+            found[CONF_VALANCE_COVER] = self.valance_cover
         for key, entities in (
             (CONF_EXTRA_WIND_SENSORS, self.settings.get(CONF_EXTRA_WIND_SENSORS)),
             (CONF_WINDOW_SENSORS, self.window_sensors),

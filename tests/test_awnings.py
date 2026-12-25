@@ -138,6 +138,9 @@ async def test_valance_follows_and_comes_up_first(
         ("set_cover_position", "cover.valance"),
     ]
     assert positions(covers, "cover.valance") == [30]
+    # The card finds the valance cover in the target's inputs
+    inputs_ = hass.states.get("sensor.awning_target").attributes["inputs"]
+    assert inputs_["valance_cover"] == "cover.valance"
     covers.clear()
     hass.states.async_set("sensor.valance", "50")
     await wait_idle(hass, entry)
