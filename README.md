@@ -360,7 +360,7 @@ the queue.
 - **[Changing modes](docs/modes.md)**: from a dashboard, a script or an
   automation, [the action](docs/modes.md#the-action),
   [re-send](docs/modes.md#re-send)
-- **[Awnings](docs/awnings.md)** (optional):
+- **[Awnings](docs/awnings.md)** (an add-on):
   [follow the extension](docs/awnings.md#follow-the-extension),
   [motorised valance](docs/awnings.md#motorised-valance),
   [dry after rain](docs/awnings.md#dry-after-rain),
@@ -399,6 +399,20 @@ the queue.
   the dashboard and its cards
 - **[Development](docs/development.md)**: layout, tests
 - **[Changes](docs/changelog.md)**: what changed, by date
+
+## Awnings, an add-on
+
+Many houses have no awnings, and many people with one would rather not
+automate it. So Shade Control works fully without them: awning settings,
+rows and pages only appear for covers you set up as awnings, and the rest
+of these pages never needs one. That's why everything awnings need is
+described as an add-on, on a page of its own, even though it is built in
+and there is nothing extra to install.
+
+Once you set an awning up, it is part of the whole: it goes out as far as
+Sun Exposure says is needed, comes in for wind and rain, and the blinds
+behind it count its shade and stay open longer. See
+[Awnings](docs/awnings.md).
 
 ## License
 
