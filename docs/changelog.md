@@ -5,6 +5,8 @@ notice. Changes to the docs alone are at the end of each day.
 
 ## Unreleased (branch awnings)
 
+- The Decisions page names an awning's inputs (extension, valance, valance
+  cover) and a blind's *Open limit with awning*, instead of showing their keys.
 - A manual override ended by a hold row (such as *Door lockout*: raised
   by hand, then the door opened) no longer leaves the blind where the hand
   put it: when the hold ends, the target is sent even if it was the last
