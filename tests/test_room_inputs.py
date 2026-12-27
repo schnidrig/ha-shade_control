@@ -18,14 +18,14 @@ from custom_components.shade_control.rules import (
 )
 from custom_components.shade_control.testing import TestInputs, from_form
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
 )
 
-from .conftest import add_cover, blind, blind_of, form_fields, nest, wait_idle
+from .conftest import FEATURES, add_cover, blind, blind_of, form_fields, nest, wait_idle
 
 SUN = "binary_sensor.sun"
 DOOR = "binary_sensor.door"
@@ -84,6 +84,48 @@ async def test_door_lockout(hass: HomeAssistant, covers, setup) -> None:
     covers.clear()
     hass.states.async_set(WINDOW, "off")
     await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", "cover.b")]
+
+
+async def test_override_ended_by_the_door_lockout(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Raised by hand, then the door opens: the lockout ends the override
+    and sends nothing. When the door closes, the shade is sent again, though
+    it was the last command before the hand move."""
+    add_cover(hass, "cover.b")
+    for entity_id in (SUN, DOOR):
+        hass.states.async_set(entity_id, "off")
+    entry = await setup(
+        {"rules": with_rows(recipe_row("door_lockout")), "shade_action": "close"},
+        [blind("cover.b", sun_sensor=SUN, window_sensors=[DOOR])],
+    )
+    hass.states.async_set(SUN, "on")
+    await wait_idle(hass, entry)
+    hass.states.async_set(
+        "cover.b", "closed", {"supported_features": FEATURES, "current_position": 0}
+    )
+    await wait_idle(hass, entry)
+    covers.clear()
+    # Up by hand to go out: an override
+    hass.states.async_set(
+        "cover.b",
+        "open",
+        {"supported_features": FEATURES, "current_position": 100},
+        context=Context(user_id="abc"),
+    )
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "on"
+    hass.states.async_set(DOOR, "on")
+    await wait_idle(hass, entry)
+    assert hass.states.get("binary_sensor.b_override").state == "off"
+    assert (
+        hass.states.get("sensor.b_target").attributes["rule"].endswith("Door lockout")
+    )
+    assert covers.simple() == []
+    hass.states.async_set(DOOR, "off")
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "shade"
     assert covers.simple() == [("close_cover", "cover.b")]
 
 

@@ -153,7 +153,10 @@ present in the list is used.
   minimum, not during a test) that ends while the target without the
   override is `hold` sets `moved_in_hold`. Until the next command goes
   out, the comparison treats the last command as unknown, so the next
-  target is sent even if it equals it. Cleared by a command sent and by
+  target is sent even if it equals it. A forced re-send whose target is
+  `hold` sets it too (an override ended by a door lockout, a simulation
+  ending under a hold): nothing goes out then, so the next target must
+  reach the blind. Cleared by a command sent and by
   `set_mode` with `send: false`; stored, so it survives a restart. A hold
   nobody moved the blind in ends without a command when the target is
   the last one sent.

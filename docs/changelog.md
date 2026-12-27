@@ -5,6 +5,10 @@ notice. Changes to the docs alone are at the end of each day.
 
 ## Unreleased (branch awnings)
 
+- A manual override ended by a hold row (such as *Door lockout*: raised
+  by hand, then the door opened) no longer leaves the blind where the hand
+  put it: when the hold ends, the target is sent even if it was the last
+  command before the hand move.
 - **[Awnings](awnings.md)** (optional): an awning can follow
   sun_exposure's *Clear-sky extension*, going out just as far as needed;
   *Furthest out* and *Least out* limits; a motorised valance that follows

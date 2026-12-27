@@ -1063,6 +1063,11 @@ class Blind:
             break
         self.simulating = self._sim_applies()
         target = self._resolve(self.decision.target)
+        if force and target == TARGET_HOLD and self.test is None:
+            # The re-send (an override or a simulation ended) can't go out
+            # under a hold (a door lockout, say): the next target must
+            # reach the blind even if it's the last command
+            self.moved_in_hold = True
         self.target = target
         self._update_awning(target, self.decision.rule)
         self._act(target, self.decision.rule, force, now, send)
