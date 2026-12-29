@@ -7,13 +7,19 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.shade_control.const import DOMAIN
 from custom_components.shade_control.override import CoverSnapshot
+from homeassistant.components.homeassistant.exposed_entities import (
+    async_expose_entity,
+    async_should_expose,
+)
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
     entity_registry as er,
     floor_registry as fr,
+    label_registry as lr,
 )
+from homeassistant.setup import async_setup_component
 
 from .conftest import FEATURES, add_cover, blind, blind_of, nest, wait_idle
 
@@ -272,6 +278,110 @@ async def test_hide_and_show_again(hass: HomeAssistant, covers, setup) -> None:
     assert hass.states.get("select.living_room_mode") is not None
 
 
+async def _with_settings(hass: HomeAssistant, cover: str) -> None:
+    """Voice aliases, labels, an icon and exposure on the original."""
+    await async_setup_component(hass, "homeassistant", {})
+    lr.async_get(hass).async_create("Ground floor")
+    er.async_get(hass).async_update_entity(
+        cover,
+        aliases=["Big window", er.COMPUTED_NAME],
+        labels={"ground_floor"},
+        icon="mdi:blinds",
+    )
+    async_expose_entity(hass, "conversation", cover, True)
+    async_expose_entity(hass, "cloud.alexa", cover, False)
+
+
+def _settings(hass: HomeAssistant, entity_id: str) -> tuple:
+    e = er.async_get(hass).async_get(entity_id)
+    return (
+        list(e.aliases),
+        set(e.labels),
+        e.icon,
+        async_should_expose(hass, "conversation", entity_id),
+        async_should_expose(hass, "cloud.alexa", entity_id),
+    )
+
+
+ORIGINAL_SETTINGS = (
+    ["Big window", er.COMPUTED_NAME],
+    {"ground_floor"},
+    "mdi:blinds",
+    True,
+    False,
+)
+NONE = ([], set(), None, False, False)
+
+
+async def test_hiding_moves_the_settings(hass: HomeAssistant, covers, setup) -> None:
+    """Aliases, labels, icon and exposure go to the paced cover with the ID,
+    and come back with it, changes made since included."""
+    reg = er.async_get(hass)
+    cover = registered_cover(hass, "living_room")
+    await _with_settings(hass, cover)
+    entry = await setup({}, [blind(cover, hide_original=True)])
+    raw = f"{cover}_raw"
+    assert reg.async_get(cover).platform == DOMAIN
+    assert _settings(hass, cover) == ORIGINAL_SETTINGS
+    assert _settings(hass, raw) == NONE
+    # A label target reaches the paced cover alone
+    add_cover(hass, raw)  # the original's state, under its new ID
+    await hass.async_block_till_done()
+    covers.clear()
+    await close(hass, {"label_id": "ground_floor"})
+    await wait_idle(hass, entry)
+    assert covers.simple() == [("close_cover", raw)]
+
+    reg.async_update_entity(cover, icon="mdi:window-shutter")
+    await reload_with(hass, entry, hide_original=False)
+    assert _settings(hass, cover)[:2] == ORIGINAL_SETTINGS[:2]
+    assert _settings(hass, cover)[2:] == ("mdi:window-shutter", True, False)
+    assert _settings(hass, f"{cover}_wrapper") == NONE
+
+
+async def test_removing_the_blind_gives_the_settings_back(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    cover = registered_cover(hass, "living_room")
+    await _with_settings(hass, cover)
+    entry = await setup({}, [blind(cover, hide_original=True)])
+    hass.config_entries.async_remove_subentry(entry, subentry_of(entry).subentry_id)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get(cover).platform == "demo"
+    assert _settings(hass, cover) == ORIGINAL_SETTINGS
+
+
+async def test_removing_the_integration_gives_the_settings_back(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    cover = registered_cover(hass, "living_room")
+    await _with_settings(hass, cover)
+    entry = await setup({}, [blind(cover, hide_original=True)])
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _settings(hass, cover) == ORIGINAL_SETTINGS
+
+
+async def test_older_records_move_nothing_back(
+    hass: HomeAssistant, covers, setup
+) -> None:
+    """Hidden before settings were moved: showing it again leaves both as
+    they are."""
+    cover = registered_cover(hass, "living_room")
+    entry = await setup({}, [blind(cover, hide_original=True)])
+    records = {
+        k: {f: v for f, v in r.items() if f != "settings"}
+        for k, r in entry.data["hidden_covers"].items()
+    }
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "hidden_covers": records}
+    )
+    er.async_get(hass).async_update_entity(f"{cover}_raw", icon="mdi:blinds")
+    await reload_with(hass, entry, hide_original=False)
+    assert er.async_get(hass).async_get(cover).icon == "mdi:blinds"
+    assert er.async_get(hass).async_get(f"{cover}_wrapper").icon is None
+
+
 async def test_a_stale_unique_id_is_repaired(
     hass: HomeAssistant, covers, setup
 ) -> None:
@@ -354,7 +464,10 @@ async def test_form_checks(hass: HomeAssistant, covers, setup) -> None:
     # A paced cover isn't a blind's cover
     r = await pick("cover.plain_wrapper")
     assert r["errors"] == {"cover": "own_cover"}
-    # The checkbox is on by default only where hiding can work
+    # The checkbox is off by default, also where hiding can work
+    r = await pick(registered_cover(hass, "free"))
+    hide = next(k for k in r["data_schema"].schema if str(k) == "hide_original")
+    assert hide.default() is False
     r = await pick(taken)
     assert r["step_id"] == "details"
     hide = next(k for k in r["data_schema"].schema if str(k) == "hide_original")

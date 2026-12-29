@@ -513,11 +513,25 @@ field cleared on purpose is suggested again at the next edit.
 - **Hide the original cover:** the original is renamed to `…_raw` and
   hidden; the paced cover takes its ID. Area and floor targets, labels and
   the area dashboard skip hidden entities. The original's history moves to
-  `…_raw`. Needs a cover with a unique ID, and `…_raw` must be free. On
-  for new blinds that can be hidden, off for blinds added before paced
-  covers existed. Turning it off, removing the blind or the integration
+  `…_raw`. Needs a cover with a unique ID, and `…_raw` must be free. Off
+  by default (it renames another integration's entity): in the blind's
+  form, and in both bulk-add steps a checkbox for all the covers (those
+  that can't be hidden are added without). Blinds that have it on keep it.
+  Turning it off, removing the blind or the integration
   gives the original its ID back and shows it; an original hidden by the
-  user stays hidden. No label on paced covers.
+  user stays hidden. No label of shade_control's own on paced covers.
+- **Settings moved with the ID:** when hiding, the paced cover's registry
+  entry is made at once if it's new, and the original's voice aliases,
+  labels and icon (entity registry) and its exposure to each voice
+  assistant (Assist, Alexa, Google Assistant through Home Assistant Cloud)
+  move to it: the `…_raw` has none left and is exposed to none, so voice
+  and label targets don't find it twice. The paced cover keeps aliases and
+  labels of its own (an alias list that is just its name is replaced) and
+  its own icon. Showing the original again moves the paced cover's current
+  ones back (changes made since included) and takes them off it; if the
+  paced cover is gone with its blind or the integration, the ones moved
+  (kept in the record) go back. Originals hidden before this was added
+  have a record without settings: nothing is moved back for them.
 - The blind's other entities keep the name people know the cover by
   (`select.living_room_mode`, also while the original is `…_raw`).
 - A blind follows renames of its original cover; the paced cover keeps its

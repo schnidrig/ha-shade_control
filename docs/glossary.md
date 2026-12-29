@@ -181,8 +181,8 @@ awning](#ignore-the-awning) or the awning is going in ([Awnings](awnings.md#blin
 ## Original cover
 
 The cover from your blind's own integration. With *Hide the original
-cover*, it becomes `cover.…_raw`, hidden, and the paced cover takes its
-ID ([Hide the original cover](paced-covers.md#hide-the-original-cover)).
+cover* (off by default), it becomes `cover.…_raw`, hidden, and the paced
+cover takes its ID and its voice and label settings ([Hide the original cover](paced-covers.md#hide-the-original-cover)).
 
 ## Paced cover
 

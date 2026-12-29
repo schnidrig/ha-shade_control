@@ -51,6 +51,17 @@ notice. Changes to the docs alone are at the end of each day.
   until …* / *Next sun …*, its bar of today and the clear-sky sun lane
   on its *Decisions* page count the sun on any of its windows and areas.
 
+## 2026-12-29
+
+- *Hide the original cover* is now a choice, off by default: in a new
+  blind's form, and as a checkbox when adding several blinds. Blinds that
+  have it on keep it.
+- With *Hide the original cover*, the original's voice aliases, labels,
+  icon and voice assistant exposure now move to the paced cover with its
+  ID, so voice commands and label targets reach the paced cover. Turning
+  it off or removing the blind moves them back. (Covers hidden before keep
+  theirs where they are.)
+
 ## 2026-12-21
 
 - **Facade groups no longer go missing after a restart.** When Home

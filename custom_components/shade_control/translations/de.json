@@ -43,7 +43,11 @@
       "confirm_blinds": {
         "title": "Hinzuzufügende Storen",
         "data": {
-          "use_suggestions": "Gefundene Sensoren übernehmen"
+          "use_suggestions": "Gefundene Sensoren übernehmen",
+          "hide_original": "Originale Storen verbergen"
+        },
+        "data_description": {
+          "hide_original": "Jeder getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die Entitäts-ID seines Originals; das Original wird in …_raw umbenannt und verborgen. Seine Sprach-Aliase, Labels, sein Symbol und die Freigabe für Sprachassistenten gehen an den getakteten Store über. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Einen Store entfernen oder dies für ihn ausschalten macht es rückgängig. Aus: jeder getaktete Store heisst …_wrapper, und die Originale bleiben, wie sie sind."
         },
         "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Sonnensensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze | Fenstersensoren | Anwesenheitssensoren |\n|---|---|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
       }
@@ -378,7 +382,11 @@
       "confirm_blinds": {
         "title": "Hinzuzufügende Storen",
         "data": {
-          "use_suggestions": "Gefundene Sensoren übernehmen"
+          "use_suggestions": "Gefundene Sensoren übernehmen",
+          "hide_original": "Originale Storen verbergen"
+        },
+        "data_description": {
+          "hide_original": "Jeder getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die Entitäts-ID seines Originals; das Original wird in …_raw umbenannt und verborgen. Seine Sprach-Aliase, Labels, sein Symbol und die Freigabe für Sprachassistenten gehen an den getakteten Store über. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Einen Store entfernen oder dies für ihn ausschalten macht es rückgängig. Aus: jeder getaktete Store heisst …_wrapper, und die Originale bleiben, wie sie sind."
         },
         "description": "Was für jeden Store gefunden wurde (aus Entitäts- und Geräteregister):\n\n| Store | Art | Sonnensensor | Öffnungsverzögerung nur während | Profilwinkel | Öffnungsgrenze | Fenstersensoren | Anwesenheitssensoren |\n|---|---|---|---|---|---|---|---|\n{matches}\n\nJeder Store lässt sich danach bearbeiten."
       },
@@ -474,7 +482,7 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die Entitäts-ID des Originals; das Original wird in …_raw umbenannt und verborgen. Seine Sprach-Aliase, Labels, sein Symbol und die Freigabe für Sprachassistenten gehen an den getakteten Store über. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Den Store entfernen oder dies ausschalten macht es rückgängig. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {
@@ -563,7 +571,7 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die Entitäts-ID des Originals; das Original wird in …_raw umbenannt und verborgen. Seine Sprach-Aliase, Labels, sein Symbol und die Freigabe für Sprachassistenten gehen an den getakteten Store über. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Den Store entfernen oder dies ausschalten macht es rückgängig. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {
@@ -652,7 +660,7 @@
             "hide_original": "Originalen Store verbergen"
           },
           "data_description": {
-            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die ID des Originals; das Original heisst dann …_raw und wird verborgen. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
+            "hide_original": "Der getaktete Store (Befehle über die Warteschlange, mit dem Abstand dazwischen) übernimmt die Entitäts-ID des Originals; das Original wird in …_raw umbenannt und verborgen. Seine Sprach-Aliase, Labels, sein Symbol und die Freigabe für Sprachassistenten gehen an den getakteten Store über. Bereichs- und Etagenziele, Dashboards und Automationen laufen dann über die Warteschlange. Den Store entfernen oder dies ausschalten macht es rückgängig. Aus: der getaktete Store heisst …_wrapper, und Bereichs- und Etagenziele erreichen beide Storen."
           },
           "description": "Vorschläge kommen aus den Registern; nach Bedarf ändern. Danach: Beschattungsaktion und manuelle Übersteuerung, dann die Regeln.\n\n{error}",
           "sections": {

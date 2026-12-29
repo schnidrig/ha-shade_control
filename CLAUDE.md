@@ -125,9 +125,11 @@ internals. Where docs and code disagree, ask which one is meant.
 - Paced covers: one per blind, commands through the send queue, stop past
   it. The moves its commands cause are manual moves (override where one would),
   never changes the mode. *Hide the original cover* is optional per blind
-  (on for new blinds that can be hidden, off for older ones): hidden, the
-  original becomes `…_raw` and the paced cover takes its ID; shown, the
-  paced cover is `…_wrapper`. No label on paced covers. A blind's cover
+  and off by default, also in bulk add (HACS review: renaming another
+  integration's entity must be an explicit choice); stored settings stay:
+  hidden, the original becomes `…_raw` and the paced cover takes its ID,
+  aliases, labels, icon and voice exposure (moved back when shown); shown,
+  the paced cover is `…_wrapper`. No label of our own on paced covers. A blind's cover
   setting holds the original's current ID and follows renames.
 
 ## Style

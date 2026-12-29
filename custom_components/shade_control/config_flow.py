@@ -585,12 +585,13 @@ def _cover_title(hass: HomeAssistant, cover: str) -> str:
 
 
 def blind_data(
-    hass: HomeAssistant, cover: str, use_suggestions: bool = True
+    hass: HomeAssistant, cover: str, use_suggestions: bool = True, hide: bool = False
 ) -> dict[str, Any]:
-    """A new blind's data for bulk add."""
+    """A new blind's data for bulk add; hide the original only if asked
+    and it can be done."""
     data: dict[str, Any] = {
         CONF_COVER: cover,
-        CONF_HIDE_ORIGINAL: can_hide(hass, cover),
+        CONF_HIDE_ORIGINAL: hide and can_hide(hass, cover),
     }
     suggestion = suggest(hass, cover)
     data[CONF_KIND] = suggestion[CONF_KIND]
@@ -622,13 +623,22 @@ def _matches_table(hass: HomeAssistant, covers: list[str]) -> str:
     return "\n".join(lines)
 
 
+# Bulk add: hiding the originals is a choice, off by default
+CONFIRM_BLINDS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_USE_SUGGESTIONS, default=True): BOOL,
+        vol.Required(CONF_HIDE_ORIGINAL, default=False): BOOL,
+    }
+)
+
+
 def _new_subentries(
-    hass: HomeAssistant, covers: list[str], use: bool, taken: set[str]
+    hass: HomeAssistant, covers: list[str], use: bool, taken: set[str], hide: bool
 ) -> list[dict[str, Any]]:
     return [
         {
             "subentry_type": SUBENTRY_BLIND,
-            "data": blind_data(hass, cover, use),
+            "data": blind_data(hass, cover, use, hide),
             "title": _cover_title(hass, cover),
             "unique_id": cover,
         }
@@ -1463,12 +1473,13 @@ class ShadeControlConfigFlow(ConfigFlow, domain=DOMAIN):
         """Show what was matched for each cover."""
         if user_input is not None:
             use = user_input.get(CONF_USE_SUGGESTIONS, True)
-            return self._create(_new_subentries(self.hass, self._covers, use, set()))
+            hide = bool(user_input.get(CONF_HIDE_ORIGINAL))
+            return self._create(
+                _new_subentries(self.hass, self._covers, use, set(), hide)
+            )
         return self.async_show_form(
             step_id="confirm_blinds",
-            data_schema=vol.Schema(
-                {vol.Required(CONF_USE_SUGGESTIONS, default=True): BOOL}
-            ),
+            data_schema=CONFIRM_BLINDS_SCHEMA,
             description_placeholders={
                 "matches": _matches_table(self.hass, self._covers)
             },
@@ -2159,7 +2170,8 @@ class ShadeControlOptionsFlow(OptionsFlow):
         if user_input is not None:
             use = user_input.get(CONF_USE_SUGGESTIONS, True)
             taken = _covers_taken(self.config_entry)
-            for sub in _new_subentries(self.hass, self._covers, use, taken):
+            hide = bool(user_input.get(CONF_HIDE_ORIGINAL))
+            for sub in _new_subentries(self.hass, self._covers, use, taken, hide):
                 self.hass.config_entries.async_add_subentry(
                     self.config_entry,
                     ConfigSubentry(
@@ -2172,9 +2184,7 @@ class ShadeControlOptionsFlow(OptionsFlow):
             return self.async_create_entry(data=self.options)
         return self.async_show_form(
             step_id="confirm_blinds",
-            data_schema=vol.Schema(
-                {vol.Required(CONF_USE_SUGGESTIONS, default=True): BOOL}
-            ),
+            data_schema=CONFIRM_BLINDS_SCHEMA,
             description_placeholders={
                 "matches": _matches_table(self.hass, self._covers)
             },
@@ -2447,7 +2457,8 @@ class BlindSubentryFlow(ConfigSubentryFlow):
         assert self._cover is not None
         values = {
             CONF_COVER: self._cover,
-            CONF_HIDE_ORIGINAL: can_hide(self.hass, self._cover),
+            # A choice: it renames another integration's entity
+            CONF_HIDE_ORIGINAL: False,
             **suggest(self.hass, self._cover),
         }
         return await self._basics_form("details", None, values, user_input)
