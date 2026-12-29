@@ -3,6 +3,11 @@
 The changes are listed by date, newest first, and only those you would
 notice. Changes to the docs alone are at the end of each day.
 
+## v0.1.1 (2026-12-29)
+
+Hiding the original cover is now a choice, and its voice and label settings
+move with its ID (below).
+
 ## 2026-12-29
 
 - *Hide the original cover* is now a choice, off by default: in a new
