@@ -284,19 +284,23 @@ one closest to how you live, and take what you need:
 
 They mix well: the rules of one, and a good-night button from another.
 
-### Your covers get new IDs
+### Paced covers, and the original's ID
 
 Each blind gets a [paced cover](docs/paced-covers.md), which sends
-commands one after another. It takes the cover's ID, so
-`cover.living_room` is now the paced cover, and the original becomes
-`cover.living_room_raw`, hidden, with its history. Dashboards,
-automations, voice and groups keep working unchanged, and now go through
-the queue.
+commands one after another: `cover.living_room_wrapper`. Your own cover
+stays as it is.
 
-- Covers that can't be renamed in the UI keep their ID.
-- To keep a cover as it is, untick *Hide the original cover* in the
-  blind's settings. The paced cover is then `cover.living_room_wrapper`.
-- Removing Shade Control gives every cover its ID back.
+If you tick *Hide the original cover* (off by default, in the blind's
+settings and when adding blinds), the paced cover takes the cover's ID
+instead: `cover.living_room` is then the paced cover, and the original is
+renamed to `cover.living_room_raw` and hidden, with its history. Its voice
+aliases, labels, icon and voice assistant exposure move to the paced
+cover. Dashboards, automations, voice, labels and groups then go through
+the queue without changes.
+
+- Covers that can't be renamed in the UI can't be hidden.
+- Unticking it, removing the blind or removing Shade Control gives the
+  cover its ID and its settings back.
 
 ## Documentation
 

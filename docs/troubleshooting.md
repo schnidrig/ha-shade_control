@@ -131,9 +131,11 @@ sun](shade-actions.md#tilt-that-blocks-the-sun)).
 ## My cover has a new ID: `cover.…_raw`
 
 That's the [paced cover](paced-covers.md#hide-the-original-cover): it
-took the cover's ID, and the original became `…_raw`, hidden. Your
-dashboards and automations keep working. To keep the original as it
-was, untick *Hide the original cover* in the blind's settings.
+took the cover's ID, because *Hide the original cover* is ticked, and the
+original became `…_raw`, hidden. Your dashboards and automations keep
+working; voice aliases, labels, icon and voice exposure moved to the paced
+cover. To have the original back as it was, untick *Hide the original
+cover* in the blind's settings.
 
 ## A row never applies
 

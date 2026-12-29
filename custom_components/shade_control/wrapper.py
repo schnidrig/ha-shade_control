@@ -4,17 +4,20 @@ original, and hiding the original (docs/paced-covers.md, details in docs/interna
 Each blind has a paced cover (cover.py) that sends through the send queue.
 With *Hide the original cover*, the original is renamed (cover.x ->
 cover.x_raw) and hidden, and the paced cover takes its ID; area and floor
-targets skip hidden entities, so they reach only the paced cover. Without
+targets skip hidden entities, so they reach only the paced cover. The
+original's voice aliases, labels, icon and voice assistant exposure move
+to the paced cover with its ID, and back when it is shown again. Without
 it, the paced cover is cover.x_wrapper.
 
 The blind's cover setting always holds the original's current ID. Each
 original shade_control renamed has a record in the controller entry's data
-(DATA_HIDDEN), by blind: the ID it had, its registry entry id, and whether
-shade_control hid it. apply_hiding() runs before the blinds are set up and
-brings the registry in line with the settings: it hides what should be
-hidden and puts back what shouldn't (the setting turned off, the blind or
-its cover changed, the blind removed). restore_all() puts every original
-back when the integration is removed.
+(DATA_HIDDEN), by blind: the ID it had, its registry entry id, whether
+shade_control hid it, and the settings it moved (older records have none:
+nothing was moved for them, nothing is moved back). apply_hiding() runs
+before the blinds are set up and brings the registry in line with the
+settings: it hides what should be hidden and puts back what shouldn't (the
+setting turned off, the blind or its cover changed, the blind removed).
+restore_all() puts every original back when the integration is removed.
 """
 
 from __future__ import annotations
@@ -23,6 +26,12 @@ from collections.abc import Mapping
 import logging
 from typing import Any
 
+from homeassistant.components.homeassistant.const import DATA_EXPOSED_ENTITIES
+from homeassistant.components.homeassistant.exposed_entities import (
+    KNOWN_ASSISTANTS,
+    async_expose_entity,
+    async_should_expose,
+)
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -83,6 +92,58 @@ def _rename(hass: HomeAssistant, entity_id: str, new_id: str, **changes: Any) ->
     er.async_get(hass).async_update_entity(entity_id, new_entity_id=new_id, **changes)
     if hass.states.get(entity_id) is not None:
         hass.states.async_remove(entity_id)
+
+
+def _take_settings(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
+    """Take an entity's voice aliases, labels, icon and voice assistant
+    exposure off it (to move them to another entity); as stored."""
+    registry = er.async_get(hass)
+    entry = registry.async_get(entity_id)
+    if entry is None:
+        return {}
+    settings: dict[str, Any] = {
+        # The computed name (the entity's own name) is stored as None
+        "aliases": [a if isinstance(a, str) else None for a in entry.aliases],
+        "labels": sorted(entry.labels),
+        "icon": entry.icon,
+    }
+    registry.async_update_entity(entity_id, aliases=[], labels=set(), icon=None)
+    if DATA_EXPOSED_ENTITIES in hass.data:
+        settings["exposed"] = {
+            assistant: async_should_expose(hass, assistant, entity_id)
+            for assistant in KNOWN_ASSISTANTS
+        }
+        for assistant in KNOWN_ASSISTANTS:
+            async_expose_entity(hass, assistant, entity_id, False)
+    return settings
+
+
+def _give_settings(
+    hass: HomeAssistant, entity_id: str, settings: Mapping[str, Any]
+) -> None:
+    """Add settings taken with _take_settings to an entity (it keeps its own)."""
+    registry = er.async_get(hass)
+    entry = registry.async_get(entity_id)
+    if entry is None or not settings:
+        return
+    given = [
+        er.COMPUTED_NAME if a is None else a for a in settings.get("aliases") or []
+    ]
+    aliases = list(entry.aliases)
+    if aliases in ([], [er.COMPUTED_NAME]):
+        aliases = given or aliases  # only the entity's own name so far
+    else:
+        aliases += [a for a in given if a not in aliases]
+    registry.async_update_entity(
+        entity_id,
+        aliases=aliases,
+        labels=set(entry.labels) | set(settings.get("labels") or []),
+        icon=entry.icon or settings.get("icon"),
+    )
+    if DATA_EXPOSED_ENTITIES in hass.data:
+        for assistant, exposed in (settings.get("exposed") or {}).items():
+            if assistant in KNOWN_ASSISTANTS:
+                async_expose_entity(hass, assistant, entity_id, bool(exposed))
 
 
 def _hidden_cover(hass: HomeAssistant, record: Mapping[str, Any] | None) -> str | None:
@@ -224,11 +285,25 @@ def _hide(
     else:
         _rename(hass, cover, raw)
     wrapper = registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
-    if wrapper is not None and wrapper != cover:
+    if wrapper is None:
+        # A new blind: its paced cover's entry is made now, so that the
+        # original's settings can move to it
+        wrapper = registry.async_get_or_create(
+            "cover",
+            DOMAIN,
+            wrapper_unique_id(blind_id),
+            config_entry=entry,
+            config_subentry_id=blind_id,
+            suggested_object_id=cover.split(".", 1)[1],
+        ).entity_id
+    elif wrapper != cover:
         _rename(hass, wrapper, cover)
+        wrapper = cover
+    settings = _take_settings(hass, raw)
+    _give_settings(hass, wrapper, settings)
     _set_cover(hass, entry, subentry, raw)
-    _LOGGER.info("%s hidden as %s; its paced cover is %s now", cover, raw, cover)
-    return {"original": cover, "entry": original.id, "hid": hid}
+    _LOGGER.info("%s hidden as %s; its paced cover is %s now", cover, raw, wrapper)
+    return {"original": cover, "entry": original.id, "hid": hid, "settings": settings}
 
 
 def _show(
@@ -243,6 +318,13 @@ def _show(
     registry = er.async_get(hass)
     old_id = record["original"]
     wrapper = registry.async_get_entity_id("cover", DOMAIN, wrapper_unique_id(blind_id))
+    settings: Mapping[str, Any] | None = None
+    if "settings" in record:
+        # The paced cover's settings now (changed since, perhaps), or, if it's
+        # gone with its blind, those that were moved
+        settings = (_take_settings(hass, wrapper) if wrapper else None) or record[
+            "settings"
+        ]
     if wrapper == old_id:
         target = old_id + WRAPPER_SUFFIX
         if subentry is not None and _available(hass, target):
@@ -269,6 +351,8 @@ def _show(
         _rename(hass, current, new_id, **changes)
     elif changes:
         registry.async_update_entity(current, **changes)
+    if settings:
+        _give_settings(hass, new_id, settings)
     if subentry is not None and subentry.data.get(CONF_COVER) == current:
         _set_cover(hass, entry, subentry, new_id)
     _LOGGER.info("%s shown again as %s", current, new_id)

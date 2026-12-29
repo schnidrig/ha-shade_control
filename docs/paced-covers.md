@@ -14,18 +14,23 @@ Stop is sent at once. A move made through the paced cover counts as a
 
 ## Hide the original cover
 
-A checkbox in the blind's settings, on for new blinds.
+A checkbox in the blind's settings, and for all the covers when adding
+several blinds; off by default.
 
 **On:** the paced cover takes the original's ID (`cover.living_room`), and
-the original becomes `cover.living_room_raw`, hidden. Dashboards,
-automations, voice, groups, area and floor targets all go through the queue
-without changes. The original needs to be renameable in the UI.
+the original is renamed to `cover.living_room_raw` and hidden. Its voice
+aliases, labels, icon and voice assistant exposure move to the paced
+cover. Dashboards, automations, voice, labels, groups, area and floor
+targets all go through the queue without changes. The original needs to be
+renameable in the UI.
 
 **Off:** the original keeps its ID, and the paced cover is
 `cover.living_room_wrapper`. Area and floor targets then reach both
 covers. To move a group paced, use a [group cover](#group-covers).
 
-Turning it off, or removing the blind, gives the original its ID back.
+Turning it off, or removing the blind, gives the original its ID back,
+and its aliases, labels, icon and exposure (with any changes you made on
+the paced cover meanwhile).
 
 ## Group covers
 

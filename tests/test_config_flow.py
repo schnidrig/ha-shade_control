@@ -143,8 +143,12 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     )
     assert result["step_id"] == "confirm_blinds"
     assert window["sunshine"] in result["description_placeholders"]["matches"]
+    # Hiding the originals is a choice, off by default
+    hide = next(k for k in result["data_schema"].schema if str(k) == "hide_original")
+    assert hide.default() is False
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], nest(result, {"use_suggestions": True})
+        result["flow_id"],
+        nest(result, {"use_suggestions": True, "hide_original": True}),
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -152,7 +156,7 @@ async def test_config_flow_bulk_add(hass: HomeAssistant, covers) -> None:
     # A new entry is current: no migration, so shade means close
     assert entry.minor_version == 2 and "shade_action" not in entry.options
     subs = {s.title: s for s in entry.subentries.values()}
-    # New blinds hide their originals: renamed, and the blind follows
+    # Asked to hide the originals: renamed, and the blind follows
     assert subs["Living Room"].data["hide_original"] is True
     assert subs["Living Room"].data["cover"] == f"{c1}_raw"
     assert subs["Living Room"].unique_id == f"{c1}_raw"
@@ -510,6 +514,8 @@ async def test_options_add_blinds(hass: HomeAssistant, covers, setup) -> None:
     )
     assert r["step_id"] == "confirm_blinds"
     assert "cover.b" not in r["description_placeholders"]["matches"]
+    hide = next(k for k in r["data_schema"].schema if str(k) == "hide_original")
+    assert hide.default() is False
     r = await hass.config_entries.options.async_configure(
         fid, nest(r, {"use_suggestions": True})
     )
@@ -519,6 +525,8 @@ async def test_options_add_blinds(hass: HomeAssistant, covers, setup) -> None:
         "cover.b",
         "cover.c",
     ]
+    # Not asked to: nothing hidden
+    assert not any(s.data.get("hide_original") for s in entry.subentries.values())
     await wait_idle(hass, entry)
     assert hass.states.get("select.c_mode") is not None
 

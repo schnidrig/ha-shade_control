@@ -43,7 +43,11 @@
       "confirm_blinds": {
         "title": "Blinds to add",
         "data": {
-          "use_suggestions": "Use the matched sensors"
+          "use_suggestions": "Use the matched sensors",
+          "hide_original": "Hide the original covers"
+        },
+        "data_description": {
+          "hide_original": "Each paced cover (commands through the send queue, with the gap between them) takes its original's entity ID, and the original is renamed to …_raw and hidden. Its voice aliases, labels, icon and voice assistant exposure move to the paced cover. Area and floor targets, dashboards and automations then go through the queue. Removing a blind, or turning this off for it, undoes it. Off: each paced cover is …_wrapper, and the originals stay as they are."
         },
         "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Sun sensor | Open delay only while | Profile angle | Open limit | Window sensors | Occupancy sensors |\n|---|---|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
       }
@@ -376,7 +380,11 @@
       "confirm_blinds": {
         "title": "Blinds to add",
         "data": {
-          "use_suggestions": "Use the matched sensors"
+          "use_suggestions": "Use the matched sensors",
+          "hide_original": "Hide the original covers"
+        },
+        "data_description": {
+          "hide_original": "Each paced cover (commands through the send queue, with the gap between them) takes its original's entity ID, and the original is renamed to …_raw and hidden. Its voice aliases, labels, icon and voice assistant exposure move to the paced cover. Area and floor targets, dashboards and automations then go through the queue. Removing a blind, or turning this off for it, undoes it. Off: each paced cover is …_wrapper, and the originals stay as they are."
         },
         "description": "What was found for each cover (from the entity and device registries):\n\n| Cover | Kind | Sun sensor | Open delay only while | Profile angle | Open limit | Window sensors | Occupancy sensors |\n|---|---|---|---|---|---|---|---|\n{matches}\n\nEach blind can be edited afterwards."
       },
@@ -472,7 +480,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's entity ID, and the original is renamed to …_raw and hidden. Its voice aliases, labels, icon and voice assistant exposure move to the paced cover. Area and floor targets, dashboards and automations then go through the queue. Removing the blind, or turning this off, undoes it. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -561,7 +569,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's entity ID, and the original is renamed to …_raw and hidden. Its voice aliases, labels, icon and voice assistant exposure move to the paced cover. Area and floor targets, dashboards and automations then go through the queue. Removing the blind, or turning this off, undoes it. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
@@ -650,7 +658,7 @@
             "hide_original": "Hide the original cover"
           },
           "data_description": {
-            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's ID, and the original becomes …_raw and hidden. Area and floor targets, dashboards and automations then go through the queue. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
+            "hide_original": "The paced cover (commands through the send queue, with the gap between them) takes the original's entity ID, and the original is renamed to …_raw and hidden. Its voice aliases, labels, icon and voice assistant exposure move to the paced cover. Area and floor targets, dashboards and automations then go through the queue. Removing the blind, or turning this off, undoes it. Off: the paced cover is …_wrapper, and area and floor targets reach both covers."
           },
           "description": "Suggestions are filled in from the registries; change them as needed. Next: the shade action and manual override, then the rules.\n\n{error}",
           "sections": {
