@@ -211,11 +211,10 @@ There are two ways to use it, and you can mix them:
 
 ## Installation
 
-**From the Marketplace:** add `https://github.com/schnidrig/ha-shade_control`
-as a custom repository of type *Integration*, install *Shade Control*, and
-restart Home Assistant. In Home Assistant 2026.10, which has no
-Marketplace yet, do the same in [HACS](https://www.hacs.xyz/). This button
-opens it in either:
+**From the Marketplace:** go to **Settings > Marketplace**, search for
+*Shade Control*, install it, and restart Home Assistant. In Home Assistant
+2026.10, which has no Marketplace yet, do the same in
+[HACS](https://www.hacs.xyz/). This button opens it in either:
 
 [![Open Shade Control in the Marketplace or HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=schnidrig&repository=ha-shade_control&category=integration)
 
@@ -241,8 +240,9 @@ are: see [what you can leave out](#what-you-can-leave-out).
    a shading season sensor, a wind sensor, a rain sensor and sensors that
    are on while someone is home.
 
-   **Your covers get new IDs:** each blind's paced cover takes over its
-   cover's ID ([more below](#your-covers-get-new-ids)).
+   Your covers keep their IDs. Only if you tick *Hide the original cover*
+   does each blind's paced cover take over its cover's ID
+   ([more below](#paced-covers-and-the-originals-id)).
 3. Check each blind with the ⚙ next to it under **Settings > Devices &
    services > Shade Control**: its sun sensor and how it shades. With sun_exposure,
    the sensors are already picked from the window: just check them.
