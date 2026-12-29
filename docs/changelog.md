@@ -18,6 +18,9 @@ move with its ID (below).
   ID, so voice commands and label targets reach the paced cover. Turning
   it off or removing the blind moves them back. (Covers hidden before keep
   theirs where they are.)
+- Docs: Shade Control is in the HACS default list, so the README says to
+  search for it; *Getting started* says covers keep their IDs unless
+  *Hide the original cover* is ticked.
 
 ## v0.1.0 (2026-12-18)
 
