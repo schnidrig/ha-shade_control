@@ -145,7 +145,7 @@ YAML**.
 # What is down at dawn stays down until someone raises it
 - id: keep_down_at_dawn
   name: "Down at dawn: keep until raised"
-  blind_conditions: [cover_not_open]
+  blind_conditions: [is_blind, cover_not_open]
   conditions:
     - condition: numeric_state
       entity_id: zone.home

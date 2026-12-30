@@ -296,3 +296,35 @@ async def test_night_recipes(
     assert target.state == "hold"
     assert "leaving until raised by hand" in target.attributes["trace"][9]
     assert covers.simple() == []
+
+
+async def test_dawn_recipe_leaves_awnings_out(
+    hass: HomeAssistant, covers, setup, freezer: FrozenDateTimeFactory
+) -> None:
+    """A blind that is down at dawn stays down; an awning that is in goes
+    out once it's needed."""
+    await hass.config.async_set_time_zone("Europe/Zurich")
+    freezer.move_to(
+        datetime(2026, 12, 9, 7, 35, tzinfo=dt_util.get_default_time_zone())
+    )
+    add_cover(hass, "cover.b", "closed", current_position=0)
+    add_cover(hass, "cover.awning", "closed", current_position=0)
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -7})
+    hass.states.async_set("zone.home", "1")
+    hass.states.async_set("binary_sensor.someone_home", "on")
+    hass.states.async_set("binary_sensor.sun", "off")
+    entry = await setup(
+        {
+            "rules": with_rows(recipe_row("keep_down_at_dawn")),
+            "occupancy_sensors": ["binary_sensor.someone_home"],
+        },
+        [
+            blind("cover.b", sun_sensor="binary_sensor.sun"),
+            blind("cover.awning", kind="awning", sun_sensor="binary_sensor.sun"),
+        ],
+    )
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 5})
+    hass.states.async_set("binary_sensor.sun", "on")
+    await wait_idle(hass, entry)
+    assert hass.states.get("sensor.b_target").state == "hold"
+    assert hass.states.get("sensor.awning_target").state == "shade"

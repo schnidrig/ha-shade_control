@@ -5,6 +5,9 @@ notice. Changes to the docs alone are at the end of each day.
 
 ## Unreleased (branch awnings)
 
+- The recipe *Down at dawn: keep until raised* is for blinds only: it used
+  to keep an awning that was in at dawn in until noon. A row added
+  earlier stays as it is: add the blind condition *Is a blind* to it.
 - The Decisions page names an awning's inputs (extension, valance, valance
   cover) and a blind's *Open limit with awning*, instead of showing their keys.
 - A manual override ended by a hold row (such as *Door lockout*: raised

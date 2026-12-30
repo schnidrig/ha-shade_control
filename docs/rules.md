@@ -95,8 +95,9 @@ Close the blinds in the evening as you like. In the morning, each one
 stays down until someone raises it; then the rules take over, and it
 shades if the sun shines in. A blind left open follows the rules all
 along. The recipe *Down at dawn: keep until raised* does this: "at
-night, someone home, blind not fully open → hold, keep until raised by
-hand".
+night, someone home, a blind, not fully open → hold, keep until raised by
+hand". Awnings are left out (*Is a blind*): one that is in isn't fully
+open either, and would stay in all morning.
 
 The row ends when:
 
@@ -179,7 +180,7 @@ your home.
 | Night, nobody home, hot season | from dusk until 07:30 (or dawn, if later), nobody home, in hot season | lowered, slats open |
 | Night, nobody home | from dusk until 07:30 (or dawn, if later), nobody home | closed |
 | Night, someone home | from dusk until 07:30 (or dawn, if later), someone home | hold |
-| Down at dawn: keep until raised | at night, someone home, blind not fully open | hold, [kept until raised by hand](#keep-until-raised-by-hand) |
+| Down at dawn: keep until raised | at night, someone home, a blind (not an awning) not fully open | hold, [kept until raised by hand](#keep-until-raised-by-hand) |
 | Bedroom at dawn: close until raised | at dawn before 07:30, someone home | closed, kept until raised by hand |
 | Morning, workday | Workday sensor on and before `input_datetime.wake_up_workday` | closed |
 | Morning, weekend or holiday | Workday sensor off and before `input_datetime.wake_up_weekend` | closed |

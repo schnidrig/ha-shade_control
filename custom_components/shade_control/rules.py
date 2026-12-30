@@ -31,6 +31,7 @@ from .const import (
     ACTION_POSITION,
     ACTION_TILT,
     BC_AWNING,
+    BC_BLIND,
     BC_COVER_NOT_OPEN,
     BC_DRYING,
     BC_HOT,
@@ -385,10 +386,11 @@ RECIPES: dict[str, dict[str, Any]] = {
         RULE_TARGET: TARGET_HOLD,
     },
     # What's down at dawn (partly or fully) stays as it is until someone
-    # raises it; moves during the night don't matter
+    # raises it; moves during the night don't matter. Not awnings: one that
+    # is in isn't "fully open" either, and would stay in all morning.
     "keep_down_at_dawn": {
         RULE_NAME: "Down at dawn: keep until raised",
-        RULE_BLIND_CONDITIONS: [BC_OCCUPIED, BC_COVER_NOT_OPEN],
+        RULE_BLIND_CONDITIONS: [BC_BLIND, BC_OCCUPIED, BC_COVER_NOT_OPEN],
         RULE_CONDITIONS: [_sun_below(-6)],
         RULE_TARGET: TARGET_HOLD,
         RULE_KEEP_UNTIL_RAISED: True,
