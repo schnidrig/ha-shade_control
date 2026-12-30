@@ -41,6 +41,32 @@ sensor in %). The safe side for an awning is further out, so:
 When the sun leaves, the rule list's target changes and the awning comes
 in as before.
 
+### Why the awning isn't where the sensor says
+
+The sensor is the ideal position, from geometry alone. The awning also
+follows your rules, the weather and your hand, and it moves only now and
+then. So the two can differ, also while the sun shines:
+
+| The awning is | Why |
+|---|---|
+| a few % further out | The position is rounded up to the step: slightly too far out still shades. |
+| further out for a while | Less shade is needed now, but it comes in only by a whole step, and at most every *Move at most every*. |
+| less far out for a short time | It is still moving, or waits until it may move again. |
+| in | Wind or rain protection, nobody home, outside the shading season, or the mode *In*. Or its sun sensor is off: a cloud, or the awning would shade only a sliver. Or the sun has only just come out, and the shade delay is running. |
+| fully out | The heat row, or [drying after rain](#dry-after-rain). |
+| at another fixed position | The shade action isn't *Follow the extension sensor*, or the sensor was unknown when the awning went out. |
+| never beyond, or never below, some position | *Furthest out* or *Least out*, see [below](#settings-of-an-awning). |
+| anywhere | You moved it by hand, its mode is *By hand*, or the master switch is off. |
+
+The dashboard's [*Decisions* page](dashboard.md#decisions) shows which row
+decided.
+
+If Home Assistant shows the right position but the awning itself is
+somewhere else, the cause is the motor: many report no position, so it is
+only worked out from the travel times. A missed radio command or inexact
+times make it wrong. Moving the awning fully in or out usually sets it
+right.
+
 ## Settings of an awning
 
 In the awning's settings, section *Awning*:
