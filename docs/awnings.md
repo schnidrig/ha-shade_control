@@ -142,8 +142,12 @@ every blind, with these rows for awnings:
 | 11 | Otherwise open | in |
 
 Like every row, they can be changed, moved or deleted. A rule list
-edited before these rows existed doesn't have them: add them with the
-blind conditions *Drying after rain* and *Is an awning*.
+edited before rows 7 and 9 existed doesn't have them. Add them yourself:
+
+| Row | Blind conditions | Target | Where |
+|---|---|---|---|
+| 7: Dry after rain | *Drying after rain* | Shade, with its own shade action *Fully out* | below the modes, above the heat row |
+| 9: Nobody home: awnings in | *Is an awning* and *Not occupied* | Open (an awning goes in) | below the heat row, above the sun row |
 
 ## Blinds behind an awning
 
