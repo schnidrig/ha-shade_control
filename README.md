@@ -212,17 +212,16 @@ There are two ways to use it, and you can mix them:
 ## Installation
 
 **From the Marketplace:** go to **Settings > Marketplace**, search for
-*Shade Control*, install it, and restart Home Assistant. In Home Assistant
-2026.10, which has no Marketplace yet, do the same in
-[HACS](https://www.hacs.xyz/). This button opens it in either:
+*Shade Control*, install it, and restart Home Assistant. This button opens
+it there:
 
-[![Open Shade Control in the Marketplace or HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=schnidrig&repository=ha-shade_control&category=integration)
+[![Open Shade Control in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=schnidrig&repository=ha-shade_control&category=integration)
 
 **Manually:** copy `custom_components/shade_control` into the
 `custom_components` folder of your Home Assistant configuration, and
 restart.
 
-Requires Home Assistant 2026.10.4 or later. Works with any cover entity;
+Requires Home Assistant 2026.12 or later. Works with any cover entity;
 [which covers work](docs/covers.md) says what each kind gives.
 
 ## Getting started
