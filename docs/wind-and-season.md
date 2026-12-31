@@ -11,10 +11,10 @@ sensors of its own (e.g. a terrace awning).
   where they are.
 - `binary_sensor.shade_control_wind_protection` is on while it acts.
 
-![The Awnings page of the dashboard in a storm. A banner at the top: "Wind protection is on: the awnings are retracted." Below it the chips: Automation on, Wind protection on (highlighted in purple), Rain protection off, Shading season on, Hot season off, and Re-send all. Then All awnings, 1 awning, 1 in, with Retract, Stop and Extend. Then the card of the Terrace Awning: target "Protected: in" from row 1 "Wind protection", sun now, the view out of the terrace door, whose sun sensor the awning uses, the awning drawn in, and its mode on Auto.](wind-protection.png)
+![The Awnings page of the dashboard in a storm. A banner at the top: "Wind protection is on: the awnings are retracted." Below it the chips: Automation on, Wind protection on (highlighted in purple), Rain protection off, Shading season on, Hot season off, and Re-send all. Then All awnings, 4 awnings, 4 in, with Retract, Stop and Extend. Then the cards of the Kitchen, Living Room and Terrace Awning, each with the target "Protected: in" from row 1 "Wind protection", a bar of today's sun, the awning drawn in, and its mode on Auto. At the Living Room and the Terrace Awning the sun shines now.](wind-protection.png)
 
-*A storm: wind protection keeps the awning in, although the sun shines on
-the terrace and the awning is on auto.*
+*A storm: wind protection keeps the awnings in, although the sun shines on
+the terrace and the awnings are on auto.*
 
 ## Rain protection
 
@@ -29,9 +29,9 @@ down. So rain has its own sensors:
 Otherwise it works like wind protection.
 `binary_sensor.shade_control_rain_protection` is on while it acts.
 
-![The Awnings page during a shower in hot weather. The banner: "Rain protection is on: the awnings are retracted." The chips: Automation on, Wind protection off, Rain protection on (highlighted in purple), Shading season on, Hot season on. The Terrace Awning: target "Protected: in" from row 2 "Rain protection", no sun now, a bar of today with the sun earlier and more to come, the awning drawn in, mode Auto.](rain-protection.png)
+![The Awnings page during a shower in hot weather. The banner: "Rain protection is on: the awnings are retracted." The chips: Automation on, Wind protection off, Rain protection on (highlighted in purple), Shading season on, Hot season on. The Kitchen, Living Room and Terrace Awning: target "Protected: in" from row 2 "Rain protection", clouds now, a bar of today with the sun between clouds earlier and more clear-sky sun to come, the awning drawn in, mode Auto.](rain-protection.png)
 
-*A shower on a hot day: rain protection keeps the awning in. The blinds,
+*A shower on a hot day: rain protection keeps the awnings in. The blinds,
 which don't have Protect from rain, go on shading as before.*
 
 ## Shading season

@@ -21,7 +21,7 @@ rows when the house needs more: closed at night when nobody is home,
 dark bedrooms at dawn, the TV free of glare
 ([Getting started](#getting-started)).
 
-![The Blinds page of the dashboard on a sunny morning, before the hot season. At the top: Automation on, wind and rain protection off, the shading season on, the hot season off, and Re-send all. Below, the ground floor's first three blind cards, each with the sun now, the view out of the window with today's sun path, a bar of today, the blind, its slats and its mode on Auto. Kitchen and Living Room: target Shade from row 12 "Sun: shade", the blinds down with the slats at 40 %, "set by the rules: just enough to block the sun". Office: target "Hold (send nothing)" from row 4 "Manual override", the blind 30 % open, and a note: moved by hand (switch or remote) from 0 to 30 % open, manual override until the target changes, with a button to end it.](docs/dashboard-blinds.png)
+![The Blinds page of the dashboard on a sunny morning, before the hot season. At the top: Automation on, wind and rain protection off, the shading season on, the hot season off, and Re-send all. Below, the ground floor's first three blind cards, each with the sun now, the view out of the window with today's sun path, a bar of today, the blind, its slats and its mode on Auto. Kitchen and Living Room: target Shade from row 15 "Sun: shade", the blinds down with the slats at 40 %, "set by the rules: just enough to block the sun". Below their modes a button, Ignore the awning, as both are behind an awning. Office: target "Hold (send nothing)" from row 5 "Manual override", the blind 30 % open, and a note: moved by hand (switch or remote) from 0 to 30 % open, manual override until the target changes, with a button to end it.](docs/dashboard-blinds.png)
 
 *A sunny morning: the Kitchen and the Living Room are down, their slats
 tilted just enough to keep the sun out. In the Office someone set the
@@ -104,9 +104,9 @@ commands sent and each move by hand. To check your rules before you rely
 on them, [test mode](docs/testing.md) lets you set a blind's inputs by
 hand and shows what it would do.
 
-![The Decisions page of the Office: "Office: why Hold (send nothing)?", with buttons for the controller's rules, the blind's rules and Re-send. A table of the 13 rule rows, each with its condition, its target and its state: rows 1 to 3, wind protection, rain protection and master switch off, inactive; row 4, Manual override, active and marked; the rows below it not checked. Under the table: the reason, the last command (shade, tilt to block the sun, at 10:15), the slats at 40 %, the profile angle 22.6° and the sensors the blind looks at. Below, today as lanes: the target, hold until about 10:15, then shade for a moment, then hold again; the sunshine and the clear-sky sun from 10:15, the clear sky ahead hatched until 13:25; and the position, with marks for the two moves by hand at 08:15 and 10:30.](docs/dashboard-decisions.png)
+![The Decisions page of the Office: "Office: why Hold (send nothing)?", with buttons for the controller's rules, the blind's rules and Re-send. A table of the 16 rule rows, each with its condition, its target and its state: rows 1 to 4, wind protection, rain protection, frost and master switch off, inactive; row 5, Manual override, active and marked; the rows below it not checked. Under the table: the reason, the last command (shade, tilt to block the sun, at 10:22), the slats at 40 %, the profile angle 21.5° and the sensors the blind looks at. Below, today as lanes: the target, hold until 08:15, then open, from 10:22 shade for a moment, then hold again; the sunshine and the clear-sky sun from 10:22, the clear sky ahead hatched until 13:31; and the position, with marks for the two moves by hand at 08:15 and 10:35.](docs/dashboard-decisions.png)
 
-*The Office's Decisions page: row 4, the manual override, decides, and the
+*The Office's Decisions page: row 5, the manual override, decides, and the
 rows below it aren't checked. The lanes show the day so far, with a mark
 for each move by hand.*
 

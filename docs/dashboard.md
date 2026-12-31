@@ -11,7 +11,7 @@ or moved.
 
 For everyone in the house:
 
-![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season on, hot season off, Re-send all. Below it on the left, "Several blinds at once": all blinds (9 blinds, 3 open, 2 partly open, 4 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close. On the right, "What the rules look at": a tile per entity with its state and the rows using it, such as the bedroom window contact, rain, someone home (detected), strong wind, the terrace door contact, the outdoor temperature and the sun. The tiles for someone home and the sun are marked, with "Down at dawn: keep until raised" in bold: a row that is active for a blind now.](dashboard-blinds-top.png)
+![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season and hot season on, Re-send all. Below it on the left, "Several blinds at once": all blinds (9 blinds, 3 open, 6 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close. On the right, "What the rules look at": a tile per entity with its state and the rows using it, such as the bedroom window contact, gusts, rain, someone home (clear), strong wind, the terrace door contact, the outdoor temperature and the sun. Two tiles are marked, each with a row in bold that is active now: someone home with "Nobody home: awnings in", and the 24 h mean of the outdoor temperature with "Heat: close fully".](dashboard-blinds-top.png)
 
 - the master switch, wind and rain protection, the seasons and *Re-send
   all*; while the master switch is off (a simulation), a banner with a
@@ -84,7 +84,7 @@ and area behind it needs.
 
 Why each blind has its target:
 
-![The Decisions page of the Office: "Office: why Hold (send nothing)?", with buttons for the controller's rules, the blind's rules and Re-send. A table of the 13 rule rows with their state: row 4, Manual override, active and marked; the rows below it not checked. Under the table the reason, the last command, the slats and the sensors the blind looks at. Below, today as lanes: the target, sunshine, the clear-sky sun with the forecast hatched, and the position with marks for the moves by hand.](dashboard-decisions.png)
+![The Decisions page of the Office: "Office: why Hold (send nothing)?", with buttons for the controller's rules, the blind's rules and Re-send. A table of the 16 rule rows with their state: row 5, Manual override, active and marked; the rows below it not checked. Under the table the reason, the last command, the slats and the sensors the blind looks at. Below, today as lanes: the target, sunshine, the clear-sky sun with the forecast hatched, and the position with marks for the moves by hand.](dashboard-decisions.png)
 
 - every rule row and its state, the winning row marked, what is pending,
   the last command and the entities it looks at;
