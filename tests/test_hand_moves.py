@@ -4,7 +4,7 @@ by whom, and what it led to."""
 from datetime import timedelta
 
 import pytest
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.util import dt as dt_util

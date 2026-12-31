@@ -16,7 +16,7 @@ import itertools
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.shade_control.engine import RuleMachine
 from homeassistant.core import HomeAssistant
