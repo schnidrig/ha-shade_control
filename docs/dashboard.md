@@ -80,6 +80,8 @@ extension* also gets sun_exposure's
 below its own: its preview, how far out it should be, and what each window
 and area behind it needs.
 
+![The Awnings page on a hot day after a shower. At the top the house card, then All awnings: 4 awnings, 2 out, 2 in, with Retract, Stop and Extend. Below, three awnings side by side, each with two cards. The upper card has the target and its row, the sun, a bar of today, the awning drawn in or out, the three buttons and the mode: the Kitchen Awning is in from row 8 "Awning not needed: in", the Living Room and the Terrace Awning are out from row 9 "Dry after rain". The lower card is sun_exposure's: Needed or Not needed, the awning from above and from the side with its shadow, until when it's needed, the clear-sky extension and how far out it is now, and a line for each window and area it shades.](dashboard-awnings.png)
+
 ### Decisions
 
 Why each blind has its target:

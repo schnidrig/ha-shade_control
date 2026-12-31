@@ -99,6 +99,11 @@ valance: how far down it is, with up, stop and down (tap the drawing for
 its slider). A valance moved by hand stays where it is until its sensor
 asks for another position, or the awning comes in.
 
+<p align="center"><img src="awning-valance.png" width="400" alt="The card of the Patio Awning on a December afternoon: target Out from row 15 &quot;Sun: shade&quot;, sun now, until 15:45. A bar of today with the sun from early afternoon. The awning is drawn 20 % out, with Retract, Stop and Extend. Below it the valance's row: Valance down, with buttons up, stop and down. The mode is on Auto."></p>
+
+<p align="center"><em>Low sun from the side: the awning is only 20 % out, with its valance fully
+down.</em></p>
+
 ## Dry after rain
 
 Fabric rolled up wet gets mildew. With **Dry after rain** set, an awning
@@ -107,6 +112,12 @@ protection has ended (after its hold time, so it has been dry for a
 while) and there is no wind, it goes fully out for the minutes set, then
 back to its target. Rain again starts over; an awning that was in when
 the rain came stays dry.
+
+![The timeline and the log of the Terrace Awning at 13:45 on a hot day with passing clouds. In the lanes of today, the target is Out from about 09:50, with short breaks, then Protected from 12:00 and Out again from 13:30; the position follows: out, in from 12:00, out from 13:30. The log, newest first: 13:30 target Out from row 9 "Dry after rain", sent; 12:00 target "Protected: in" from row 2 "Rain protection", sent.](awning-dry-after-rain.png)
+
+*Rain at 12:00 brings the awning in, wet. At 13:30, half an hour after the
+rain has stopped, rain protection ends and the awning goes out to dry.
+(This list has rows of its own, so "Dry after rain" is row 9 here.)*
 
 It works through row 7 of the [default list](rules.md#the-default-list),
 *Dry after rain* (blind condition *Drying after rain*), below the modes:
