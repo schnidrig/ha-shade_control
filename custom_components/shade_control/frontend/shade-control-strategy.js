@@ -14,9 +14,6 @@
  *   label (the facades option). The commands go to the group cover, or
  *   the paced covers, so they are queued with the gap between them, and
  *   count as moves by hand.
- * - What the rules look at: the entities in the master switch's
- *   rule_inputs (presence, a holiday helper…), without the blinds' sun
- *   sensors, which are on the blinds' cards.
  * - One blind card per blind (shade-control-blind-card.js): the target
  *   and the row that set it, the sun at the window, the position with
  *   open, stop and close, the slats, the mode, the manual override after a move by
@@ -33,9 +30,10 @@
  *   keys (awning_mode, awning_target), so they say in and out.
  *
  * Page "Decisions", for whoever looks after the rules: the house, the
- * sensors behind the seasons and protection, the rule inputs with
- * the rows using them (bold while in use), then per blind and awning the
- * why card (every row's state, the winning one marked, the reason, what's
+ * sensors behind the seasons and protection, what the rules look at (the
+ * master switch's rule_inputs: presence, a holiday helper…, then the
+ * blinds' sun sensors) with the rows using it (bold while in use), then
+ * per blind and awning the why card (every row's state, the winning one marked, the reason, what's
  * pending, the last command, the inputs, any errors, Re-send), the
  * timeline card (today's target, sunshine and clear-sky sun) and the
  * log card (target changes with row and reason, commands, hand moves,
@@ -224,7 +222,7 @@ function groupEntry(found, name, blinds, key, hass) {
  * All blinds, each group, each facade that has blinds: the groups card
  * (shade-control-groups-card.js).
  */
-function severalSection(found, blinds, grouped, t, config, hass) {
+function severalSection(found, blinds, grouped, t, config, hass, columns) {
   const list = [[t.allBlinds, blinds, "all_blinds"]];
   if (grouped.length > 1 || grouped[0].name !== null) {
     for (const group of grouped) list.push([group.name, group.blinds, group.key]);
@@ -235,41 +233,13 @@ function severalSection(found, blinds, grouped, t, config, hass) {
   }
   return {
     type: "grid",
+    column_span: columns,
     cards: [
       {
         type: "custom:shade-control-groups-card",
+        grid_options: FULL,
         title: t.several,
         groups: list.map(([name, group, key]) => groupEntry(found, name, group, key, hass)),
-      },
-    ],
-  };
-}
-
-/**
- * The entities the rules look at, without the blinds' own sun sensors:
- * one card (a helper such as an input_boolean can be switched in it).
- */
-function inputsSection(controller, blinds, hass, t, config) {
-  const listed =
-    hass.states?.[controller.automation]?.attributes?.rule_inputs || {};
-  const sunSensors = new Set(blinds.map((b) => b.sun));
-  const hide = new Set(config.inputs?.hide || []);
-  const shown = [...Object.keys(listed), ...(config.inputs?.add || [])].filter(
-    (entity, i, all) =>
-      all.indexOf(entity) === i &&
-      hass.states?.[entity] &&
-      !sunSensors.has(entity) &&
-      !hide.has(entity)
-  );
-  if (!shown.length) return null;
-  return {
-    type: "grid",
-    cards: [
-      {
-        type: "custom:shade-control-inputs-card",
-        hide_sun_sensors: true,
-        ...(config.inputs?.add ? { add: config.inputs.add } : {}),
-        ...(config.inputs?.hide ? { hide: config.inputs.hide } : {}),
       },
     ],
   };
@@ -335,10 +305,9 @@ function blindsView(found, hass, t, config, decisionsPath) {
     max_columns: columns,
     sections: [
       houseSection(columns),
-      severalSection(found, blinds, grouped, t, config, hass),
-      inputsSection(found.controller, blinds, hass, t, config),
+      severalSection(found, blinds, grouped, t, config, hass, columns),
       ...blindSections(grouped, hass, t, columns, decisionsPath),
-    ].filter(Boolean),
+    ],
   };
 }
 
@@ -424,11 +393,13 @@ function decisionsViews(found, hass, t, config) {
   const blinds = [...sorted.filter((b) => !b.awning), ...sorted.filter((b) => b.awning)];
   const { controller } = found;
   const house = houseSection(columns);
-  const card = (type, wide) => ({
+  const card = (type, wide, options = {}) => ({
     type: "grid",
     column_span: wide,
-    cards: [{ type, grid_options: FULL }],
+    cards: [{ type, ...options, grid_options: FULL }],
   });
+  const { add, hide } = config.inputs ?? {};
+  const inputs = { ...(add ? { add } : {}), ...(hide ? { hide } : {}) };
   return [
     {
       title: t.decisions,
@@ -440,7 +411,7 @@ function decisionsViews(found, hass, t, config) {
         ...(["season", "hot", "wind", "rain"].some((role) => controller[role])
           ? [card("custom:shade-control-sensors-card", columns)]
           : []),
-        ...(controller.automation ? [card("custom:shade-control-inputs-card", columns)] : []),
+        ...(controller.automation ? [card("custom:shade-control-inputs-card", columns, inputs)] : []),
         ...blinds.map((blind) => decisionsSection(blind, t, columns)),
       ],
     },

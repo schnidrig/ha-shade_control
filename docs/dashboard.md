@@ -11,7 +11,7 @@ or moved.
 
 For everyone in the house:
 
-![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season and hot season on, Re-send all. Below it on the left, "Several blinds at once": all blinds (9 blinds, 3 open, 6 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close. On the right, "What the rules look at": a tile per entity with its state and the rows using it, such as the bedroom window contact, gusts, rain, someone home (clear), strong wind, the terrace door contact, the outdoor temperature and the sun. Two tiles are marked, each with a row in bold that is active now: someone home with "Nobody home: awnings in", and the 24 h mean of the outdoor temperature with "Heat: close fully".](dashboard-blinds-top.png)
+![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season and hot season on, Re-send all. Below it, "Several blinds at once": all blinds (9 blinds, 3 open, 6 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close.](dashboard-blinds-top.png)
 
 - the master switch, wind and rain protection, the seasons and *Re-send
   all*; while the master switch is off (a simulation), a banner with a
@@ -21,7 +21,6 @@ For everyone in the house:
   for its position and slats). The facades come from
   [sun_exposure](https://github.com/schnidrig/ha-sun_exposure) windows,
   or [from labels](#options). These moves count as moves by hand;
-- the entities your rules look at, such as presence or a holiday helper;
 - a card per blind, [described below](#the-blind-card).
 
 #### The blind card
@@ -102,7 +101,9 @@ Why each blind has its target:
 
 ‹ and › go back to earlier days (tap the date to pick one), the lanes and
 the log together. At the top: the sensors behind the seasons and
-protection, and the entities your rules look at, with the rows using them.
+protection, and the entities your rules look at, such as presence or a
+holiday helper, with the rows using them; the sun sensors of the blinds
+and awnings come last, under their own heading.
 Tap a blind's name on the other pages to see only that blind.
 
 ![The top of the Decisions page on a hot day. The house card, with the hot season on. "Sensors for seasons and protection": the shading season on, the hot season on at a 24 h mean of 27.5 °C, wind and rain protection off. "What the rules look at": a tile for every entity in the rules, among them each window's Sunshine sensor, the window contacts, someone home, strong wind, the outdoor temperature and the sun, marked where a row using them is active for a blind, such as "Heat: close fully" in bold.](dashboard-decisions-top.png)
@@ -139,9 +140,9 @@ strategy:
 - `facades`: which blinds face which way, by label, for the facade
   groups. Only needed for blinds without a sun_exposure window, which
   knows the direction it faces.
-- `inputs`: the entities shown as what the rules look at. `hide` leaves
-  some out; `add` shows more, such as the people behind a `zone.home`
-  your rules look at.
+- `inputs`: the entities shown as what the rules look at, on the
+  Decisions page. `hide` leaves some out; `add` shows more, such as the
+  people behind a `zone.home` your rules look at.
 - `sun`: passed on to sun_exposure's pages, with
   [the options of its dashboard](https://github.com/schnidrig/ha-sun_exposure/blob/main/docs/dashboard.md).
 
@@ -204,7 +205,8 @@ awnings: true   # optional: the protection banner says the awnings are in
 ### Rule inputs
 
 The entities your rules look at, each with its state and the rows that
-use it, marked while one of those rows decides for a blind.
+use it, marked while one of those rows decides for a blind. The blinds'
+sun sensors come last, under their own heading.
 
 ```yaml
 type: custom:shade-control-inputs-card

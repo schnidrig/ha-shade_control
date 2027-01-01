@@ -5,6 +5,11 @@ notice. Changes to the docs alone are at the end of each day.
 
 ## Unreleased (branch awnings)
 
+- *What the rules look at* is now only on the Decisions page, no longer on
+  the Blinds page. The sun sensors of the windows and awnings come last in
+  it, under their own heading. The dashboard option `inputs` applies there.
+- *Several blinds at once* is as wide as the Blinds page, with its groups
+  side by side where there is room.
 - The recipe *Down at dawn: keep until raised* is for blinds only: it used
   to keep an awning that was in at dawn in until noon. A row added
   earlier stays as it is: add the blind condition *Is a blind* to it.

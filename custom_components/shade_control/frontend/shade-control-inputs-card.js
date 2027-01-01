@@ -11,7 +11,8 @@
  * Every entity in the rule conditions (the master switch's rule_inputs) as
  * a tile: its name and state and the rows that use it. A tile is marked
  * while one of its rows is active for some blind (from the blinds'
- * traces), and that row is bold. A tap opens the entity's dialog.
+ * traces), and that row is bold. A tap opens the entity's dialog. The
+ * blinds' sun sensors come last, under a heading of their own.
  */
 
 const VERSION = new URL(import.meta.url).search;
@@ -108,7 +109,7 @@ class ShadeControlInputsCard extends HTMLElement {
       }
     }
     const showRows = this._config.rows !== false;
-    const tiles = entities.map((entity) => {
+    const tile = (entity) => {
       const state = hass.states[entity];
       // The full name: the short one ("Sunshine") doesn't say whose it is
       const name = state.attributes.friendly_name || hass.entities?.[entity]?.name || entity;
@@ -122,15 +123,21 @@ class ShadeControlInputsCard extends HTMLElement {
           <span class="state">${escape(hass.formatEntityState(state))}</span></div>
         ${showRows && used ? `<div class="sub">${escape(t.rows)}: ${used}</div>` : ""}
       </div>`;
-    });
+    };
+    const sunSensors = new Set(blinds.map((b) => b.sun));
+    const sun = entities.filter((e) => sunSensors.has(e));
+    const others = entities.filter((e) => !sunSensors.has(e));
     const title = this._config.title === false ? "" : this._config.title || t.inputs;
     const parts = [];
     if (title) parts.push(`<h2>${escape(title)}</h2>`);
-    if (tiles.length) {
-      parts.push(`<div class="tiles">${tiles.join("")}</div>`);
+    if (entities.length) {
+      if (others.length) parts.push(`<div class="tiles">${others.map(tile).join("")}</div>`);
+      if (others.length && sun.length) parts.push(`<h3>${escape(t.sunInputs)}</h3>`);
+      if (sun.length) parts.push(`<div class="tiles">${sun.map(tile).join("")}</div>`);
       if (showRows) parts.push(`<div class="note">${escape(t.inUse)}</div>`);
     } else parts.push(`<div class="note">${escape(t.card.noInputs)}</div>`);
-    this.shadowRoot.innerHTML = `<style>${TILE_STYLE}</style><ha-card>${parts.join("")}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${TILE_STYLE}
+  h3 { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--secondary-text-color); }</style><ha-card>${parts.join("")}</ha-card>`;
   }
 }
 

@@ -13,7 +13,7 @@
  * moving or unavailable, and open, stop and close (for awnings: extend,
  * stop, retract). The commands go to the group cover, which passes them
  * to its blinds' paced covers, or to the paced covers listed: queued, and
- * moves by hand.
+ * moves by hand. A wide card has its rows side by side.
  *
  * By default the rows are shade_control's group covers: all blinds, the
  * floors (by level) or areas, the facades (north, east, south, west), all
@@ -81,8 +81,11 @@ function counts(covers, hass) {
 const STYLE = `
   ha-card { padding: 16px; display: flex; flex-direction: column; }
   h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
-  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; }
-  .group + .group { border-top: 1px solid var(--divider-color); }
+  /* As many groups side by side as fit; the lines above the top ones are cut off */
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    column-gap: 32px; overflow: hidden; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0;
+    margin-top: -1px; border-top: 1px solid var(--divider-color); }
   .what { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .name { align-self: flex-start; padding: 0; border: none; background: none; font: inherit; font-size: 14px;
     font-weight: 600; color: var(--primary-text-color); text-align: left; }
@@ -193,7 +196,7 @@ class ShadeControlGroupsCard extends HTMLElement {
     const t = texts(this._hass);
     const title = this._config.title ? `<h2>${escape(this._config.title)}</h2>` : "";
     const body = rows.length
-      ? rows.map((row, i) => this._row(row, i, t)).join("")
+      ? `<div class="groups">${rows.map((row, i) => this._row(row, i, t)).join("")}</div>`
       : this._found === undefined
         ? ""
         : `<div class="warning">${escape(t.card.noGroups)}</div>`;

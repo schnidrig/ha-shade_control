@@ -115,7 +115,8 @@ flow takes the stored values as the first three steps would unchanged
   partly open, closed, moving, unavailable; for awnings out, partly out,
   in), and `cover.open_cover`, `stop_cover`, `close_cover` on the group
   cover or the paced covers (no confirmation); awnings (device class
-  `awning`) get retract, stop, extend as text buttons.
+  `awning`) get retract, stop, extend as text buttons. As many groups
+  side by side as fit (at least 300 px each).
 - `shade-control-status-card.js`: the status card
   (`custom:shade-control-status-card`; `awnings: true` adds "the awnings
   are retracted" to the protection banner). Finds the controller's
@@ -174,7 +175,9 @@ flow takes the stored values as the first three steps would unchanged
   as "Kitchen Sunshine", not "Sunshine") and state, below
   the rows using it (translated); a tile is marked while one of its rows
   is active (not `inactive`) in some blind's `trace`, and that row is
-  bold. A tap (or Enter) opens the entity's dialog.
+  bold. The blinds' (and awnings') sun sensors come last, under a
+  heading of their own if there are others. A tap (or Enter) opens the
+  entity's dialog, where a helper can be switched.
 - `shade-control-sensors-card.js`: the sensors card
   (`custom:shade-control-sensors-card`; `title`). A tile each for the
   shading season, the hot season, wind and rain protection (those the
@@ -249,16 +252,11 @@ flow takes the stored values as the first three steps would unchanged
   blinds). A blind without an orientation gets its facade from `facades`:
   a label on its paced cover or its device.
 - The house: the status card, full width, on every page.
-- Several blinds at once: the groups card with all blinds, each floor
+- Several blinds at once: the groups card, full width, with all blinds, each floor
   (or area) and each facade; a group's row uses shade_control's group
   cover if it has exactly these blinds, else the blinds' paced covers by
   entity ID (not by area, which would reach hidden originals too, past
   the queue).
-- What the rules look at: the master switch's `rule_inputs` and
-  `inputs.add`, without `inputs.hide`, the blinds' sun sensors and
-  entities without a state. The inputs card (`hide_sun_sensors: true`,
-  the dashboard's `inputs.add` and `inputs.hide`); a tap opens the
-  entity's dialog, where a helper can be switched.
 - Per blind: the blind card, its name leading to the blind's own
   Decisions subview. Floors (or areas) have a large markdown title
   (`## …`, text only, full width) above their blinds, so they stand out
@@ -271,7 +269,8 @@ flow takes the stored values as the first three steps would unchanged
   cover) and sun_exposure's `sun-exposure-awning-card` is defined, that
   card below it (`awning:` the extension sensor).
 - Decisions page: the status card; the sensors card and the inputs card
-  (all inputs, with their rows), each across all columns; then per blind
+  (all inputs, with their rows; the dashboard's `inputs.add` and
+  `inputs.hide`), each across all columns; then per blind
   (blinds first, then awnings) the why card, the timeline card and the
   log card (Home Assistant's logbook of cover, override and mode for one
   without a target sensor), each card across the whole
