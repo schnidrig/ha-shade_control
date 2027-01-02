@@ -59,6 +59,11 @@ notice. Changes to the docs alone are at the end of each day.
   until …* / *Next sun …*, its bar of today and the clear-sky sun lane
   on its *Decisions* page count the sun on any of its windows and areas.
 
+## v0.2.0 (2027-01-02)
+
+The season can be set by hand (below). Requires Home Assistant 2026.12 or
+later.
+
 ## 2027-01-02
 
 - New: **[set the season by
