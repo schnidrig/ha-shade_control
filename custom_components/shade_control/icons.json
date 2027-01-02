@@ -1,6 +1,14 @@
 {
   "entity": {
     "select": {
+      "season": {
+        "default": "mdi:sun-snowflake-variant",
+        "state": {
+          "no_shading": "mdi:weather-sunny",
+          "shading": "mdi:blinds-horizontal",
+          "heat": "mdi:thermometer-high"
+        }
+      },
       "mode": {
         "default": "mdi:blinds",
         "state": {

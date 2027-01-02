@@ -7,7 +7,7 @@
  * A tile each for the shading season, the hot season, wind and rain
  * protection: its state (marked in the status card's colour while on),
  * each sensor behind it with its state, and a season's threshold (on from,
- * off below). A tap on a tile opens the controller's entity, on a sensor
+ * off below), and whether a season is set by hand. A tap on a tile opens the controller's entity, on a sensor
  * the sensor's dialog.
  */
 
@@ -119,6 +119,10 @@ class ShadeControlSensorsCard extends HTMLElement {
         const withUnit = (n) => `${n}${unit ? ` ${unit}` : ""}`;
         const off = Math.round((a.threshold - (a.hysteresis ?? 0)) * 10) / 10;
         sensors.push(`<div class="sub">${escape(t.threshold(withUnit(a.threshold), withUnit(off)))}</div>`);
+      }
+      if (a.overridden) {
+        const note = a.sensor ? t.byHand(hass.formatEntityState(state, a.automatic)) : t.byHandNoSensor;
+        sensors.unshift(`<div class="sub">✋ ${escape(note)}</div>`);
       }
       return `<div class="tile ${state.state === "on" ? "on" : ""}" style="--tile-colour: ${colour}"
           data-entity="${escape(c[role])}" role="button" tabindex="0">

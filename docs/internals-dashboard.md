@@ -122,7 +122,8 @@ flow takes the stored values as the first three steps would unchanged
   are retracted" to the protection banner). Finds the controller's
   entities. The master switch as a switch (`switch.toggle`), chips for
   wind and rain protection, shading and hot season (coloured while on;
-  tap: their dialog), *Re-send all*; while the master switch is off, the
+  tap: their dialog), the season select (a hand while not `auto`; tap:
+  its dialog), *Re-send all*; while the master switch is off, the
   simulation banner with a button (`switch.turn_on`); while wind or rain
   protection is on, a banner with its `until`.
 - `shade-control-why-card.js`: the why card
@@ -184,7 +185,8 @@ flow takes the stored values as the first three steps would unchanged
   controller has): its state, marked in the status card's colour while
   on; each sensor behind it (`sensors`, else `sensor`) with its state,
   a tap opening its dialog; a season's `threshold` as "on from …, off
-  below …" (threshold minus `hysteresis`, with the sensor's unit). A tap
+  below …" (threshold minus `hysteresis`, with the sensor's unit); for an
+  `overridden` season, that it's set by hand and its `automatic` state. A tap
   elsewhere on the tile opens the controller's entity.
 - `shade-control-log-card.js`: the log card
   (`custom:shade-control-log-card`; `blind`, `hours` (default 24, at

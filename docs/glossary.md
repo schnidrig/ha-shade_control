@@ -248,6 +248,12 @@ A blind's own differences from the controller's rule list: rows changed,
 added or left out ([Per-blind
 differences](rules.md#per-blind-differences)).
 
+## Season
+
+The select that sets the shading and hot seasons by hand: *No shading*,
+*Shading* or *Heat*, or *Automatic* for the sensors ([Setting the season by
+hand](wind-and-season.md#setting-the-season-by-hand)).
+
 ## Send queue
 
 The one line all of Shade Control's commands go through, one after

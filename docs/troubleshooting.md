@@ -96,7 +96,9 @@ sun_exposure](sun-exposure.md)).
 
 - **Outside the shading season.** Below 16 °C (24 h mean) the sun is let
   in, to warm the house. The dashboard's Decisions page shows the season
-  and its sensor ([Shading season](wind-and-season.md#shading-season)).
+  and its sensor ([Shading season](wind-and-season.md#shading-season)),
+  and whether the season is [set by
+  hand](wind-and-season.md#setting-the-season-by-hand) to *No shading*.
   A blind with *Ignore shading season* shades all year.
 - **The sun sensor is off.** Check it on the blind's Decisions page: with
   sun_exposure, *Sunshine* is off under clouds and when something in
@@ -108,8 +110,10 @@ sun_exposure](sun-exposure.md)).
 That's *Heat: close fully*, in the hot season: where the sun shines in,
 keeping the heat out comes before daylight ([Hot
 season](wind-and-season.md#hot-season)). Raise the hot season's
-threshold, or add the recipe *Heat, someone home* to shade with the
-slats while people are home.
+threshold, set the [season by
+hand](wind-and-season.md#setting-the-season-by-hand) to *Shading*, or add
+the recipe *Heat, someone home* to shade with the slats while people are
+home.
 
 ## Sun gets through the slats, or they close too far
 

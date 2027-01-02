@@ -50,6 +50,7 @@ How it behaves in detail: [internals](internals.md).
 - `test_simulation.py`: the target `simulation` and the master switch.
 - `test_heat.py`, `test_room_inputs.py`: the hot season, window,
   occupancy and rain protection.
+- `test_season_select.py`: the seasons set by hand.
 - `test_position_limits.py`, `test_tilt_steps.py`: position limits, and
   slats that turn in motor steps.
 - `test_groups.py`, `test_dashboard.py`: group covers, serving the

@@ -24,6 +24,9 @@ export const TEXT = {
     rain: "Rain protection",
     season: "Shading season",
     hot: "Hot season",
+    seasonSelect: "Season",
+    byHand: (automatic) => `set by hand, the sensor says: ${automatic}`,
+    byHandNoSensor: "set by hand",
     resendAll: "Re-send all",
     several: "Several blinds at once",
     allBlinds: "All blinds",
@@ -245,6 +248,9 @@ export const TEXT = {
     rain: "Regenschutz",
     season: "Beschattungssaison",
     hot: "Hitzesaison",
+    seasonSelect: "Saison",
+    byHand: (automatic) => `von Hand gesetzt, der Sensor sagt: ${automatic}`,
+    byHandNoSensor: "von Hand gesetzt",
     resendAll: "Alle erneut senden",
     several: "Mehrere Storen zusammen",
     allBlinds: "Alle Storen",
@@ -530,6 +536,7 @@ export const CONTROLLER_ROLES = {
   "binary_sensor.rain_protection": "rain",
   "binary_sensor.shading_season": "season",
   "binary_sensor.hot_season": "hot",
+  "select.season": "seasonSelect",
   "button.resend_all": "resendAll",
 };
 

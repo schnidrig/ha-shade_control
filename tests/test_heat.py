@@ -78,6 +78,8 @@ async def test_hot_season_own_sensor(hass: HomeAssistant, covers, setup) -> None
     assert hass.states.get(HOT).state == "on"
     # The inputs behind the seasons, for the dashboard
     assert hass.states.get(HOT).attributes == {
+        "overridden": False,
+        "automatic": "on",
         "sensor": "sensor.max_forecast",
         "threshold": 30.0,
         "hysteresis": 1.0,
