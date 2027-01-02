@@ -11,7 +11,7 @@ or moved.
 
 For everyone in the house:
 
-![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season and hot season on, Re-send all. Below it, "Several blinds at once": all blinds (9 blinds, 3 open, 6 closed), the ground floor, the first floor and the north, east, south and west facades, each with open, stop and close.](dashboard-blinds-top.png)
+![The top of the Blinds page. The house card: Automation on, wind and rain protection off, shading season and hot season on, Re-send all. Below it, "Several blinds at once": all blinds (9 blinds, 3 open, 6 closed), the ground floor, the first floor and the north, east, south and west facades, three side by side, each with open, stop and close.](dashboard-blinds-top.png)
 
 - the master switch, wind and rain protection, the seasons and *Re-send
   all*; while the master switch is off (a simulation), a banner with a
@@ -106,7 +106,7 @@ holiday helper, with the rows using them; the sun sensors of the blinds
 and awnings come last, under their own heading.
 Tap a blind's name on the other pages to see only that blind.
 
-![The top of the Decisions page on a hot day. The house card, with the hot season on. "Sensors for seasons and protection": the shading season on, the hot season on at a 24 h mean of 27.5 °C, wind and rain protection off. "What the rules look at": a tile for every entity in the rules, among them each window's Sunshine sensor, the window contacts, someone home, strong wind, the outdoor temperature and the sun, marked where a row using them is active for a blind, such as "Heat: close fully" in bold.](dashboard-decisions-top.png)
+![The top of the Decisions page on a sunny day in the hot season, with nobody home. The house card, with the hot season on. "Sensors for seasons and protection": the shading season on, the hot season on at a 24 h mean of 20.3 °C, wind and rain protection off. "What the rules look at": a tile for every entity in the rules, first the window contacts, gusts, rain, someone home, strong wind, the outdoor temperature and the sun, marked where a row using them is active for a blind, such as someone home with "Nobody home: awnings in" in bold. Below, under "Sun on each window and awning", the Sunshine sensor of each window and awning, with light on the east and south sides, all marked with "Heat: close fully" and "Sun: shade" in bold.](dashboard-decisions-top.png)
 
 ### sun_exposure pages
 
