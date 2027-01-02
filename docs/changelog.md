@@ -3,6 +3,11 @@
 The changes are listed by date, newest first, and only those you would
 notice. Changes to the docs alone are at the end of each day.
 
+## v0.2.0 (2027-01-02)
+
+The season can be set by hand (below). Requires Home Assistant 2026.12 or
+later.
+
 ## 2027-01-02
 
 - New: **[set the season by
