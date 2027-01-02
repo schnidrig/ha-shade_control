@@ -126,6 +126,7 @@ For each blind, one device with:
 For the whole house:
 
 - The **master switch**: off, Shade Control only shows what it would do.
+- **Season**: automatic, or set by hand to no shading, shading or heat.
 - **Shading season**, **hot season**, **wind protection** and **rain
   protection** binary sensors.
 - **Re-send all**, and **group covers** for all blinds, all awnings, each
@@ -347,6 +348,8 @@ the queue without changes.
   [rain protection](docs/wind-and-season.md#rain-protection),
   [shading season](docs/wind-and-season.md#shading-season),
   [hot season](docs/wind-and-season.md#hot-season),
+  [setting the season by
+  hand](docs/wind-and-season.md#setting-the-season-by-hand),
   [master switch](docs/wind-and-season.md#master-switch)
 - **[Manual override](docs/manual-override.md)**:
   [what counts as manual](docs/manual-override.md#what-counts-as-manual),

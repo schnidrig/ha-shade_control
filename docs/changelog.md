@@ -3,6 +3,15 @@
 The changes are listed by date, newest first, and only those you would
 notice. Changes to the docs alone are at the end of each day.
 
+## 2027-01-02
+
+- New: **[set the season by
+  hand](wind-and-season.md#setting-the-season-by-hand)** with
+  `select.shade_control_season`, also on the dashboard: *No shading* lets
+  the sun in, *Shading* shades, *Heat* closes fully, whatever the
+  temperature. *Automatic*, the default, leaves it to the sensors as
+  before.
+
 ## v0.1.1 (2026-12-29)
 
 Hiding the original cover is now a choice, and its voice and label settings

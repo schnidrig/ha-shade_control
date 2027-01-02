@@ -68,6 +68,27 @@ Decisions page. This house has no shading season sensor, so it's always
 shading season; the hot season is on at a 24 h mean of 27.5 °C, and goes
 off below 19 °C.*
 
+## Setting the season by hand
+
+`select.shade_control_season`, on the dashboard the chip *Season*, decides
+both seasons for the whole house:
+
+| Season | Shading season | Hot season | Where the sun shines in, with the default list |
+|---|---|---|---|
+| **Automatic** | as its sensor says | as its sensor says | as described above |
+| **No shading** | off | off | the blinds stay open, awnings stay in |
+| **Shading** | on | off | the blinds shade |
+| **Heat** | on | on | the blinds close fully, awnings go fully out |
+
+- It stays as you set it, also across restarts, until you choose
+  *Automatic* again. The chip shows a hand until then.
+- The blinds follow at once, without the shade and open delays. Blinds
+  with a mode set by hand stay as they are, and wind and rain protection
+  still act. A blind moved by hand follows if its target changes ([When
+  it ends](manual-override.md#when-it-ends)).
+- It works without season sensors too.
+- A blind with *Ignore shading season* shades under *No shading* as well.
+
 ## Master switch
 
 `switch.shade_control_automation`. A new installation starts with it

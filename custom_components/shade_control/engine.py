@@ -228,6 +228,9 @@ class ShadingSeason:
     Also the hot season (another threshold, starting out of season).
     Numeric: out of season once T drops below threshold - hysteresis, in
     season again once T >= threshold. Unknown keeps the last state.
+
+    override (set by hand) wins over the sensor, which is still followed
+    underneath (automatic).
     """
 
     def __init__(
@@ -236,21 +239,27 @@ class ShadingSeason:
         """Start in season (default) or out of it, until the first reading."""
         self.threshold = threshold
         self.hysteresis = hysteresis
-        self.active = active
+        self.automatic = active
+        self.override: bool | None = None
+
+    @property
+    def active(self) -> bool:
+        """Whether it is season: as set by hand, else as the sensor says."""
+        return self.automatic if self.override is None else self.override
 
     def update_numeric(self, value: float | None) -> bool:
         """The state after a new temperature (None: unknown)."""
         if value is not None:
-            if self.active and value < self.threshold - self.hysteresis:
-                self.active = False
-            elif not self.active and value >= self.threshold:
-                self.active = True
+            if self.automatic and value < self.threshold - self.hysteresis:
+                self.automatic = False
+            elif not self.automatic and value >= self.threshold:
+                self.automatic = True
         return self.active
 
     def update_binary(self, on: bool | None) -> bool:
         """The state after a new binary reading (None: unknown)."""
         if on is not None:
-            self.active = on
+            self.automatic = on
         return self.active
 
 

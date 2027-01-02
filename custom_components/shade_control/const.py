@@ -17,6 +17,19 @@ MODE_SHADE: Final = "shade"
 MODE_AUTO: Final = "auto"
 MODES: Final = [MODE_MANUAL, MODE_OPEN, MODE_CLOSED, MODE_SHADE, MODE_AUTO]
 
+# The season select: the sensors decide, or both seasons set by hand
+SEASON_AUTO: Final = "auto"
+SEASON_NO_SHADING: Final = "no_shading"
+SEASON_SHADING: Final = "shading"
+SEASON_HEAT: Final = "heat"
+# Option -> (shading season, hot season); None: as the sensors say
+SEASONS: Final[dict[str, tuple[bool | None, bool | None]]] = {
+    SEASON_AUTO: (None, None),
+    SEASON_NO_SHADING: (False, False),
+    SEASON_SHADING: (True, False),
+    SEASON_HEAT: (True, True),
+}
+
 # Targets (what a rule asks for)
 TARGET_OPEN: Final = "open"
 TARGET_CLOSED: Final = "closed"

@@ -492,6 +492,17 @@ stateDiagram-v2
   19–20 °C, and on every day from 24 °C.
 - The two seasons are separate facts. *Ignore shading season* doesn't
   affect the hot season.
+- The season select (`select.py`, `SEASONS` in `const.py`) overrides both:
+  `no_shading` (off, off), `shading` (on, off), `heat` (on, on); `auto`
+  ends it. Kept in the controller's store; a store without it counts as
+  `auto`. The sensors are followed underneath, hysteresis included, so
+  `auto` is right at once.
+- If the select changes a season, every blind decides at once, skipping
+  waits and keeps (not latches); nothing is forced, so unchanged targets
+  aren't re-sent. Manual overrides end as with any change of target. A
+  blind's test inputs win over it.
+- The actions `set_mode` and `resend` do nothing on it (the target `all`
+  includes it).
 
 ### Master switch and simulation
 
@@ -620,7 +631,8 @@ only in `all_awnings`.
 ## Season and protection attributes (`binary_sensor.py`)
 
 For the dashboard, the controller's sensors name their inputs. Shading
-and hot season: `sensor` (the entity, or null; the hot season's is the
+and hot season: `overridden` (set by the season select), `automatic` (`on`
+or `off`, the season without it), `sensor` (the entity, or null; the hot season's is the
 season sensor if that's numeric and it has none of its own), and for a
 numeric sensor `threshold` and `hysteresis`. Wind and rain protection:
 `sensors`, the house-wide ones (a blind's extra wind sensors are in its

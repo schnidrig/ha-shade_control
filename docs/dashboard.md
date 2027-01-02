@@ -15,7 +15,8 @@ For everyone in the house:
 
 - the master switch, wind and rain protection, the seasons and *Re-send
   all*; while the master switch is off (a simulation), a banner with a
-  button to turn it on; while protection is on, until when;
+  button to turn it on; while protection is on, until when. Tap *Season*
+  to [set the season by hand](wind-and-season.md#setting-the-season-by-hand);
 - how many blinds are open, partly open or closed, and open, stop and
   close for all blinds, each floor and each facade (tap a group's name
   for its position and slats). The facades come from
@@ -204,7 +205,7 @@ hide: [sun.sun]                 # optional: entities left out
 ### Sensors
 
 The sensors behind the shading season, the hot season, and wind and rain
-protection, with the seasons' thresholds.
+protection, with the seasons' thresholds and whether they are set by hand.
 
 ```yaml
 type: custom:shade-control-sensors-card

@@ -1,4 +1,4 @@
-"""The mode select of each blind."""
+"""The mode select of each blind, and the controller's season select."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import KIND_AWNING, MODES
+from .const import KIND_AWNING, MODES, SEASONS
 from .controller import ShadeController
-from .entity import BlindEntity
+from .entity import BlindEntity, ControllerEntity
 
 
 async def async_setup_entry(
@@ -17,7 +17,8 @@ async def async_setup_entry(
     entry: ConfigEntry[ShadeController],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """One mode select per blind."""
+    """The season select, and one mode select per blind."""
+    async_add_entities([SeasonSelect(entry.runtime_data)])
     for blind in entry.runtime_data.blinds.values():
         async_add_entities([ModeSelect(blind)], config_subentry_id=blind.id)
 
@@ -52,3 +53,30 @@ class ModeSelect(BlindEntity, SelectEntity):
     async def async_resend_service(self) -> None:
         """shade_control.resend."""
         self.blind.resend()
+
+
+class SeasonSelect(ControllerEntity, SelectEntity):
+    """auto / no_shading / shading / heat: both seasons as the sensors say,
+    or set by hand until auto is selected again (kept across restarts)."""
+
+    _attr_options = list(SEASONS)
+
+    def __init__(self, controller: ShadeController) -> None:
+        """The controller's season."""
+        super().__init__(controller, "select", "season")
+
+    @property
+    def current_option(self) -> str:
+        """The season set, or auto."""
+        return self.controller.season_mode
+
+    async def async_select_option(self, option: str) -> None:
+        """Set the seasons, or leave them to the sensors."""
+        self.controller.set_season_mode(option)
+
+    async def async_set_mode_service(self, mode: str, send: bool = True) -> None:
+        """shade_control.set_mode is for blinds: nothing to do here (the
+        target all includes this select)."""
+
+    async def async_resend_service(self) -> None:
+        """shade_control.resend is for blinds, as set_mode."""

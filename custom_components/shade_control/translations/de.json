@@ -980,6 +980,15 @@
   },
   "entity": {
     "select": {
+      "season": {
+        "name": "Saison",
+        "state": {
+          "auto": "Automatisch",
+          "no_shading": "Keine Beschattung",
+          "shading": "Beschattung",
+          "heat": "Hitze"
+        }
+      },
       "mode": {
         "name": "Modus",
         "state": {

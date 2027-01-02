@@ -6,7 +6,8 @@
  *
  * The master switch as a switch, wind and rain protection and the shading
  * and hot seasons as chips (coloured while on; tap: their dialog, with
- * the sensors behind them), and Re-send all. While the master switch is
+ * the sensors behind them), the season select (marked with a hand while
+ * set by hand; tap: its dialog, to change it), and Re-send all. While the master switch is
  * off, a banner says it's a simulation, with a button that turns it on;
  * while wind or rain protection is on, a banner says until when.
  */
@@ -25,6 +26,9 @@ const CHIPS = [
   ["season", "season", "mdi:sun-thermometer", "#d97706"],
   ["hot", "hot", "mdi:thermometer-high", "#dc2626"],
 ];
+
+// The season select's options that override the sensors
+const SEASONS_BY_HAND = ["no_shading", "shading", "heat"];
 
 /** **bold** in the texts as <strong>, the rest escaped. */
 const bold = (text) => escape(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -54,6 +58,9 @@ const STYLE = `
     font: inherit; font-size: 13px; cursor: pointer; }
   .chip ha-icon { --mdc-icon-size: 18px; }
   .chip.on { font-weight: 600; }
+  .chip.by-hand { background: color-mix(in srgb, #2563eb 14%, transparent);
+    border-color: color-mix(in srgb, #2563eb 40%, transparent);
+    color: color-mix(in srgb, #2563eb 70%, var(--primary-text-color)); }
   .spacer { flex: 1 1 0; }
   .resend { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
     border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color);
@@ -103,7 +110,7 @@ class ShadeControlStatusCard extends HTMLElement {
       this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
     }
     const c = this._controller;
-    const states = ["automation", "wind", "rain", "season", "hot", "resendAll"].map(
+    const states = ["automation", "wind", "rain", "season", "hot", "seasonSelect", "resendAll"].map(
       (role) => (c[role] ? this._hass.states[c[role]] : null)
     );
     const language = this._hass.language;
@@ -147,6 +154,12 @@ class ShadeControlStatusCard extends HTMLElement {
         : "";
       bar.push(`<button class="chip ${on ? "on" : ""}" ${style} data-action="more-info" data-entity="${escape(c[role])}">
         <ha-icon icon="${icon}"></ha-icon>${escape(t[key])}: ${escape(hass.formatEntityState(state))}</button>`);
+    }
+    const season = c.seasonSelect ? hass.states[c.seasonSelect] : null;
+    if (season) {
+      const byHand = SEASONS_BY_HAND.includes(season.state);
+      bar.push(`<button class="chip ${byHand ? "on by-hand" : ""}" data-action="more-info" data-entity="${escape(c.seasonSelect)}">
+        <ha-icon icon="${byHand ? "mdi:hand-back-right" : "mdi:sun-snowflake-variant"}"></ha-icon>${escape(t.seasonSelect)}: ${escape(hass.formatEntityState(season))}</button>`);
     }
     if (c.resendAll) {
       bar.push(`<span class="spacer"></span><button class="resend" data-action="resend">

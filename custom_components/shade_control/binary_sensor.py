@@ -9,6 +9,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -71,14 +72,18 @@ class OverrideSensor(BlindEntity, BinarySensorEntity):
 
 
 def _season_attributes(season: ShadingSeason, sensor: str | None) -> dict[str, Any]:
-    """The input behind a season: its sensor and, for a numeric one, the
+    """Whether the season is set by hand and what it would be otherwise,
+    and the input behind it: its sensor and, for a numeric one, the
     threshold and hysteresis."""
-    if not sensor:
-        return {"sensor": None}
-    if is_binary(sensor):
-        return {"sensor": sensor}
+    attributes = {
+        "overridden": season.override is not None,
+        "automatic": STATE_ON if season.automatic else STATE_OFF,
+        "sensor": sensor or None,
+    }
+    if not sensor or is_binary(sensor):
+        return attributes
     return {
-        "sensor": sensor,
+        **attributes,
         "threshold": season.threshold,
         "hysteresis": season.hysteresis,
     }

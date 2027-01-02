@@ -57,6 +57,8 @@ from .const import (
     CONF_WIND_HOLD,
     CONF_WIND_SENSORS,
     DOMAIN,
+    SEASON_AUTO,
+    SEASONS,
     SERVICE_TIMEOUT,
     SUBENTRY_BLIND,
     TICK_INTERVAL,
@@ -296,6 +298,7 @@ class ShadeController:
             hold_time=timedelta(minutes=float(self.options[CONF_RAIN_HOLD]))
         )
         self.master_on = True
+        self.season_mode = SEASON_AUTO
         self.started = False  # Home Assistant has started: decisions run
         self.blinds: dict[str, Blind] = {}
         self.queue = CommandQueue(hass, self)
@@ -346,6 +349,7 @@ class ShadeController:
         # turns it on. An existing one keeps its state.
         self.master_on = False if stored is None else stored.get("master", True)
         stored = stored or {}
+        self._apply_season_mode(stored.get("season", SEASON_AUTO))
         saved_blinds = stored.get("blinds", {})
         for subentry in self.entry.subentries.values():
             if subentry.subentry_type != SUBENTRY_BLIND:
@@ -412,12 +416,14 @@ class ShadeController:
     def _data(self) -> dict[str, Any]:
         return {
             "master": self.master_on,
+            "season": self.season_mode,
             "blinds": {i: b.as_dict() for i, b in self.blinds.items()},
         }
 
     @callback
     def save(self) -> None:
-        """Save the state soon (modes, last commands, overrides, master)."""
+        """Save the state soon (modes, last commands, overrides, master,
+        season)."""
         self._store.async_delay_save(self._data, 1)
 
     @callback
@@ -434,8 +440,9 @@ class ShadeController:
 
     @callback
     def _update_season(self) -> bool:
-        """Read the shading and hot season sensors. True if either changed."""
-        before = (self.season.active, self.hot.active)
+        """Read the shading and hot season sensors. True if either changed
+        (also underneath a season set by hand)."""
+        before = (self.season.automatic, self.hot.automatic)
         for season, sensor in (
             (self.season, self.season_sensor),
             (self.hot, self.hot_sensor),
@@ -446,7 +453,24 @@ class ShadeController:
                     season.update_binary(state_on(state))
                 else:
                     season.update_numeric(state_float(state))
-        return (self.season.active, self.hot.active) != before
+        return (self.season.automatic, self.hot.automatic) != before
+
+    @callback
+    def _apply_season_mode(self, mode: str) -> None:
+        self.season_mode = mode if mode in SEASONS else SEASON_AUTO
+        self.season.override, self.hot.override = SEASONS[self.season_mode]
+
+    @callback
+    def set_season_mode(self, mode: str) -> None:
+        """The season select: both seasons as the sensors say, or set by
+        hand. A change of season by hand skips the delays."""
+        before = (self.season.active, self.hot.active)
+        self._apply_season_mode(mode)
+        self.save()
+        self.notify()
+        if (self.season.active, self.hot.active) != before:
+            for blind in self.blinds.values():
+                blind.refresh(immediate=True)
 
     @callback
     def _update_protection(self, key: str, now: datetime) -> tuple[bool, bool]:
